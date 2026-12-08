@@ -667,7 +667,6 @@ Giornate luminose e vivaci, notti buie e tranquille; poppate notturne calme e br
   <data name="Premium.Benefit.Advisor" xml:space="preserve"><value>Fino a 20 domande al Consulente al giorno (3 senza Premium), con risposte che conoscono il tuo registro</value></data>
   <data name="Premium.Benefit.Avatar" xml:space="preserve"><value>Un avatar illustrato del tuo bambino, disegnato da una foto</value></data>
   <data name="Premium.Benefit.Family" xml:space="preserve"><value>Un solo acquisto copre tutta la famiglia</value></data>
-  <data name="Premium.Benefit.Naps" xml:space="preserve"><value>Gli orari dei sonnellini del tuo bambino, imparati dai sonni che registri, e un promemoria prima del prossimo</value></data>
   <data name="Premium.Benefit.Support" xml:space="preserve"><value>Mantiene Mochi indipendente e senza pubblicità</value></data>
   <data name="Premium.Benefit.TellCoo" xml:space="preserve"><value>Racconta a Mochi cosa è successo fino a 100 volte al giorno, 60 a voce (5 senza Premium)</value></data>
   <data name="Premium.BuyLifetime" xml:space="preserve"><value>Acquista una volta</value></data>
@@ -1048,7 +1047,7 @@ Promemoria per poppate, pannolini e medicine.</value></data>
   <data name="Tour.Faster.Where" xml:space="preserve"><value>Oggi · Dillo a Mochi</value></data>
   <data name="Tour.Learns.Body" xml:space="preserve"><value>Quale seno offrire e quando sono probabili la prossima poppata e il pisolino.
 Calcolato dal tuo diario sul telefono, e più preciso dopo qualche giorno.
-«Perché quest’ora?» spiega ogni stima. Gli orari personali dei pisolini sono Premium.</value></data>
+«Perché quest’ora?» spiega ogni stima.</value></data>
   <data name="Tour.Learns.Title" xml:space="preserve"><value>Mochi impara il suo ritmo</value></data>
   <data name="Tour.Learns.Where" xml:space="preserve"><value>Oggi · Prossimo</value></data>
   <data name="Tour.Log.Body" xml:space="preserve"><value>La fascia mostra la giornata: il sonno in lavanda, poppate e pannolini come punti.

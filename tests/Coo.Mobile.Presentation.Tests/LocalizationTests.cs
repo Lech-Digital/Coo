@@ -60,6 +60,27 @@ public sealed partial class LocalizationTests
     }
 
     [Theory]
+    [InlineData("en")]
+    [InlineData("de")]
+    [InlineData("fr")]
+    [InlineData("es")]
+    [InlineData("it")]
+    [InlineData("pl")]
+    [InlineData("nl")]
+    public void Premium_PersonalNapTimes_AreNotSoldAsPremium(string language)
+    {
+        // Arrange: personal nap times and the nap reminder are free since 1.10.0 (worked out on the phone)
+        var set = Set(language);
+
+        // Act
+        var tour = set["Tour.Learns.Body"];
+
+        // Assert: the tour must not say otherwise, and the paywall must not list them
+        tour.Should().NotContain("Premium");
+        set.Should().NotContainKey("Premium.Benefit.Naps");
+    }
+
+    [Theory]
     [InlineData("pl", 1, "one")]
     [InlineData("pl", 2, "few")]
     [InlineData("pl", 4, "few")]

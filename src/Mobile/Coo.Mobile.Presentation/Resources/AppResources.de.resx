@@ -667,7 +667,6 @@ Tage hell und lebhaft, Nächte dunkel und ruhig; nächtliches Füttern ruhig und
   <data name="Premium.Benefit.Advisor" xml:space="preserve"><value>Bis zu 20 Fragen an den Berater pro Tag (3 ohne Premium), mit Antworten, die eure Einträge kennen</value></data>
   <data name="Premium.Benefit.Avatar" xml:space="preserve"><value>Ein gezeichneter Avatar deines Babys, nach einem Foto</value></data>
   <data name="Premium.Benefit.Family" xml:space="preserve"><value>Ein Kauf gilt für alle in deiner Familie</value></data>
-  <data name="Premium.Benefit.Naps" xml:space="preserve"><value>Die eigenen Schlafzeiten deines Babys, gelernt aus dem eingetragenen Schlaf, und eine Erinnerung vor dem nächsten Schläfchen</value></data>
   <data name="Premium.Benefit.Support" xml:space="preserve"><value>Hält Mochi unabhängig und werbefrei</value></data>
   <data name="Premium.Benefit.TellCoo" xml:space="preserve"><value>Bis zu 100-mal am Tag Mochi erzählen, was passiert ist, davon 60-mal per Sprache (5 ohne Premium)</value></data>
   <data name="Premium.BuyLifetime" xml:space="preserve"><value>Einmal kaufen</value></data>
@@ -1048,7 +1047,7 @@ Erinnerungen an Mahlzeiten, Windeln und Medikamente.</value></data>
   <data name="Tour.Faster.Where" xml:space="preserve"><value>Heute · Sag es Mochi</value></data>
   <data name="Tour.Learns.Body" xml:space="preserve"><value>Welche Seite als Nächstes dran ist und wann Mahlzeit und Nickerchen wahrscheinlich sind.
 Berechnet aus deinen Einträgen auf dem Handy, genauer nach ein paar Tagen.
-„Warum diese Zeit?“ erklärt jede Schätzung. Persönliche Schlafzeiten gibt es mit Premium.</value></data>
+„Warum diese Zeit?“ erklärt jede Schätzung.</value></data>
   <data name="Tour.Learns.Title" xml:space="preserve"><value>Mochi lernt den Rhythmus</value></data>
   <data name="Tour.Learns.Where" xml:space="preserve"><value>Heute · Als Nächstes</value></data>
   <data name="Tour.Log.Body" xml:space="preserve"><value>Das Band zeigt den Tag: Schlaf in Lavendel, Mahlzeiten und Windeln als Punkte.

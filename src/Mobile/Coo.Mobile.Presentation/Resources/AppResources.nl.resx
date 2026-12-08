@@ -667,7 +667,6 @@ Dagen licht en levendig, nachten donker en rustig; nachtvoedingen rustig en kort
   <data name="Premium.Benefit.Advisor" xml:space="preserve"><value>Tot 20 vragen per dag aan de Adviseur (3 zonder Premium), met antwoorden die je logboek kennen</value></data>
   <data name="Premium.Benefit.Avatar" xml:space="preserve"><value>Een getekende avatar van je baby, gemaakt van een foto</value></data>
   <data name="Premium.Benefit.Family" xml:space="preserve"><value>Eén aankoop geldt voor je hele gezin</value></data>
-  <data name="Premium.Benefit.Naps" xml:space="preserve"><value>De eigen dutjestijden van je baby, geleerd van de slaap die je logt, en een herinnering vóór het volgende dutje</value></data>
   <data name="Premium.Benefit.Support" xml:space="preserve"><value>Houdt Mochi onafhankelijk en reclamevrij</value></data>
   <data name="Premium.Benefit.TellCoo" xml:space="preserve"><value>Vertel Mochi tot 100 keer per dag wat er gebeurde, waarvan 60 keer met je stem (5 zonder Premium)</value></data>
   <data name="Premium.BuyLifetime" xml:space="preserve"><value>Eenmalig kopen</value></data>
@@ -1048,7 +1047,7 @@ Herinneringen voor voedingen, luiers en medicijnen.</value></data>
   <data name="Tour.Faster.Where" xml:space="preserve"><value>Vandaag · Zeg het tegen Mochi</value></data>
   <data name="Tour.Learns.Body" xml:space="preserve"><value>Welke kant de volgende is, en wanneer de volgende voeding en het dutje waarschijnlijk zijn.
 Berekend uit je eigen logboek op je telefoon, en beter na een paar dagen loggen.
-„Waarom deze tijd?” legt elke inschatting uit. Persoonlijke dutjestijden zijn Premium.</value></data>
+„Waarom deze tijd?” legt elke inschatting uit.</value></data>
   <data name="Tour.Learns.Title" xml:space="preserve"><value>Mochi leert het ritme</value></data>
   <data name="Tour.Learns.Where" xml:space="preserve"><value>Vandaag · Binnenkort</value></data>
   <data name="Tour.Log.Body" xml:space="preserve"><value>De balk toont de dag: slaap in lavendel, voedingen en luiers als stippen.

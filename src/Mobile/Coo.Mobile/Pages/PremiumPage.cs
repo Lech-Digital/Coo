@@ -107,13 +107,11 @@ public sealed class PremiumPage : ContentPage
 
         var intro = !_model.IsPremium ? "Premium.Pitch" : _model.IsLifetime ? "Premium.LifetimeActive" : "Premium.Active";
         stack.Add(Ui.Text(Strings.Get(intro), _model.IsPremium ? "BodyStrong" : "Body", "Ink2").Tap(l => l.HorizontalTextAlignment = TextAlignment.Center));
-        var sleep = EventAppearance.For("sleep");
         var peach = EventAppearance.For("feeding");
         stack.Add(PageFrame.Group(
         [
             Benefit("Premium.Benefit.Advisor", IconGeometry.Sparkle, "AccentSoft", "Accent"),
             Benefit("Premium.Benefit.TellCoo", IconGeometry.Mic, "AccentSoft", "Accent"),
-            Benefit("Premium.Benefit.Naps", IconGeometry.Sleep, sleep.Tint, sleep.Ink),
             Benefit("Premium.Benefit.Avatar", IconGeometry.Camera, peach.Tint, peach.Ink),
             Benefit("Premium.Benefit.Family", IconGeometry.Family, "AccentSoft", "Accent"),
             Benefit("Premium.Benefit.Support", IconGeometry.Sun, "AccentSoft", "Accent"),

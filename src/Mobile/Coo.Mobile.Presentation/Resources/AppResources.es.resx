@@ -667,7 +667,6 @@ Días luminosos y animados, noches oscuras y tranquilas; tomas nocturnas tranqui
   <data name="Premium.Benefit.Advisor" xml:space="preserve"><value>Hasta 20 preguntas al Asesor al día (3 sin Premium), con respuestas que conocen tu registro</value></data>
   <data name="Premium.Benefit.Avatar" xml:space="preserve"><value>Un avatar ilustrado de tu bebé, dibujado a partir de una foto</value></data>
   <data name="Premium.Benefit.Family" xml:space="preserve"><value>Una compra cubre a toda tu familia</value></data>
-  <data name="Premium.Benefit.Naps" xml:space="preserve"><value>Las horas de siesta propias de tu bebé, aprendidas de los sueños que registras, y un aviso antes de la próxima siesta</value></data>
   <data name="Premium.Benefit.Support" xml:space="preserve"><value>Mantiene Mochi independiente y sin anuncios</value></data>
   <data name="Premium.Benefit.TellCoo" xml:space="preserve"><value>Cuéntale a Mochi lo que pasó hasta 100 veces al día, 60 de ellas por voz (5 sin Premium)</value></data>
   <data name="Premium.BuyLifetime" xml:space="preserve"><value>Comprar una vez</value></data>
@@ -1048,7 +1047,7 @@ Recordatorios de tomas, pañales y medicinas.</value></data>
   <data name="Tour.Faster.Where" xml:space="preserve"><value>Hoy · Díselo a Mochi</value></data>
   <data name="Tour.Learns.Body" xml:space="preserve"><value>Qué pecho ofrecer y cuándo es probable la próxima toma y siesta.
 Calculado con tu propio registro en tu móvil, y mejor tras unos días de uso.
-«¿Por qué esta hora?» explica cada estimación. Las horas de siesta personales son Premium.</value></data>
+«¿Por qué esta hora?» explica cada estimación.</value></data>
   <data name="Tour.Learns.Title" xml:space="preserve"><value>Mochi aprende su ritmo</value></data>
   <data name="Tour.Learns.Where" xml:space="preserve"><value>Hoy · Próximo</value></data>
   <data name="Tour.Log.Body" xml:space="preserve"><value>La franja muestra el día: el sueño en lavanda, tomas y pañales como puntos.

@@ -667,7 +667,6 @@ Days bright and lively, nights dark and quiet; night feeds calm and short.</valu
   <data name="Premium.Benefit.Advisor" xml:space="preserve"><value>Up to 20 Advisor questions a day (3 without Premium), with answers that know your baby’s log</value></data>
   <data name="Premium.Benefit.Avatar" xml:space="preserve"><value>An illustrated avatar of your baby, drawn from a photo</value></data>
   <data name="Premium.Benefit.Family" xml:space="preserve"><value>One purchase covers everyone in your family</value></data>
-  <data name="Premium.Benefit.Naps" xml:space="preserve"><value>Your baby’s own nap times, learned from the sleeps you log, and a reminder before the next nap</value></data>
   <data name="Premium.Benefit.Support" xml:space="preserve"><value>Keeps Mochi independent and free of ads</value></data>
   <data name="Premium.Benefit.TellCoo" xml:space="preserve"><value>Tell Mochi what happened up to 100 times a day, 60 of them by voice (5 without Premium)</value></data>
   <data name="Premium.BuyLifetime" xml:space="preserve"><value>Buy once</value></data>
@@ -1048,7 +1047,7 @@ Reminders for feeds, diapers and medicines.</value></data>
   <data name="Tour.Faster.Where" xml:space="preserve"><value>Today · Tell Mochi</value></data>
   <data name="Tour.Learns.Body" xml:space="preserve"><value>Which side to offer next, and when the next feed and nap are likely.
 Worked out from your own log on your phone, and better after a few days of logging.
-“Why this time?” explains each guess. Personal nap times are Premium.</value></data>
+“Why this time?” explains each guess.</value></data>
   <data name="Tour.Learns.Title" xml:space="preserve"><value>Mochi learns her rhythm</value></data>
   <data name="Tour.Learns.Where" xml:space="preserve"><value>Today · Next up</value></data>
   <data name="Tour.Log.Body" xml:space="preserve"><value>The band shows the day: sleep in lavender, feeds and diapers as dots.
