@@ -288,6 +288,19 @@ public sealed class QuickActionReceiver : BroadcastReceiver
 #pragma warning restore CA1031
             {
                 global::Android.Util.Log.Warn("Coo", $"Quick action failed: {e.GetType().Name}");
+                // Said, not silent: a parent who taps "Wet" at 3 AM and sees nothing believes it was logged.
+                MainThread.BeginInvokeOnMainThread(() =>
+                {
+                    try
+                    {
+                        Toast.MakeText(context, Coo.Mobile.Presentation.Localization.Strings.Get("Error.Generic"), ToastLength.Long)?.Show();
+                    }
+#pragma warning disable CA1031 // The words may not be loaded in this process; the failure is logged above.
+                    catch (Exception)
+#pragma warning restore CA1031
+                    {
+                    }
+                });
             }
             finally
             {
