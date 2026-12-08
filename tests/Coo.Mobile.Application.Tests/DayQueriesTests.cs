@@ -22,6 +22,29 @@ public sealed class DayQueriesTests
     private long _wall = 1;
 
     [Fact]
+    public void Zone_KnownId_IsThatZone()
+    {
+        // Act
+        var zone = DayMath.Zone("Europe/Amsterdam", TimeZoneInfo.Utc);
+
+        // Assert
+        zone.Should().Be(Amsterdam);
+    }
+
+    [Theory]
+    [InlineData("Mars/Olympus_Mons")]
+    [InlineData("")]
+    [InlineData(null)]
+    public void Zone_IdThisPhoneDoesNotKnow_FallsBackInsteadOfThrowing(string? id)
+    {
+        // Act: a family created on another phone whose tz database names the zone differently.
+        var zone = DayMath.Zone(id, Amsterdam);
+
+        // Assert
+        zone.Should().Be(Amsterdam);
+    }
+
+    [Fact]
     public void Day_AutumnClockChange_Is25HoursLong()
     {
         // Arrange

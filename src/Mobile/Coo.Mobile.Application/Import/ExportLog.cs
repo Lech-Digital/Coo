@@ -32,7 +32,7 @@ public sealed class ExportLog(IHouseholdStore households, ICareLogStore store)
         var (household, _) = await PrepareQuickLog.ShownAsync(households, cancellationToken);
         if (household is null)
             return null;
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(household.TimeZoneId);
+        var zone = Coo.Mobile.Application.CareLog.DayMath.Zone(household.TimeZoneId, TimeZoneInfo.Local);
         var entries = (await store.ListAsync(household.Id, DateTimeOffset.MinValue.AddYears(1), DateTimeOffset.MaxValue.AddYears(-1), cancellationToken))
             .OfType<LiveEntry>().Select(l => l.Entry).Where(e => !e.IsDeleted).OrderBy(e => e.Timing.OccurredAt);
 

@@ -36,7 +36,7 @@ public sealed class BuildCareReport(
         if (household is null || baby?.BirthDate is not { } birth)
             return null;
 
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(household.TimeZoneId);
+        var zone = Coo.Mobile.Application.CareLog.DayMath.Zone(household.TimeZoneId, time.LocalTimeZone);
         var now = time.GetUtcNow();
         var to = DayMath.DateOf(now, zone);
         var from = to.AddDays(1 - days);

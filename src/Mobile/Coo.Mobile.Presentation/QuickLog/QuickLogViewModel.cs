@@ -394,6 +394,6 @@ public sealed partial class QuickLogViewModel(
     private async Task<TimeZoneInfo> ZoneAsync()
     {
         var household = (await households.ListHouseholdsAsync(CancellationToken.None)).FirstOrDefault(h => !h.IsDeleted);
-        return household is null ? TimeZoneInfo.Local : TimeZoneInfo.FindSystemTimeZoneById(household.TimeZoneId);
+        return household is null ? TimeZoneInfo.Local : Coo.Mobile.Application.CareLog.DayMath.Zone(household.TimeZoneId, time.LocalTimeZone);
     }
 }

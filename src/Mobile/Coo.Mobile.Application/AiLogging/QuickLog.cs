@@ -47,7 +47,7 @@ public sealed class PrepareQuickLog(IHouseholdStore households, GetToday today, 
         if (household is null || baby is null)
             return new QuickLogPrepared(null, false, "ai.no-baby", null);
 
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(household.TimeZoneId);
+        var zone = Coo.Mobile.Application.CareLog.DayMath.Zone(household.TimeZoneId, time.LocalTimeZone);
         var summary = await today.ExecuteAsync(household.Id, baby.Id, zone, time.GetUtcNow(), cancellationToken);
         var request = new AiParseRequest(household.Id.Value, baby.Id.Value, trimmed, capturedAt, household.TimeZoneId, language, Context(summary, household), AiActions.All);
 
@@ -174,7 +174,7 @@ public sealed class ApplyQuickLog(IHouseholdStore households, GetToday today, Lo
         if (household is null || baby is null)
             return [.. selected.Select(_ => (string?)"ai.no-baby")];
 
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(household.TimeZoneId);
+        var zone = Coo.Mobile.Application.CareLog.DayMath.Zone(household.TimeZoneId, time.LocalTimeZone);
         var source = EntrySource.AiParsed(review.PromptVersion);
         var results = new List<string?>();
         foreach (var item in selected)

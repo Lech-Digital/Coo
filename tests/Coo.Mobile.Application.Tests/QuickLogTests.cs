@@ -225,6 +225,21 @@ public sealed class QuickLogTests
     }
 
     [Fact]
+    public async Task QuickAction_FamilyZoneUnknownOnThisPhone_StillLogsTheDiaper()
+    {
+        // Arrange: the family was created on a phone whose time zone ID this phone does not know
+        _households.ListHouseholdsAsync(Arg.Any<CancellationToken>()).Returns(
+            [HouseholdSettings.Create(Household, VolumeUnit.Millilitres, "Mars/Olympus_Mons", new HlcStamp(1, 0, Device)).Value]);
+
+        // Act
+        var result = await Quick().ExecuteAsync(QuickAction.Wet, CancellationToken.None);
+
+        // Assert
+        result.Should().Be(new QuickActionResult(QuickAction.Wet, null));
+        _store.Entries.Should().ContainSingle().Which.Details.Should().BeOfType<DiaperDetails>().Which.Contents.Should().Be(DiaperContents.Wet);
+    }
+
+    [Fact]
     public async Task QuickAction_WokeUpWithNoSleepRunning_WritesNothing()
     {
         // Act

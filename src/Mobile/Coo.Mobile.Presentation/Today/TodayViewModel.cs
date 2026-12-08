@@ -704,17 +704,7 @@ public sealed partial class TodayViewModel : ObservableObject
 
     private Formats Formats() => new(_clock.Is24Hour, _household?.VolumeUnit ?? VolumeUnit.Millilitres);
 
-    private TimeZoneInfo Zone()
-    {
-        try
-        {
-            return TimeZoneInfo.FindSystemTimeZoneById(_household!.TimeZoneId);
-        }
-        catch (TimeZoneNotFoundException)
-        {
-            return _time.LocalTimeZone;
-        }
-    }
+    private TimeZoneInfo Zone() => Coo.Mobile.Application.CareLog.DayMath.Zone(_household!.TimeZoneId, _time.LocalTimeZone);
 
     /// <summary>To half an ounce, or to 5 ml: to 10 ml, a newborn's 15 ml bottle came back as 20.</summary>
     private decimal ToUnit(Volume volume) =>

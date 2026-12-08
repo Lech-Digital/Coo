@@ -30,7 +30,7 @@ public sealed class SeedDemoLog(EnsureProvisionalHousehold households, IHousehol
         if ((await store.ListBabiesAsync(household.Id, cancellationToken)).Count > 0)
             return false;
 
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(household.TimeZoneId);
+        var zone = Coo.Mobile.Application.CareLog.DayMath.Zone(household.TimeZoneId, time.LocalTimeZone);
         var now = time.GetUtcNow();
         var today = DayMath.DateOf(now, zone);
         var baby = BabyProfile.Create(

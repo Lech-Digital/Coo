@@ -20,7 +20,7 @@ public static class ReportComposer
     {
         ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(formats);
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(report.Household.TimeZoneId);
+        var zone = Coo.Mobile.Application.CareLog.DayMath.Zone(report.Household.TimeZoneId, TimeZoneInfo.Local);
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(report.GeneratedAt, zone).DateTime);
         string Date(DateOnly d) => d.ToString("d MMM yyyy", Strings.Culture);
         string Day(DateOnly d) => d.ToString("ddd d MMM", Strings.Culture);
@@ -136,7 +136,7 @@ public static class ReportComposer
     /// </summary>
     private static IReadOnlyList<IReadOnlyList<string>> HealthRows(CareReport report, Formats formats, Func<DateTimeOffset, string> when, Func<DateOnly, string> day)
     {
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(report.Household.TimeZoneId);
+        var zone = Coo.Mobile.Application.CareLog.DayMath.Zone(report.Household.TimeZoneId, TimeZoneInfo.Local);
         DateOnly DateOf(DateTimeOffset at) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(at, zone).DateTime);
         var repeated = report.Health
             .Where(e => e.Details is MedicineDetails && e.Note is null)

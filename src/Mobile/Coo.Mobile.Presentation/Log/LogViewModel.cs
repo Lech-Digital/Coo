@@ -77,7 +77,7 @@ public sealed partial class LogViewModel(
             return;
         var baby = babies[0];
 
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(household.TimeZoneId);
+        var zone = Coo.Mobile.Application.CareLog.DayMath.Zone(household.TimeZoneId, time.LocalTimeZone);
         // To the minute: a running sleep or feed ends at now, so a return to Log within the minute changes nothing and the
         // page does not redraw (reviewer's finding, after the owner's Pixel 10 finding).
         var now = time.GetLocalNow();

@@ -45,7 +45,7 @@ public sealed partial class WeeklySummaryViewModel(
         if (household is null || baby is null)
             return;
 
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(household.TimeZoneId);
+        var zone = Coo.Mobile.Application.CareLog.DayMath.Zone(household.TimeZoneId, time.LocalTimeZone);
         var now = time.GetUtcNow();
         var key = $"{baby.Id.Value}:{System.Globalization.ISOWeek.GetWeekOfYear(TimeZoneInfo.ConvertTime(now, zone).DateTime)}:{Strings.Language}";
         if (key == _forKey && !IsError && Text.Length > 0)

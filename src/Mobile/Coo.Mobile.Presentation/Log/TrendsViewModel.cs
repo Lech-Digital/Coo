@@ -109,7 +109,7 @@ public sealed partial class TrendsViewModel(IHouseholdStore households, GetCareT
         if (baby is null)
             return;
 
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(household.TimeZoneId);
+        var zone = Coo.Mobile.Application.CareLog.DayMath.Zone(household.TimeZoneId, time.LocalTimeZone);
         var now = time.GetLocalNow();
         var today = DayMath.DateOf(now, zone);
         _today = today;

@@ -172,7 +172,7 @@ public partial class AdvisorViewModel(
                 // Corrected age for a baby born early: her development follows the due date, not the birth date.
                 var daysOld = baby.IsBorn ? Coo.Domain.Households.BabyAge.On(baby, today).CorrectedDays : Math.Max(0, today.DayNumber - birthDate.DayNumber);
                 _personal = weekNote is not null && baby.IsBorn
-                    ? await PersonalAsync(householdId.Value, baby, daysOld, TimeZoneInfo.FindSystemTimeZoneById(household?.TimeZoneId ?? TimeZoneInfo.Local.Id))
+                    ? await PersonalAsync(householdId.Value, baby, daysOld, Coo.Mobile.Application.CareLog.DayMath.Zone(household?.TimeZoneId, timeProvider.LocalTimeZone))
                     : [];
 
                 var stage = AdvisorKnowledgeBase.GetStage(daysOld);
@@ -413,7 +413,7 @@ public partial class AdvisorViewModel(
                 .Select(m => new AdvisorMessageHistory { Text = m.Text, IsUser = m.IsUser })
                 .ToList();
 
-            var zone = household is null ? TimeZoneInfo.Local : TimeZoneInfo.FindSystemTimeZoneById(household.TimeZoneId);
+            var zone = household is null ? TimeZoneInfo.Local : Coo.Mobile.Application.CareLog.DayMath.Zone(household.TimeZoneId, timeProvider.LocalTimeZone);
             var request = new AskAdvisorRequest
             {
                 HouseholdId = householdId.Value.Value,

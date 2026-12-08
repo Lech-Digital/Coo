@@ -339,7 +339,7 @@ public sealed class ImportLog(IHouseholdStore households, ICareLogStore store, L
     public async Task<ImportPreview?> PreviewAsync(string text, CultureInfo fallback, CancellationToken cancellationToken)
     {
         var (household, _) = await PrepareQuickLog.ShownAsync(households, cancellationToken);
-        return household is null ? null : LogFileReader.Read(text, TimeZoneInfo.FindSystemTimeZoneById(household.TimeZoneId), fallback);
+        return household is null ? null : LogFileReader.Read(text, Coo.Mobile.Application.CareLog.DayMath.Zone(household.TimeZoneId, TimeZoneInfo.Local), fallback);
     }
 
     public async Task<ImportResult> ExecuteAsync(ImportPreview preview, CancellationToken cancellationToken)

@@ -54,7 +54,7 @@ public sealed partial class AveragesViewModel(IHouseholdStore households, GetDai
         var baby = babies[0];
 
         _unit = household.VolumeUnit;
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(household.TimeZoneId);
+        var zone = Coo.Mobile.Application.CareLog.DayMath.Zone(household.TimeZoneId, time.LocalTimeZone);
         bool IsShown(string kind) => KindVisibility.IsShown(household, kind);
         var result = await averages.ExecuteAsync(household.Id, baby.Id, Days, zone, time.GetLocalNow(), CancellationToken.None);
         Show(result, IsShown);

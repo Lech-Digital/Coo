@@ -57,7 +57,7 @@ public sealed partial class SleepPatternViewModel(IHouseholdStore households, Ge
 
         FeedsShown = KindVisibility.IsShown(household, "feeding");
         DiapersShown = KindVisibility.IsShown(household, "diaper");
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(household.TimeZoneId);
+        var zone = Coo.Mobile.Application.CareLog.DayMath.Zone(household.TimeZoneId, time.LocalTimeZone);
         var result = await pattern.ExecuteAsync(household.Id, baby.Id, Days, zone, time.GetLocalNow(), CancellationToken.None);
         Pattern = result;
         Summary = Describe(result, baby.Name, new Formats(clock.Is24Hour, household.VolumeUnit));

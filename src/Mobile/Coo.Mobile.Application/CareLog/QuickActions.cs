@@ -55,7 +55,7 @@ public sealed class QuickActions(IHouseholdStore households, GetToday getToday, 
         if (household is null || baby is null)
             return new(null, NoBaby);
 
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(household.TimeZoneId);
+        var zone = Coo.Mobile.Application.CareLog.DayMath.Zone(household.TimeZoneId, time.LocalTimeZone);
         var now = time.GetUtcNow();
         var today = await getToday.ExecuteAsync(household.Id, baby.Id, zone, now, cancellationToken);
         CareEntry? Running<T>() where T : EntryDetails => today.Running.FirstOrDefault(e => e.Details is T);

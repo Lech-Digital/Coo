@@ -29,6 +29,18 @@ public static class DayMath
         return new LocalDay(date, StartOf(date, zone), StartOf(date.AddDays(1), zone));
     }
 
+    /// <summary>
+    /// The family's time zone, or <paramref name="fallback"/> (the phone's own) when this phone does not know the ID. The ID
+    /// is synced: another phone may have created the family with a zone this phone's tz database names differently (an
+    /// older Android without "Europe/Kyiv", say). Before this, such an ID threw, and a widget tap, the reminders, the Log,
+    /// Stats and the PDF report failed with it.
+    /// </summary>
+    public static TimeZoneInfo Zone(string? timeZoneId, TimeZoneInfo fallback)
+    {
+        ArgumentNullException.ThrowIfNull(fallback);
+        return !string.IsNullOrWhiteSpace(timeZoneId) && TimeZoneInfo.TryFindSystemTimeZoneById(timeZoneId, out var zone) ? zone : fallback;
+    }
+
     public static DateOnly DateOf(DateTimeOffset instant, TimeZoneInfo zone)
     {
         ArgumentNullException.ThrowIfNull(zone);

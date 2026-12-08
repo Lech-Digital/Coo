@@ -69,7 +69,7 @@ public sealed class ReminderRefresher(
                 return;
             }
 
-            var zone = TimeZoneInfo.FindSystemTimeZoneById(household.TimeZoneId);
+            var zone = Coo.Mobile.Application.CareLog.DayMath.Zone(household.TimeZoneId, time.LocalTimeZone);
             var now = time.GetUtcNow();
             var formats = new Formats(clock.Is24Hour, household.VolumeUnit);
             var today = baby.IsBorn ? await getToday.ExecuteAsync(household.Id, baby.Id, zone, now, cancellationToken) : null;
