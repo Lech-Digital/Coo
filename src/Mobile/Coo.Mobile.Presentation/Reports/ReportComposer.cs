@@ -161,13 +161,13 @@ public static class ReportComposer
         return [.. rows.OrderBy(r => r.First).Select(r => r.Cells)];
     }
 
-    /// <summary>"coo-lena-2026-10-23.pdf": ASCII only, so every mail app and drive keeps the name.</summary>
+    /// <summary>"mochi-lena-2026-10-23.pdf": ASCII only, so every mail app and drive keeps the name.</summary>
     public static string FileName(CareReport report)
     {
         ArgumentNullException.ThrowIfNull(report);
         var name = new string([.. report.Baby.Name.Normalize(System.Text.NormalizationForm.FormD)
             .Where(c => char.IsAsciiLetterOrDigit(c))
             .Select(char.ToLowerInvariant)]);
-        return $"coo-{(name.Length == 0 ? "baby" : name)}-{report.To:yyyy-MM-dd}.pdf";
+        return $"mochi-{(name.Length == 0 ? "baby" : name)}-{report.To:yyyy-MM-dd}.pdf";
     }
 }

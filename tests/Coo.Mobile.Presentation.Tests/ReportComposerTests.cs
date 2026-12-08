@@ -106,9 +106,9 @@ public sealed class ReportComposerTests : IDisposable
     }
 
     [Theory]
-    [InlineData("Lena", "coo-lena-2026-10-23.pdf")]
-    [InlineData("Zoë-Łucja", "coo-zoeucja-2026-10-23.pdf")]
-    [InlineData("李", "coo-baby-2026-10-23.pdf")]
+    [InlineData("Lena", "mochi-lena-2026-10-23.pdf")]
+    [InlineData("Zoë-Łucja", "mochi-zoeucja-2026-10-23.pdf")]
+    [InlineData("李", "mochi-baby-2026-10-23.pdf")]
     public void FileName_AnyName_IsPlainAscii(string name, string expected)
     {
         // Act

@@ -732,7 +732,7 @@ public sealed class SettingsPage : ContentPage
             var csv = await _services.GetRequiredService<Coo.Mobile.Application.Import.ExportLog>().ExecuteAsync(CancellationToken.None);
             if (csv is null)
                 return;
-            var path = System.IO.Path.Combine(FileSystem.CacheDirectory, $"coo-log-{_services.GetRequiredService<TimeProvider>().GetLocalNow():yyyy-MM-dd}.csv");
+            var path = System.IO.Path.Combine(FileSystem.CacheDirectory, $"mochi-log-{_services.GetRequiredService<TimeProvider>().GetLocalNow():yyyy-MM-dd}.csv");
             await File.WriteAllTextAsync(path, csv, new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
             await Share.Default.RequestAsync(new ShareFileRequest { Title = Strings.Get("Export.Title"), File = new ShareFile(path, "text/csv") });
         }
