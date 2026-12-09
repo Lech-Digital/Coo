@@ -64,4 +64,34 @@ public sealed class MergeTests
         // Assert
         codec.Decode(json).Should().Be(new Decoded(details, StoredVersion: 1));
     }
+
+    [Fact]
+    public void Encode_SleepWithoutWakes_IsStoredAsBeforeWakesExisted()
+    {
+        // Arrange: Spec 020 added an optional field; a sleep without wakes must not change its bytes.
+        var codec = EntryDetailsCodecs.For(new SleepDetails());
+
+        // Act
+        var json = codec.Encode(new SleepDetails(SleepKindOverride.Nap));
+
+        // Assert
+        json.Should().Be("""{"v":1,"kindOverride":"nap"}""");
+    }
+
+    [Fact]
+    public void Encode_SleepWithWakesAndAnUnknownProperty_KeepsBoth()
+    {
+        // Arrange: a newer app added something else to a sleep that already has a wake.
+        var at = new DateTimeOffset(2026, 9, 30, 14, 0, 0, TimeSpan.FromHours(2));
+        var details = new SleepDetails().WithWakes([new SleepWake(at, at.AddMinutes(8))]).Value;
+        var codec = EntryDetailsCodecs.For(details);
+        const string previous = """{"v":1,"place":"pram"}""";
+
+        // Act
+        var json = codec.Encode(details, previous);
+
+        // Assert
+        json.Should().Be("""{"v":1,"wakes":[{"start":"2026-09-30T14:00:00+02:00","end":"2026-09-30T14:08:00+02:00"}],"place":"pram"}""");
+        codec.Decode(json).Should().Be(new Decoded(details, StoredVersion: 1));
+    }
 }

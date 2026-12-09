@@ -25,6 +25,10 @@ public sealed class DecodeOutcomeTests
         { "feeding", """{"v":1,"method":"bottle","completed":true,"components":[{"milk":"formula","volumeMl":90}]}""", DecodeReasons.Unexpected("completed") },
         { "feeding", """{"v":1,"method":"bottle"}""", DecodeReasons.Missing("components") },
         { "pump", """{"v":1,"yield":{}}""", "pump.yield-empty" },
+        { "sleep", """{"v":1,"wakes":[{"start":"2026-09-30T23:10:00+02:00","end":"2026-09-30T23:10:00+02:00"}]}""", "sleep.wakes-invalid" },
+        { "sleep", """{"v":1,"wakes":[{"start":"2026-09-30T23:10:00+02:00","end":"2026-09-30T23:20:00+02:00"},{"start":"2026-09-30T23:15:00+02:00","end":"2026-09-30T23:30:00+02:00"}]}""", "sleep.wakes-invalid" },
+        { "sleep", """{"v":1,"wakes":[{"start":"2026-09-30T23:40:00+02:00","end":"2026-09-30T23:50:00+02:00"},{"start":"2026-09-30T23:10:00+02:00","end":"2026-09-30T23:20:00+02:00"}]}""", "sleep.wakes-invalid" },
+        { "sleep", """{"v":1,"wakes":[{"start":"2026-09-30T23:10:00+02:00"}]}""", "details.invalid:$.wakes[0]" },
         { "pump", """{"v":1,"yield":{"leftMl":50,"totalMl":50}}""", DecodeReasons.Unexpected("totalMl") },
     };
 

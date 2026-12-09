@@ -23,8 +23,13 @@ internal static class Generators
         ["feeding"] = Gen.OneOf(BreastFeeds().Select(d => (EntryDetails)d), Bottles().Select(d => (EntryDetails)d)),
         ["diaper"] = Gen.Elements(DiaperContents.Wet, DiaperContents.Dirty, DiaperContents.Mixed)
             .Select(c => (EntryDetails)new DiaperDetails(c)),
-        ["sleep"] = Gen.Elements<SleepKindOverride?>(null, SleepKindOverride.Nap, SleepKindOverride.Night)
-            .Select(k => (EntryDetails)new SleepDetails(k)),
+        ["sleep"] =
+            from kind in Gen.Elements<SleepKindOverride?>(null, SleepKindOverride.Nap, SleepKindOverride.Night)
+            from wakes in Gen.Choose(0, 3)
+            from gap in Gen.Choose(1, 240)
+            from length in Gen.Choose(1, 3_600_000)
+            select (EntryDetails)new SleepDetails(kind).WithWakes(Enumerable.Range(0, wakes).Select(i =>
+                new SleepWake(Origin.AddMinutes(gap * (i + 1) * 100), Origin.AddMinutes(gap * (i + 1) * 100).AddMilliseconds(length)))).Value,
         ["pump"] = PumpYields().Select(y => (EntryDetails)new PumpDetails(y)),
         ["growth"] =
             (from weight in Gen.Elements<int?>(null, 300, 3_420, 7_015, 30_000)

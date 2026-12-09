@@ -147,6 +147,31 @@ public sealed class CareEntry : SyncedRecord<EntryId>
         return Result.Success;
     }
 
+    /// <summary>
+    /// Changes the details and the timing of a kind that does not derive its timing, as one write with one version: a
+    /// sleep that goes on after a short wake gets the wake and an open end together (Spec 020).
+    /// </summary>
+    public Result Reshape(EntryDetails details, EntryTiming timing, HlcStamp version, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(details);
+        ArgumentNullException.ThrowIfNull(timing);
+
+        var outcome = Result.FirstFailure(
+            () => EnsureWritable(version),
+            () => Result.Check(EntryKinds.For(details.GetType()) == Kind, EntryErrors.DetailsTypeMismatch),
+            () => Result.Check(Kind.TimingFor(details) != TimingRule.DerivedFromDetails, EntryErrors.TimingDerived),
+            () => Kind.ValidateChange(Details, details),
+            () => CheckShape(Kind, details, timing),
+            () => CheckRules(Kind, details, timing, now));
+        if (outcome.IsFailure)
+            return outcome;
+
+        Details = details;
+        Timing = timing;
+        Stamp(version);
+        return Result.Success;
+    }
+
     public Result SetNote(Note? note, HlcStamp version)
     {
         var writable = EnsureWritable(version);

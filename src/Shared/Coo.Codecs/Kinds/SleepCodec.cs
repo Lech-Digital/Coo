@@ -24,15 +24,33 @@ internal sealed class SleepCodec : EntryDetailsCodec<SleepDetails, SleepDetailsV
     protected override JsonTypeInfo<SleepDetailsV1> TypeInfo => CodecJson.Context.SleepDetailsV1;
 
     protected override SleepDetailsV1 ToDto(SleepDetails details) =>
-        new() { V = 1, KindOverride = details.KindOverride is { } kind ? Overrides.Code(kind) : null };
+        new()
+        {
+            V = 1,
+            KindOverride = details.KindOverride is { } kind ? Overrides.Code(kind) : null,
+            // Absent when there are none, so a sleep without wakes is stored byte for byte as before Spec 020.
+            Wakes = details.Wakes.Count == 0 ? null : [.. details.Wakes.Select(w => new SleepWakeV1 { Start = w.Start, End = w.End })],
+        };
 
     protected override DecodeOutcome FromDto(SleepDetailsV1 dto)
     {
-        if (dto.KindOverride is null)
-            return Ok(new SleepDetails());
+        SleepKindOverride? kind = null;
+        if (dto.KindOverride is not null)
+        {
+            if (!Overrides.TryParse(dto.KindOverride, out var parsed))
+                return new Unrepresentable(DecodeReasons.UnknownValue("kindOverride"));
+            kind = parsed;
+        }
 
-        return Overrides.TryParse(dto.KindOverride, out var kind)
-            ? Ok(new SleepDetails(kind))
-            : new Unrepresentable(DecodeReasons.UnknownValue("kindOverride"));
+        var details = new SleepDetails(kind);
+        if (dto.Wakes is not { } wakes)
+            return Ok(details);
+
+        // Stored as written: wakes out of order, overlapping or of no length are broken data, not something to tidy up.
+        var mapped = wakes.Select(w => new SleepWake(w.Start, w.End)).ToList();
+        if (!mapped.SequenceEqual(mapped.OrderBy(w => w.Start)))
+            return new Malformed(SleepErrors.WakesInvalid);
+        var withWakes = details.WithWakes(mapped);
+        return withWakes.IsSuccess ? Ok(withWakes.Value) : new Malformed(withWakes.Error!.Code);
     }
 }

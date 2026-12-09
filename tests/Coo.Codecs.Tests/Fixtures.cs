@@ -46,6 +46,11 @@ internal static class Fixtures
         ["sleep/v1/no-override.json"] = new SleepDetails(),
         ["sleep/v1/nap.json"] = new SleepDetails(SleepKindOverride.Nap),
         ["sleep/v1/night.json"] = new SleepDetails(SleepKindOverride.Night),
+        ["sleep/v1/night-with-wakes.json"] = new SleepDetails(SleepKindOverride.Night).WithWakes(
+        [
+            new SleepWake(At(23, 10), At(23, 18)),
+            new SleepWake(new DateTimeOffset(2026, 10, 1, 2, 40, 0, Cest), new DateTimeOffset(2026, 10, 1, 2, 52, 30, 125, Cest)),
+        ]).Value,
         ["pump/v1/no-yield.json"] = new PumpDetails(),
         ["pump/v1/left-only.json"] = new PumpDetails(PumpYield.BySide(Ml(70), null).Value),
         ["pump/v1/both-sides.json"] = new PumpDetails(PumpYield.BySide(Ml(70), Ml(55.5m)).Value),
