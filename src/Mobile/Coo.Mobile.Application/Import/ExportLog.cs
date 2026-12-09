@@ -24,6 +24,9 @@ public sealed class ExportLog(IHouseholdStore households, ICareLogStore store)
     [
         "Type", "Start", "End", "Duration", "Left minutes", "Right minutes", "Amount ml", "Milk", "Diaper",
         "Name", "Dose", "Temperature C", "Weight g", "Length mm", "Head mm", "Notes",
+
+        // Spec 020: the short wakes inside a sleep, "14:05-14:13; 02:40-02:52". Last, so older readers keep their columns.
+        "Woke during sleep",
     ];
 
     /// <returns>The CSV text, or null when there is no family yet.</returns>
@@ -77,8 +80,13 @@ public sealed class ExportLog(IHouseholdStore households, ICareLogStore store)
                 row[0] = "Diaper";
                 row[8] = diaper.Contents switch { DiaperContents.Dirty => "poo", DiaperContents.Mixed => "both", _ => "pee" };
                 break;
-            case SleepDetails:
+            case SleepDetails when entry.Timing is SessionTiming sleep:
+                // The duration is the time asleep; the wakes are listed, so the span from start to end still adds up.
                 row[0] = "Sleep";
+                var wakes = SleepTime.WakesWithin(entry, end ?? start);
+                row[3] = Duration(end is null ? null : SleepTime.Asleep(entry, end.Value));
+                row[16] = string.Join("; ", wakes.Select(w =>
+                    string.Create(CultureInfo.InvariantCulture, $"{TimeZoneInfo.ConvertTime(w.Start, zone):HH:mm}-{TimeZoneInfo.ConvertTime(w.End, zone):HH:mm}")));
                 break;
             case PumpDetails pump:
                 row[0] = "Pump";

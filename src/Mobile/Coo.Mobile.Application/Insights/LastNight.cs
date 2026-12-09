@@ -38,9 +38,7 @@ public sealed class GetLastNight(ICareLogStore store)
             .Where(e => GetToday.IsAbout(e, baby.Id))
             .ToList();
         var sleeps = entries
-            .Select(e => e is { Details: Coo.Domain.CareLog.Kinds.Sleep.SleepDetails details, Timing: SessionTiming timing }
-                ? new SleepSpan(timing.Range.Start, timing.Range.End, details.KindOverride)
-                : null)
+            .Select(e => SleepSpan.Of(e, now))
             .OfType<SleepSpan>()
             .ToList();
 

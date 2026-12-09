@@ -61,6 +61,9 @@ public static class ServiceCollectionExtensions
         services.AddTransient<DismissDuplicate>();
         services.AddTransient<MergeFeeds>();
         services.AddTransient<UndoFeedMerge>();
+        services.AddTransient<SleepAgain>();
+        services.AddTransient<MergeSleeps>();
+        services.AddTransient<UndoSleepChange>();
         services.AddTransient<AutoResolveAttention>();
 
         // Sign-in and sessions (Spec 010 §6).

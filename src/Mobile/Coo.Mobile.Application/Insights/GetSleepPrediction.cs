@@ -61,7 +61,7 @@ public sealed class GetSleepPrediction(ICareLogStore store)
             return null;
 
         var entries = await EntriesAsync(household, baby.Id, now - Reach, now, cancellationToken);
-        var sleeps = entries.Select(Sleep).OfType<SleepSpan>().ToList();
+        var sleeps = entries.Select(e => SleepSpan.Of(e, now)).OfType<SleepSpan>().ToList();
         var feeds = entries
             .Where(e => e.Details is FeedingDetails)
             .Select(e => e.Timing switch
@@ -82,13 +82,10 @@ public sealed class GetSleepPrediction(ICareLogStore store)
         return [.. stored.OfType<LiveEntry>().Select(l => l.Entry).Where(e => GetToday.IsAbout(e, baby))];
     }
 
-    private static SleepSpan? Sleep(CareEntry e) => e is { Details: SleepDetails details, Timing: SessionTiming timing }
-        ? new SleepSpan(timing.Range.Start, timing.Range.End, details.KindOverride)
-        : null;
 
     private async Task<List<SleepSpan>> SleepsAsync(
         HouseholdId household, BabyId baby, DateTimeOffset from, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        return [.. (await EntriesAsync(household, baby, from, now, cancellationToken)).Select(Sleep).OfType<SleepSpan>()];
+        return [.. (await EntriesAsync(household, baby, from, now, cancellationToken)).Select(e => SleepSpan.Of(e, now)).OfType<SleepSpan>()];
     }
 }

@@ -45,8 +45,9 @@ public sealed class GetSleepPattern(ICareLogStore store)
         var entries = stored.OfType<LiveEntry>().Select(l => l.Entry).Where(e => GetToday.IsAbout(e, baby)).ToList();
         var sleeps = entries
             .Where(e => e.Details is SleepDetails && e.Timing is SessionTiming)
-            .Select(e => ((SessionTiming)e.Timing).Range)
-            .Select(r => (r.Start, End: r.End ?? now))
+            // Each stretch asleep on its own: a short wake shows as a gap in the pattern (Spec 020).
+            .SelectMany(e => SleepTime.Segments(e, now))
+            .Select(s => (s.Start, s.End))
             .ToList();
         var feeds = entries.Where(e => e.Details is FeedingDetails).Select(e => e.Timing.OccurredAt).ToList();
         var diapers = entries.Where(e => e.Details is Coo.Domain.CareLog.Kinds.Diaper.DiaperDetails).Select(e => e.Timing.OccurredAt).ToList();

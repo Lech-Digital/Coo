@@ -105,7 +105,7 @@ public static class FeedAutoMerge
             (BottleFeed b1, BottleFeed b2) =>
                 b1.Total.Millilitres == b2.Total.Millilitres && b1.Components.Count == b2.Components.Count,
             (Coo.Domain.CareLog.Kinds.Sleep.SleepDetails s1, Coo.Domain.CareLog.Kinds.Sleep.SleepDetails s2) =>
-                s1.KindOverride == s2.KindOverride && !a.Timing.IsInProgress && !b.Timing.IsInProgress,
+                s1 == s2 && !a.Timing.IsInProgress && !b.Timing.IsInProgress,
             (Coo.Domain.CareLog.Kinds.Pump.PumpDetails p1, Coo.Domain.CareLog.Kinds.Pump.PumpDetails p2) =>
                 p1.Yield?.Total.Millilitres == p2.Yield?.Total.Millilitres,
             _ => false,

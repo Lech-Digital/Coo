@@ -1,12 +1,74 @@
+using Coo.Domain.CareLog;
 using Coo.Domain.CareLog.Kinds.Sleep;
 
 namespace Coo.Domain.Insights;
 
-/// <summary>A sleep as the predictor sees it: its times, and the person's own label if they gave one.</summary>
+/// <summary>
+/// A sleep as the predictor sees it: its times, the person's own label if they gave one, and its short wakes (Spec 020).
+/// One session: the wake window after it starts at its <see cref="End"/>, whatever wakes it held.
+/// </summary>
 /// <param name="End">Null while the baby sleeps.</param>
 public sealed record SleepSpan(DateTimeOffset Start, DateTimeOffset? End, SleepKindOverride? Override = null)
 {
-    public TimeSpan? Length => End - Start;
+    private readonly IReadOnlyList<SleepWake> _wakes = [];
+
+    /// <summary>The short wakes inside it, clipped to it (<see cref="SleepTime.WakesWithin(SleepDetails, TimeRange, DateTimeOffset)"/>).</summary>
+    public IReadOnlyList<SleepWake> Wakes
+    {
+        get => _wakes;
+        init => _wakes = value ?? [];
+    }
+
+    /// <summary>The time asleep: start to end without the wakes. Null while it runs.</summary>
+    public TimeSpan? Length => End - Start - Awake;
+
+    /// <summary>The longest stretch asleep without a wake. Null while it runs.</summary>
+    public TimeSpan? LongestStretch => End is { } end ? Stretches(end).Max() : null;
+
+    private TimeSpan Awake => _wakes.Aggregate(TimeSpan.Zero, (sum, w) => sum + w.Length);
+
+    /// <summary>A sleep entry as a span; null for any other entry.</summary>
+    public static SleepSpan? Of(CareEntry entry, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        return entry is { Details: SleepDetails details, Timing: SessionTiming timing }
+            ? new SleepSpan(timing.Range.Start, timing.Range.End, details.KindOverride) { Wakes = SleepTime.WakesWithin(details, timing.Range, now) }
+            : null;
+    }
+
+    /// <summary>
+    /// The stretches asleep as spans of their own, as if each wake had been logged as the end of one sleep and the start
+    /// of the next: how the night-waking models read a night (a wake inside a night is a night waking).
+    /// </summary>
+    public IEnumerable<SleepSpan> Pieces()
+    {
+        if (_wakes.Count == 0)
+        {
+            yield return this;
+            yield break;
+        }
+
+        var from = Start;
+        foreach (var wake in _wakes)
+        {
+            yield return new SleepSpan(from, wake.Start, Override);
+            from = wake.End;
+        }
+
+        yield return new SleepSpan(from, End, Override);
+    }
+
+    private IEnumerable<TimeSpan> Stretches(DateTimeOffset end)
+    {
+        var from = Start;
+        foreach (var wake in _wakes)
+        {
+            yield return wake.Start - from;
+            from = wake.End;
+        }
+
+        yield return end - from;
+    }
 }
 
 public enum SleepClass

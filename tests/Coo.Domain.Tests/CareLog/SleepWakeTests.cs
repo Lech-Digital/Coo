@@ -409,4 +409,48 @@ public sealed class SleepWakeTests
         next.Should().BeSameAs(sleep);
         SleepMerge.Previous(near, [far, near, sleep], A.Now).Should().BeNull();
     }
+
+    // ---- Insights ----
+
+    [Fact]
+    public void SleepSpan_WithAWake_LengthIsTheTimeAsleepAndPiecesSplitAtTheWake()
+    {
+        // Arrange
+        var span = Coo.Domain.Insights.SleepSpan.Of(Sleep(0, 120, Wakes((50, 60))), A.Now)!;
+
+        // Assert
+        span.Length.Should().Be(TimeSpan.FromMinutes(110));
+        span.LongestStretch.Should().Be(TimeSpan.FromMinutes(60));
+        span.Pieces().Select(p => (p.Start, p.End)).Should().Equal((T0, T0.AddMinutes(50)), (T0.AddMinutes(60), T0.AddMinutes(120)));
+    }
+
+    [Fact]
+    public void Measure_NightKeptAsOneSleepWithAWake_ReadsLikeTheSameNightLoggedAsTwoSleeps()
+    {
+        // Arrange: three nights 19:00–06:00, each with a waking 01:00–01:20, logged both ways.
+        var zone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Amsterdam");
+        var cest = TimeSpan.FromHours(2);
+        var split = new List<Coo.Domain.Insights.SleepSpan>();
+        var kept = new List<Coo.Domain.Insights.SleepSpan>();
+        for (var d = 0; d < 3; d++)
+        {
+            var evening = new DateTimeOffset(2026, 9, 20 + d, 19, 0, 0, cest);
+            var waking = evening.AddHours(6);
+            split.Add(new(evening, waking));
+            split.Add(new(waking.AddMinutes(20), evening.AddHours(11)));
+            kept.Add(new(evening, evening.AddHours(11)) { Wakes = [new SleepWake(waking, waking.AddMinutes(20))] });
+        }
+
+        var from = new DateTimeOffset(2026, 9, 20, 12, 0, 0, cest);
+        var to = new DateTimeOffset(2026, 9, 24, 12, 0, 0, cest);
+
+        // Act
+        var a = Coo.Domain.Insights.SleepPlanner.Measure(split, from, to, zone);
+        var b = Coo.Domain.Insights.SleepPlanner.Measure(kept, from, to, zone);
+
+        // Assert
+        b.Should().Be(a);
+        b.NightWakings.Should().Be(1);
+        b.NightSleep.Should().Be(TimeSpan.FromMinutes(640));
+    }
 }

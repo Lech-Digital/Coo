@@ -29,8 +29,7 @@ public sealed class GetWeekNote(ICareLogStore store, GetCareTrends trends)
             .OfType<LiveEntry>()
             .Select(l => l.Entry)
             .Where(e => GetToday.IsAbout(e, baby.Id) && e is { Details: SleepDetails, Timing: SessionTiming })
-            .Select(e => (e.Details, Range: ((SessionTiming)e.Timing).Range))
-            .Select(x => new SleepSpan(x.Range.Start, x.Range.End, ((SleepDetails)x.Details).KindOverride));
+            .Select(e => SleepSpan.Of(e, now)!);
         return new WeekNote(comparison, NapTransitions.Detect(sleeps, now, zone));
     }
 }

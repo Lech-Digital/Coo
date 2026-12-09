@@ -142,6 +142,38 @@ public sealed class DayQueriesTests
     }
 
     [Fact]
+    public async Task ExecuteAsync_SleepWithAWake_CountsOnlyTheTimeAsleepAndDrawsTwoBlocks()
+    {
+        // Arrange: 09:00–11:00 with a wake 10:00–10:20 (Spec 020).
+        var sleep = WithWakes(Sleep(At(9, 0), At(11, 0)), (At(10, 0), At(10, 20)));
+        var store = new FakeStore(sleep);
+
+        // Act
+        var day = await new GetDay(store).ExecuteAsync(Household, Baby, new DateOnly(2026, 10, 1), Amsterdam, Now, CancellationToken.None);
+        var today = await new GetToday(store).ExecuteAsync(Household, Baby, Amsterdam, Now, CancellationToken.None);
+
+        // Assert
+        day.Totals.Sleep.Should().Be(TimeSpan.FromMinutes(100));
+        day.Ribbon.Where(m => m.IsBlock).Should().HaveCount(2).And.OnlyContain(m => m.EntryId == sleep.Id);
+        today.SleepSoFar.Should().Be(TimeSpan.FromMinutes(100));
+        today.AwakeSince.Should().Be(At(11, 0));
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_NightWithAWakeAcrossMidnight_SplitsTheTimeAsleepByDay()
+    {
+        // Arrange: 22:00–06:00 with a wake 23:40–00:10 (local, across midnight).
+        var sleep = WithWakes(Sleep(At(22, 0).AddDays(-1), At(6, 0)), (At(23, 40).AddDays(-1), At(0, 10)));
+        var store = new FakeStore(sleep);
+
+        // Act
+        var day = await new GetDay(store).ExecuteAsync(Household, Baby, new DateOnly(2026, 10, 1), Amsterdam, Now, CancellationToken.None);
+
+        // Assert: 00:10–06:00 belongs to the 1st.
+        day.Totals.Sleep.Should().Be(TimeSpan.FromMinutes(350));
+    }
+
+    [Fact]
     public async Task ExecuteAsync_DayTotals_CountFeedsAndDiapersStartingThatDay()
     {
         // Arrange
@@ -227,6 +259,15 @@ public sealed class DayQueriesTests
     }
 
     private static DateTimeOffset At(int hour, int minute) => new(2026, 10, 1, hour, minute, 0, Cest);
+
+    private static CareEntry WithWakes(CareEntry sleep, params (DateTimeOffset From, DateTimeOffset To)[] wakes)
+    {
+        var details = new SleepDetails().WithWakes(wakes.Select(w => new SleepWake(w.From, w.To))).Value;
+        sleep.Reshape(details, sleep.Timing, new HlcStamp(long.MaxValue / 2 + Interlocked.Increment(ref _reshapes), 0, Device), Now).IsSuccess.Should().BeTrue();
+        return sleep;
+    }
+
+    private static long _reshapes;
 
     private CareEntry Sleep(DateTimeOffset start, DateTimeOffset? end) =>
         Make(EntrySubject.Baby(Baby), new SleepDetails(), EntryTiming.Session(TimeRange.Create(start, end).Value));

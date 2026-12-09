@@ -123,9 +123,7 @@ public static class SleepPlans
             .Where(e => GetToday.IsAbout(e, baby))
             .ToList();
         var sleeps = entries
-            .Select(e => e is { Details: SleepDetails details, Timing: SessionTiming timing }
-                ? new SleepSpan(timing.Range.Start, timing.Range.End, details.KindOverride)
-                : null)
+            .Select(e => SleepSpan.Of(e, now))
             .OfType<SleepSpan>()
             .ToList();
         return (sleeps, UnwellLately(entries.Where(e => e.Subject is BabySubject), now));

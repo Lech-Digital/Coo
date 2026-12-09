@@ -25,6 +25,9 @@ public enum QuickAction
     StopPump,
     Bath,
     Medicine,
+
+    /// <summary>The sleep that just ended runs on, with the time awake kept as a wake (Spec 020 §3).</summary>
+    SleepAgain,
 }
 
 /// <param name="Done">What was written, for the confirmation; null when nothing was (see <paramref name="Error"/>).</param>
@@ -116,6 +119,14 @@ public sealed class QuickActions(IHouseholdStore households, GetToday getToday, 
                     : await Log(new SleepDetails(), EntryTiming.Session(TimeRange.Open(now)));
             case QuickAction.WokeUp:
                 return await End(Running<SleepDetails>());
+            case QuickAction.SleepAgain:
+                if (SleepsAgain.Offer(today, now) is not { } woke)
+                    return new(null, NothingRunning);
+                return await Revise(woke, (e, v, at) =>
+                {
+                    var again = SleepMerge.SleepAgain(e, now);
+                    return again.IsFailure ? again : e.Reshape(again.Value.Details, again.Value.Timing, v, at);
+                });
             case QuickAction.Pump:
                 return Running<PumpDetails>() is not null
                     ? new(null, AlreadyRunning)

@@ -282,7 +282,9 @@ public sealed class BuildAdvisorContext(
     {
         BreastFeed f => $"breastfeed, left {Duration(f.LeftDuration)}, right {Duration(f.RightDuration)}",
         BottleFeed b => string.Create(En, $"bottle {b.Total.Millilitres:0} ml ({string.Join(" + ", b.Components.Select(c => c.Milk.ToString().ToLowerInvariant()))})"),
-        SleepDetails when entry.Timing is SessionTiming s => $"sleep of {Duration((s.Range.End ?? now) - s.Range.Start)}",
+        SleepDetails when entry.Timing is SessionTiming => SleepTime.WakesWithin(entry, now) is { Count: > 0 } wakes
+            ? string.Create(En, $"sleep of {Duration(SleepTime.Asleep(entry, now))} asleep, woke {wakes.Count} time(s) for {Duration(SleepTime.Awake(entry, now))} in total in between")
+            : $"sleep of {Duration(SleepTime.Asleep(entry, now))}",
         DiaperDetails d => $"diaper, {d.Contents.ToString().ToLowerInvariant()}",
         PumpDetails p => p.Yield is { } yield ? string.Create(En, $"pump, {yield.Total.Millilitres:0} ml") : "pump",
         Coo.Domain.CareLog.Kinds.MilkStash.MilkBagDetails b => string.Create(

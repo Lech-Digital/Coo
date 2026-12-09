@@ -352,14 +352,15 @@ public static class SleepPlanner
             if (continues && nights.Count > 0)
             {
                 var n = nights[^1];
-                nights[^1] = (n.Day, n.Segments + 1, n.Sleep + s.Length!.Value, s.Length!.Value > n.Longest ? s.Length!.Value : n.Longest, n.Start,
+                nights[^1] = (n.Day, n.Segments + 1 + s.Wakes.Count, n.Sleep + s.Length!.Value, s.LongestStretch!.Value > n.Longest ? s.LongestStretch!.Value : n.Longest, n.Start,
                     TimeOnly.FromDateTime(TimeZoneInfo.ConvertTime(s.End!.Value, zone).DateTime));
             }
             else
             {
                 // A night that starts after midnight belongs to the evening before.
                 var day = DateOnly.FromDateTime(local.Hour < 12 ? local.AddDays(-1) : local);
-                nights.Add((day, 1, s.Length!.Value, s.Length!.Value, TimeOnly.FromDateTime(local),
+                // A night kept as one sleep with wakes in it (Spec 020): each wake is a waking, as if logged apart.
+                nights.Add((day, 1 + s.Wakes.Count, s.Length!.Value, s.LongestStretch!.Value, TimeOnly.FromDateTime(local),
                     TimeOnly.FromDateTime(TimeZoneInfo.ConvertTime(s.End!.Value, zone).DateTime)));
             }
         }

@@ -115,7 +115,7 @@ public sealed class GetHandover(IFamilyStore families, ISessionStore sessions)
         if (entries.Count == 0)
             return null;
         var bottles = entries.Select(e => e.Details).OfType<BottleFeed>().ToList();
-        var sleeps = entries.Where(e => e.Details is SleepDetails && e.Timing is SessionTiming).Select(e => ((SessionTiming)e.Timing).Range).ToList();
+        var sleeps = entries.Where(e => e.Details is SleepDetails && e.Timing is SessionTiming).ToList();
         var diapers = entries.Select(e => e.Details).OfType<DiaperDetails>().ToList();
         return new HandoverDay(
             person,
@@ -124,7 +124,7 @@ public sealed class GetHandover(IFamilyStore families, ISessionStore sessions)
             bottles.Count,
             bottles.Sum(b => b.Total.Millilitres),
             sleeps.Count,
-            sleeps.Aggregate(TimeSpan.Zero, (sum, range) => sum + range.Duration(now)),
+            sleeps.Aggregate(TimeSpan.Zero, (sum, sleep) => sum + SleepTime.Asleep(sleep, now)),
             diapers.Count,
             diapers.Count(d => d.Contents is DiaperContents.Dirty or DiaperContents.Mixed),
             entries.Count(e => e.Details is MedicineDetails),

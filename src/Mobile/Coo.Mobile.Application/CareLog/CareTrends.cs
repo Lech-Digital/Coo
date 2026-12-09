@@ -158,7 +158,9 @@ public sealed class GetCareTrends(ICareLogStore store)
                     for (var date = startDate; date <= DayMath.DateOf(end, zone) && date <= to; date = date.AddDays(1))
                     {
                         var cut = CutOff(date);
-                        var overlap = DayMath.Day(date, zone).Overlap(session.Range.Start, end < cut ? end : cut);
+                        // Asleep: the stretches inside the day, without the short wakes (Spec 020).
+                        var whole = DayMath.Day(date, zone);
+                        var overlap = SleepTime.AsleepWithin(entry, whole.Start, cut < whole.End ? cut : whole.End, end);
                         if (!InRange(date) || overlap <= TimeSpan.Zero)
                             continue;
                         var tally = On(date);
@@ -170,8 +172,9 @@ public sealed class GetCareTrends(ICareLogStore store)
                     {
                         var tally = On(startDate);
                         tally.Sleeps++;
-                        if (session.Range.End is { } woke && woke - session.Range.Start > tally.LongestSleep)
-                            tally.LongestSleep = woke - session.Range.Start;
+                        // The longest stretch asleep: a wake inside a sleep ends a stretch, as two sleeps would.
+                        if (session.Range.End is { } woke && SleepTime.Segments(entry, woke).Max(s => s.Length) is var longest && longest > tally.LongestSleep)
+                            tally.LongestSleep = longest;
                     }
 
                     break;

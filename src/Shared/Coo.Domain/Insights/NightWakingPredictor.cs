@@ -77,14 +77,18 @@ public static class NightWakingPredictor
         if (classes[^1] != SleepClass.Night || !window.IsNightTime(SleepClassifier.Local(now, zone)) || now - awake > SleepClassifier.NightWakingAtMost)
             return null;
 
+        // A night kept as one sleep with wakes in it (Spec 020) is read as its stretches: each wake is a night waking. The
+        // classes come from the whole sleeps, so a short first stretch of a night is not taken for a nap.
+        var pieces = recent.SelectMany((s, i) => s.Pieces().Select(p => (Span: p, Class: classes[i]))).ToList();
         var feedList = feeds.OrderBy(f => f.Start).ToList();
-        var wakings = Observe(recent, classes, feedList, zone).Where(w => w.From >= now - LookBack).ToList();
+        var wakings = Observe([.. pieces.Select(p => p.Span)], [.. pieces.Select(p => p.Class)], feedList, zone)
+            .Where(w => w.From >= now - LookBack).ToList();
         var nights = wakings.Select(w => Night(w.From, zone)).Distinct().Count();
         if (wakings.Count < MinimumWakings || nights < MinimumWakings)
             return null;
 
         // Tonight's waking so far: the stretch before it, the hour, and any feed in it.
-        var sleptBefore = last.Length ?? TimeSpan.Zero;
+        var sleptBefore = pieces[^1].Span.Length ?? TimeSpan.Zero;
         var minutes = MinutesFromEvening(awake, zone);
         var feed = feedList.LastOrDefault(f => f.Start >= awake - FeedSlack && f.Start <= now);
         double Weight(NightWaking w) =>

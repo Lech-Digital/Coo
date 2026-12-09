@@ -68,9 +68,10 @@ public sealed class GetToday(ICareLogStore store)
             awakeSince,
             mine.Where(e => today.Contains(e.Start)).ToList(),
             today,
+            // Asleep today: the sleeps' stretches inside today, without their short wakes (Spec 020).
             TimeSpan.FromTicks(live
                 .Where(e => e.Details is SleepDetails)
-                .Select(e => e.Timing is SessionTiming s ? today.Overlap(s.Range.Start, s.Range.End ?? now) : TimeSpan.Zero)
+                .Select(e => SleepTime.AsleepWithin(e, today.Start, today.End, now))
                 .Sum(t => t.Ticks)),
             Latest<Coo.Domain.CareLog.Kinds.Bath.BathDetails>(live),
             live.Where(e => e.Details is Coo.Domain.CareLog.Kinds.Health.MedicineDetails && e.Timing.OccurredAt >= now - MedicineLookBack)
@@ -132,8 +133,10 @@ public sealed class GetDay(ICareLogStore store)
             switch (entry.Details)
             {
                 case SleepDetails:
-                    sleep += day.Overlap(start, end);
-                    ribbon.Add(new RibbonMark(entry.KindCode.Value, day.Fraction(start), day.Fraction(end), IsBlock: true, entry.Id));
+                    // Each stretch asleep is its own block, so a short wake shows as a gap (Spec 020).
+                    sleep += SleepTime.AsleepWithin(entry, day.Start, day.End, end);
+                    foreach (var part in SleepTime.Segments(entry, end))
+                        ribbon.Add(new RibbonMark(entry.KindCode.Value, day.Fraction(part.Start), day.Fraction(part.End), IsBlock: true, entry.Id));
                     break;
                 case FeedingDetails:
                     feeds++;
