@@ -133,6 +133,7 @@ internal static class SectionViews
         DueDateSection s => Live(s, () => DueDate(s)),
         StatusHeroSection s => Live(s, () => Hero(s), nameof(StatusHeroSection.Eyebrow), nameof(StatusHeroSection.Value), nameof(StatusHeroSection.Context)),
         RunningSection s => Live(s, () => RunningCards(s.Items, night: false, host)),
+        SleepsAgainSection s => Live(s, () => SleepsAgain(s)),
         AttentionSection s => Live(s, () => Attention(s, host)),
         LogTilesSection s => Live(s, () => Tiles(s, host)),
         NextUpSection s => Live(s, () => NextUp(s, host)),
@@ -338,6 +339,34 @@ internal static class SectionViews
         grid.Add(mochi, 0);
         grid.Add(text, 1);
         return new Card(grid).Tap(c => c.Margin = new Thickness(PageFrame.Side, 12, PageFrame.Side, 0));
+    }
+
+    /// <summary>
+    /// Right after "Woke up" (Spec 020 §3): when she woke, how long ago, and one big "Sleeps again" that keeps it one sleep.
+    /// In the sleep colour, under the status card, for half an hour.
+    /// </summary>
+    private static View SleepsAgain(SleepsAgainSection s)
+    {
+        if (!s.IsShown)
+            return new ContentView();
+        var look = EventAppearance.For("sleep");
+        var dot = new Ellipse { WidthRequest = 8, HeightRequest = 8, VerticalOptions = LayoutOptions.Center };
+        dot.SetDynamicResource(Shape.FillProperty, look.Mark + "Brush");
+        var title = Ui.Text(s.Title, "BodyStrong");
+        title.VerticalOptions = LayoutOptions.Center;
+        var button = new Button { Text = s.Button, Command = s.Command };
+        button.SetDynamicResource(VisualElement.StyleProperty, "PrimaryButton");
+        var stack = new VerticalStackLayout
+        {
+            Spacing = 10,
+            Children =
+            {
+                new HorizontalStackLayout { Spacing = 8, Children = { dot, title } },
+                Ui.Text(s.Hint, "Meta", "Ink2"),
+                button,
+            },
+        };
+        return new Card(stack).Tap(c => c.Margin = new Thickness(PageFrame.Side, 12, PageFrame.Side, 0));
     }
 
     internal static View RunningCards(IReadOnlyList<RunningItem> items, bool night, SectionHost host)

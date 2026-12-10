@@ -27,9 +27,23 @@ namespace Coo.Mobile.Presentation.Edit;
 /// </summary>
 public sealed partial class EditViewModel(
     ICareLogStore store, IHouseholdStore households, LogEntry log, ReviseEntry revise, ResubmitRejectedEntry resubmit, UndoService undo,
-    IClockFormat clock, TimeProvider time, IReviewPrompter reviewPrompter)
+    IClockFormat clock, TimeProvider time, IReviewPrompter reviewPrompter, MergeSleeps? mergeSleeps = null)
     : ObservableObject
 {
+    private EntryId? _mergePrevious;
+    private EntryId? _mergeNext;
+
+    /// <summary>"Woke 14:05–14:13 · 8 m", one line per short wake in a sleep (Spec 020), then what the sleep counts as asleep.</summary>
+    [ObservableProperty]
+    private IReadOnlyList<string> _wakeLines = [];
+
+    /// <summary>"Merge with the sleep before (10:10–11:00)", or empty when no sleep before can be merged (Spec 020 §4).</summary>
+    [ObservableProperty]
+    private string _mergePreviousText = "";
+
+    [ObservableProperty]
+    private string _mergeNextText = "";
+
     private CareEntry? _original;
     private HlcStamp? _loadedVersion;
     private IReadOnlyList<string> _partLines = [];
@@ -194,12 +208,14 @@ public sealed partial class EditViewModel(
         EntryId = id;
         IsNew = false;
         PartLines = [];
+        (WakeLines, MergePreviousText, MergeNextText, _mergePrevious, _mergeNext) = ([], "", "", null, null);
         var stored = await store.FindAsync(id, CancellationToken.None);
         switch (stored)
         {
             case LiveEntry { Entry: var entry }:
                 _original = entry;
                 Fill(entry);
+                await FindSleepsToMergeAsync(entry);
                 break;
             case ReadOnlyEntry r:
                 (IsReadable, KindCode, UnreadableText) = (false, r.KindCode, Strings.Get("Edit.Newer"));
@@ -297,7 +313,7 @@ public sealed partial class EditViewModel(
     {
         base.OnPropertyChanged(e);
         if (e.PropertyName is nameof(Warnings) or nameof(Error) or nameof(IsNew) or nameof(KindCode) or nameof(IsReadable) or nameof(UnreadableText)
-            or nameof(PartLines) or nameof(IsInParts))
+            or nameof(PartLines) or nameof(IsInParts) or nameof(WakeLines) or nameof(MergePreviousText) or nameof(MergeNextText))
             return;
         RecomputeWarnings();
     }
@@ -434,7 +450,12 @@ public sealed partial class EditViewModel(
             case "sleep":
                 {
                     var range = TimeRange.Create(start, end);
-                    return range.IsSuccess ? Ok(new SleepDetails(SleepKind), EntryTiming.Session(range.Value)) : Fail(range.Error!);
+                    if (range.IsFailure)
+                        return Fail(range.Error!);
+
+                    // A sleep keeps its short wakes (Spec 020); moving the start or the end drops those left outside.
+                    var kept = new SleepDetails(SleepKind) { Wakes = (_original?.Details as SleepDetails)?.Wakes ?? [] };
+                    return Ok(kept.FittedTo(range.Value, time.GetUtcNow()), EntryTiming.Session(range.Value));
                 }
 
             case "growth":
@@ -580,6 +601,7 @@ public sealed partial class EditViewModel(
                 break;
             case SleepDetails s:
                 SleepKind = s.KindOverride;
+                WakeLines = WakeLinesOf(entry);
                 break;
             case PumpDetails { Yield: PumpYieldBySide y }:
                 PumpLeft = y.Left is { } l ? InUnit(l) : "";
@@ -679,6 +701,66 @@ public sealed partial class EditViewModel(
         d <= TimeSpan.Zero ? "" : Math.Max(1, (int)Math.Round(d.TotalMinutes, MidpointRounding.AwayFromZero)).ToString(Strings.Culture);
 
     private Formats Formats() => new(clock.Is24Hour, _household?.VolumeUnit ?? VolumeUnit.Millilitres);
+
+    private IReadOnlyList<string> WakeLinesOf(CareEntry sleep)
+    {
+        var now = time.GetUtcNow();
+        var wakes = SleepTime.WakesWithin(sleep, now);
+        if (wakes.Count == 0)
+            return [];
+        var formats = Formats();
+        return
+        [
+            .. wakes.Select(w => Strings.Format("Edit.Wake", formats.Time(w.Start), formats.Time(w.End), Coo.Mobile.Presentation.Formatting.Formats.Duration(w.Length))),
+            Strings.Format("Edit.WakesNote", Coo.Mobile.Presentation.Formatting.Formats.Duration(SleepTime.Asleep(sleep, now))),
+        ];
+    }
+
+    /// <summary>The sleeps just before and after this one that it may merge with (Spec 020 §4).</summary>
+    private async Task FindSleepsToMergeAsync(CareEntry entry)
+    {
+        if (mergeSleeps is null || entry.Details is not SleepDetails || entry.Timing is not SessionTiming session)
+            return;
+        var from = session.Range.Start - SleepThresholds.MaxDuration - SleepThresholds.MergeGapAtMost;
+        var to = (session.Range.End ?? time.GetUtcNow()) + SleepThresholds.MergeGapAtMost + TimeSpan.FromMinutes(1);
+        var near = (await store.ListAsync(entry.HouseholdId, from, to, CancellationToken.None))
+            .OfType<LiveEntry>().Select(l => l.Entry)
+            .Where(e => !e.IsDeleted && e.Details is SleepDetails && e.Subject == entry.Subject)
+            .ToList();
+        var now = time.GetUtcNow();
+        var formats = Formats();
+        (string From, string To) Span(CareEntry e) => e.Timing is SessionTiming { Range: var r }
+            ? (formats.Time(r.Start), r.End is { } end ? formats.Time(end) : "…")
+            : (formats.Time(e.Timing.OccurredAt), "");
+
+        if (SleepMerge.Previous(entry, near, now) is { } previous)
+            (_mergePrevious, MergePreviousText) = (previous.Id, Strings.Format("Edit.MergePrevious", Span(previous).From, Span(previous).To));
+        if (SleepMerge.Next(entry, near, now) is { } next)
+            (_mergeNext, MergeNextText) = (next.Id, Strings.Format("Edit.MergeNext", Span(next).From, Span(next).To));
+    }
+
+    [RelayCommand]
+    private Task MergePrevious() => MergeWithAsync(_mergePrevious);
+
+    [RelayCommand]
+    private Task MergeNext() => MergeWithAsync(_mergeNext);
+
+    /// <summary>Merges this sleep with a neighbour, as one undoable write (Spec 020 §4), then closes the form.</summary>
+    private async Task MergeWithAsync(EntryId? other)
+    {
+        if (mergeSleeps is null || other is not { } with || EntryId is not { } id)
+            return;
+        var merged = await mergeSleeps.ExecuteAsync(id, with, CancellationToken.None);
+        if (merged.Merged is not { } receipt)
+        {
+            Error = Strings.Get("Sleep.MergeRefused");
+            return;
+        }
+
+        undo.OfferUndoForSleep(receipt, Strings.Get("Toast.SleepsMerged"));
+        undo.ExternalChange();
+        Closed?.Invoke(this, EventArgs.Empty);
+    }
 
     /// <summary>"Part 1 · 14:02–14:12 · left", "Part 2 · 14:20–14:31 · left, right": each part's times and sides, in order.</summary>
     private List<string> Lines(BreastFeed feed)

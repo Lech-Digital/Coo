@@ -120,8 +120,14 @@ public sealed class QuickActions(IHouseholdStore households, GetToday getToday, 
             case QuickAction.WokeUp:
                 return await End(Running<SleepDetails>());
             case QuickAction.SleepAgain:
+                // A widget can still show "Sleeps again" after the window: by then it is a new sleep.
                 if (SleepsAgain.Offer(today, now) is not { } woke)
-                    return new(null, NothingRunning);
+                {
+                    return Running<SleepDetails>() is not null
+                        ? new(null, AlreadyRunning)
+                        : (await Log(new SleepDetails(), EntryTiming.Session(TimeRange.Open(now)))) with { Done = QuickAction.Sleep };
+                }
+
                 return await Revise(woke, (e, v, at) =>
                 {
                     var again = SleepMerge.SleepAgain(e, now);

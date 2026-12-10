@@ -2,6 +2,7 @@ using Coo.Contracts.Sync;
 using Coo.Domain.CareLog;
 using Coo.Domain.CareLog.Kinds.Diaper;
 using Coo.Domain.CareLog.Kinds.Feeding;
+using Coo.Domain.CareLog.Kinds.Sleep;
 using Coo.Domain.Common;
 using Coo.Domain.Common.Versioning;
 using Coo.Domain.Households;
@@ -359,15 +360,69 @@ public sealed class EditViewModelTests : IDisposable
         return entry;
     }
 
+    [Fact]
+    public async Task Save_ASleepWithAWake_KeepsTheWakeThatStillFits()
+    {
+        // Arrange: 10:00–11:30 UTC with a wake 10:40–10:50 (Spec 020 §5).
+        var at = _time.GetUtcNow();
+        var sleep = Sleep(at.AddHours(-2), at.AddMinutes(-30), (at.AddMinutes(-80), at.AddMinutes(-70)));
+        var stored = Stored(sleep);
+        var model = Model();
+        await model.LoadAsync(sleep.Id);
+
+        // Act: the end moves 10 minutes earlier, the wake still fits.
+        model.WakeLines.Should().Equal("Woke 12:40–12:50 · 10 m", "Asleep 1 h 20 m: the time awake isn't counted.");
+        model.EndTime = model.EndTime - TimeSpan.FromMinutes(10);
+        await model.SaveCommand.ExecuteAsync(null);
+
+        // Assert
+        model.Error.Should().BeNullOrEmpty();
+        ((SleepDetails)stored().Details).Wakes.Should().ContainSingle()
+            .Which.Should().Be(new SleepWake(at.AddMinutes(-80), at.AddMinutes(-70)));
+    }
+
+    [Fact]
+    public async Task Merge_ASleepTwentyMinutesAfterAnother_OffersAndMergesIntoOne()
+    {
+        // Arrange: 09:00–10:00 and 10:20–11:00 UTC.
+        var at = _time.GetUtcNow();
+        var first = Sleep(at.AddHours(-3), at.AddHours(-2));
+        var second = Sleep(at.AddMinutes(-100), at.AddHours(-1));
+        Stored(first);
+        Stored(second);
+        _store.ListAsync(Household, Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+            .Returns([new LiveEntry(first), new LiveEntry(second)]);
+        _store.WriteAllAsync(Arg.Any<CareLogWrites>(), Arg.Any<CancellationToken>()).Returns(true);
+        var model = Model(out _, new MergeSleeps(_store, _sync, _clock, _time));
+        await model.LoadAsync(second.Id);
+
+        // Act
+        model.MergeNextText.Should().BeEmpty();
+        model.MergePreviousText.Should().Be("Merge with the sleep before (11:00–12:00)");
+        await model.MergePreviousCommand.ExecuteAsync(null);
+
+        // Assert: the earlier one runs to 11:00 with the gap as a wake; the later one is deleted.
+        await _store.Received(1).WriteAllAsync(Arg.Is<CareLogWrites>(w =>
+            w.Saves.Single().Id == first.Id
+            && ((SleepDetails)w.Saves.Single().Details).Wakes.Single() == new SleepWake(at.AddHours(-2), at.AddMinutes(-100))
+            && w.Deletes.Single().Id == second.Id), Arg.Any<CancellationToken>());
+    }
+
+    private CareEntry Sleep(DateTimeOffset start, DateTimeOffset end, params (DateTimeOffset From, DateTimeOffset To)[] wakes) =>
+        CareEntry.Create(new EntryId(Guid.CreateVersion7(start)), Household, EntrySubject.Baby(Baby),
+            new SleepDetails().WithWakes(wakes.Select(w => new SleepWake(w.From, w.To))).Value,
+            EntryTiming.Session(TimeRange.Create(start, end).Value), PersonRef.ThisDevicesPerson, EntrySource.Manual,
+            new HlcStamp(++_wall, 0, Device), _time.GetUtcNow()).Value;
+
     private EditViewModel Model() => Model(out _);
 
-    private EditViewModel Model(out UndoService undo)
+    private EditViewModel Model(out UndoService undo, MergeSleeps? mergeSleeps = null)
     {
         undo = new UndoService(new DeleteEntry(_store, _clock), new ReviseEntry(_store, _clock, _time), new UndoFeedMerge(_store, _clock, _time), _store, _time);
         var clockFormat = Substitute.For<IClockFormat>();
         clockFormat.Is24Hour.Returns(true);
         return new EditViewModel(_store, _households, new LogEntry(_store, _clock, _time), new ReviseEntry(_store, _clock, _time),
-            new ResubmitRejectedEntry(_store, _sync, _clock), undo, clockFormat, _time, Substitute.For<Coo.Mobile.Application.Preferences.IReviewPrompter>());
+            new ResubmitRejectedEntry(_store, _sync, _clock), undo, clockFormat, _time, Substitute.For<Coo.Mobile.Application.Preferences.IReviewPrompter>(), mergeSleeps);
     }
 
     /// <summary>The store as SQLite is: each read is a fresh copy, each save replaces what is stored. Returns what is stored now.</summary>

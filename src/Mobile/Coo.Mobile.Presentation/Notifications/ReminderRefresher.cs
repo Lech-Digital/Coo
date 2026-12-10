@@ -1,3 +1,4 @@
+using Coo.Domain.CareLog;
 using Coo.Domain.CareLog.Kinds.Feeding;
 using Coo.Domain.CareLog.Kinds.Sleep;
 using Coo.Domain.Households;
@@ -78,7 +79,7 @@ public sealed class ReminderRefresher(
             var sleep = baby.IsBorn
                 ? await getSleep.ExecuteAsync(household.Id, baby, zone, now, cancellationToken)
                 : null;
-            var running = Running(today, formats, zone);
+            var running = Running(today, formats, zone, now);
             widget.Show(Widget(baby, today, formats, zone) with
             {
                 LastFeedAt = today?.LastFeed?.Timing.OccurredAt,
@@ -164,7 +165,7 @@ public sealed class ReminderRefresher(
     };
 
     /// <summary>What runs now, for the widgets' buttons and the timer notification, with its words in the app's language.</summary>
-    public static IReadOnlyList<RunningTimer> Running(TodaySummary? today, Formats formats, TimeZoneInfo zone)
+    public static IReadOnlyList<RunningTimer> Running(TodaySummary? today, Formats formats, TimeZoneInfo zone, DateTimeOffset? now = null)
     {
         ArgumentNullException.ThrowIfNull(formats);
         if (today is null)
@@ -185,13 +186,22 @@ public sealed class ReminderRefresher(
                         Strings.Get(left ? "Hero.FeedingLeft" : "Hero.FeedingRight"), started));
                     break;
                 case SleepDetails:
-                    timers.Add(new RunningTimer(RunningKind.Sleep, since, Strings.Get("Hero.Sleeping"), started));
+                    // The clock counts the time asleep: its base moves on by the wakes, so they are not counted (Spec 020).
+                    var at = now ?? since;
+                    var awake = SleepTime.Awake(entry, at);
+                    var woke = Formats.Wakes(entry, at);
+                    timers.Add(new RunningTimer(RunningKind.Sleep, since + awake, Strings.Get("Hero.Sleeping"), woke.Length > 0 ? $"{started} · {woke}" : started));
                     break;
                 case Coo.Domain.CareLog.Kinds.Pump.PumpDetails:
                     timers.Add(new RunningTimer(RunningKind.Pump, since, Strings.Get("Hero.Pumping"), started));
                     break;
             }
         }
+
+        // Just woke: "Sleeps again" from the lock screen, for the rest of the window (Spec 020 §3).
+        if (now is { } moment && SleepsAgain.Offer(today, moment) is { Timing: SessionTiming { Range.End: { } woken } })
+            timers.Add(new RunningTimer(RunningKind.JustWoke, woken, Strings.Format("Timers.JustWoke", formats.Time(woken, zone)), Strings.Get("Timers.JustWokeText"),
+                woken + SleepThresholds.SleepsAgainWindow - moment));
 
         return timers;
     }
@@ -208,6 +218,7 @@ public sealed class ReminderRefresher(
         [WidgetLabels.Dirty] = Strings.Get("Diaper.Dirty"),
         [WidgetLabels.Sleep] = Strings.Get("Kind.Sleep"),
         [WidgetLabels.WokeUp] = Strings.Get("Action.WokeUp"),
+        [WidgetLabels.SleepAgain] = Strings.Get("Action.SleepsAgain"),
         [WidgetLabels.Pump] = Strings.Get("Kind.Pump"),
         [WidgetLabels.StopPump] = Strings.Get("Widget.StopPump"),
         [WidgetLabels.LastFeed] = Strings.Get("Widget.LastFeed"),

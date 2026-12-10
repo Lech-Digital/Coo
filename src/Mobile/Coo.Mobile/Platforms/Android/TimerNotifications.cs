@@ -18,6 +18,7 @@ public sealed class TimerNotifications : ITimerNotifications
     private const int FeedId = 7_001;
     private const int SleepId = 7_002;
     private const int PumpId = 7_003;
+    private const int WokeId = 7_004;
 
     public void Show(IReadOnlyList<RunningTimer> running, IReadOnlyDictionary<string, string> labels)
     {
@@ -48,6 +49,7 @@ public sealed class TimerNotifications : ITimerNotifications
                     (QuickAction.StopFeed, L(WidgetLabels.Stop, "Stop")),
                 }),
                 RunningKind.Sleep => (SleepId, new[] { (QuickAction.WokeUp, L(WidgetLabels.WokeUp, "Woke up")) }),
+                RunningKind.JustWoke => (WokeId, new[] { (QuickAction.SleepAgain, L(WidgetLabels.SleepAgain, "Sleeps again")) }),
                 _ => (PumpId, new[] { (QuickAction.StopPump, L(WidgetLabels.StopPump, "Stop pump")) }),
             };
             shown.Add(id);
@@ -61,7 +63,7 @@ public sealed class TimerNotifications : ITimerNotifications
             }
         }
 
-        foreach (var id in new[] { FeedId, SleepId, PumpId }.Where(i => !shown.Contains(i)))
+        foreach (var id in new[] { FeedId, SleepId, PumpId, WokeId }.Where(i => !shown.Contains(i)))
             manager.Cancel(id);
     }
 
@@ -71,10 +73,13 @@ public sealed class TimerNotifications : ITimerNotifications
         var open = context.PackageManager?.GetLaunchIntentForPackage(context.PackageName ?? "");
         var tap = open is null ? null : PendingIntent.GetActivity(context, 7_000, open, PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable);
         var paused = timer.Kind == RunningKind.FeedPaused;
+        var justWoke = timer.Kind == RunningKind.JustWoke;
 
         NotificationCompat.Builder Base() => new NotificationCompat.Builder(context, ChannelId)
             .SetSmallIcon(icon)!
-            .SetOngoing(true)!
+            // "Sleeps again" is offered for the window only, and can be swiped away; Android takes it down by itself after.
+            .SetOngoing(!justWoke)!
+            .SetTimeoutAfter(timer.Lasts is { } lasts ? Math.Max(1, (long)lasts.TotalMilliseconds) : 0)!
             .SetOnlyAlertOnce(true)!
             .SetSilent(true)!
             .SetCategory(NotificationCompat.CategoryStopwatch)!

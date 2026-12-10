@@ -28,6 +28,7 @@
   <data name="Action.ResumeOther" xml:space="preserve"><value>Cambiar y reanudar</value></data>
   <data name="Action.Save" xml:space="preserve"><value>Guardar</value></data>
   <data name="Action.Skip" xml:space="preserve"><value>Omitir</value></data>
+  <data name="Action.SleepsAgain" xml:space="preserve"><value>Vuelve a dormir</value></data>
   <data name="Action.Stop" xml:space="preserve"><value>Parar</value></data>
   <data name="Action.SwitchSide" xml:space="preserve"><value>Cambiar de lado</value></data>
   <data name="Action.Undo" xml:space="preserve"><value>Deshacer</value></data>
@@ -205,6 +206,8 @@
   <data name="Edit.Length" xml:space="preserve"><value>Longitud</value></data>
   <data name="Edit.MedicineName" xml:space="preserve"><value>Medicamento</value></data>
   <data name="Edit.MedicinePlaceholder" xml:space="preserve"><value>p. ej. Vitamina D</value></data>
+  <data name="Edit.MergeNext" xml:space="preserve"><value>Unir con el sueño siguiente ({0}–{1})</value></data>
+  <data name="Edit.MergePrevious" xml:space="preserve"><value>Unir con el sueño anterior ({0}–{1})</value></data>
   <data name="Edit.MilestoneHint" xml:space="preserve"><value>Pon arriba el día en que pasó; cada bebé tiene su ritmo.</value></data>
   <data name="Edit.MilestonePlaceholder" xml:space="preserve"><value>Aplaudió</value></data>
   <data name="Edit.MilestoneTitle" xml:space="preserve"><value>Qué pasó</value></data>
@@ -223,6 +226,8 @@
   <data name="Edit.VisitNoteHint" xml:space="preserve"><value>Escribe lo que dijo el médico en la nota de abajo.</value></data>
   <data name="Edit.VisitPlaceholder" xml:space="preserve"><value>p. ej. Pediatra, matrona</value></data>
   <data name="Edit.VisitWith" xml:space="preserve"><value>Con (opcional)</value></data>
+  <data name="Edit.Wake" xml:space="preserve"><value>Despertar {0}–{1} · {2}</value></data>
+  <data name="Edit.WakesNote" xml:space="preserve"><value>Sueño {0}: el rato despierto no cuenta.</value></data>
   <data name="Edit.Weight" xml:space="preserve"><value>Peso</value></data>
   <data name="Entry.Bottle" xml:space="preserve"><value>Biberón · {0} · {1}</value></data>
   <data name="Entry.Breast" xml:space="preserve"><value>Pecho · {0}</value></data>
@@ -298,7 +303,9 @@
   <data name="Error.quick.no-baby" xml:space="preserve"><value>Abre Mochi y añade primero a tu bebé.</value></data>
   <data name="Error.quick.nothing-running" xml:space="preserve"><value>No hay nada en marcha.</value></data>
   <data name="Error.settings.all-kinds-hidden" xml:space="preserve"><value>Deja al menos un tipo visible.</value></data>
+  <data name="Error.sleep.not-just-woken" xml:space="preserve"><value>Demasiado tiempo despierto para seguir ese sueño. Empieza un sueño nuevo.</value></data>
   <data name="Error.sleep.too-long" xml:space="preserve"><value>Un sueño dura como máximo 24 horas. Revisa las horas.</value></data>
+  <data name="Error.sleep.wakes-invalid" xml:space="preserve"><value>Los despertares de este sueño no encajan. Revisa las horas.</value></data>
   <data name="Error.solids.food-required" xml:space="preserve"><value>Escribe qué comió.</value></data>
   <data name="Error.solids.reaction-unknown" xml:space="preserve"><value>Elige cómo fue.</value></data>
   <data name="Error.solids.text-too-long" xml:space="preserve"><value>Es demasiado largo: como máximo 80 caracteres para el alimento y 40 para la cantidad.</value></data>
@@ -538,6 +545,14 @@ Si el enlace no abre Mochi, ve a Ajustes → Familia → Unirse a una familia en
   <data name="Night.BackLikely" xml:space="preserve"><value>probablemente {0}–{1}</value></data>
   <data name="Night.BackAfterFeed" xml:space="preserve"><value>unos {0} después de la toma</value></data>
   <data name="Night.BackUsually" xml:space="preserve"><value>normalmente en {0}</value></data>
+  <data name="Sleep.MergeRefused" xml:space="preserve"><value>Estos sueños ya no se pueden unir.</value></data>
+  <data name="Sleep.Wakes.one" xml:space="preserve"><value>{0} despertar de {1}</value></data>
+  <data name="Sleep.Wakes.other" xml:space="preserve"><value>{0} despertares · {1} en total</value></data>
+  <data name="SleepsAgain.Hint" xml:space="preserve"><value>¿Vuelve a dormir? Queda como un solo sueño: el rato despierto no cuenta como sueño.</value></data>
+  <data name="SleepsAgain.Woke" xml:space="preserve"><value>Se despertó a las {0} · hace {1}</value></data>
+  <data name="Timers.JustWoke" xml:space="preserve"><value>Se despertó a las {0}</value></data>
+  <data name="Timers.JustWokeText" xml:space="preserve"><value>¿Vuelve a dormir? Toca «Vuelve a dormir».</value></data>
+  <data name="Toast.SleepsMerged" xml:space="preserve"><value>Unido en un solo sueño</value></data>
   <data name="Today.BackToSleep" xml:space="preserve"><value>Vuelve a dormirse {0}</value></data>
   <data name="Night.LastFeed" xml:space="preserve"><value>Última toma</value></data>
   <data name="Night.Longest" xml:space="preserve"><value>lo más largo {0}</value></data>

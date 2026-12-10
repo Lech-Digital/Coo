@@ -42,11 +42,15 @@ public enum RunningKind
     FeedPaused,
     Sleep,
     Pump,
+
+    /// <summary>A sleep just ended: "Sleeps again" is offered for a while (Spec 020 §3). <see cref="RunningTimer.Since"/> is when she woke.</summary>
+    JustWoke,
 }
 
 /// <summary>A running timer: <paramref name="Since"/> is its start, so a clock on the notification or widget counts by itself.</summary>
 /// <param name="Text">The words under the title ("Started at 23:10").</param>
-public sealed record RunningTimer(RunningKind Kind, DateTimeOffset Since, string Title, string Text);
+/// <param name="Lasts">How much longer it is shown, when it ends by itself ("Sleeps again"); null while it runs.</param>
+public sealed record RunningTimer(RunningKind Kind, DateTimeOffset Since, string Title, string Text, TimeSpan? Lasts = null);
 
 /// <summary>
 /// What the home-screen widgets show (all of them, from one refresh): three lines of absolute times that stay true until
@@ -79,6 +83,7 @@ public static class WidgetLabels
     public const string Dirty = "dirty";
     public const string Sleep = "sleep";
     public const string WokeUp = "woke-up";
+    public const string SleepAgain = "sleep-again";
     public const string Pump = "pump";
     public const string StopPump = "stop-pump";
     public const string LastFeed = "last-feed";

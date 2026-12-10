@@ -77,6 +77,8 @@ internal static class Running
     {
         var item = existing is not null && existing.Id == entry.Id && existing.Language == Strings.Language ? existing : Create(entry, s, actions);
         item.Started = Strings.Format("Hero.Started", s.Formats.Time(entry.Timing.OccurredAt));
+        if (entry.Details is SleepDetails && Formats.Wakes(entry, s.Now) is { Length: > 0 } woke)
+            item.Started += " · " + woke;
         if (entry.Details is BreastFeed f)
         {
             var isOpen = f.Segments[^1].IsOpen;
@@ -104,7 +106,8 @@ internal static class Running
             item.IsBreastFeed = false;
             (item.Title, item.Digits) = entry.Details switch
             {
-                SleepDetails => (Strings.Get("Hero.Sleeping"), Formats.Clock(s.Now - entry.Timing.OccurredAt)),
+                // The time asleep: a sleep that went on after a short wake does not count the wake (Spec 020).
+                SleepDetails => (Strings.Get("Hero.Sleeping"), Formats.Clock(SleepTime.Asleep(entry, s.Now))),
                 Coo.Domain.CareLog.Kinds.Development.TummyDetails => (Strings.Get("Hero.Tummy"), Formats.Clock(s.Now - entry.Timing.OccurredAt)),
                 _ => (Strings.Get("Hero.Pumping"), Formats.Clock(s.Now - entry.Timing.OccurredAt)),
             };
@@ -384,7 +387,7 @@ public sealed partial class SiblingsSection : ObservableObject, IHomeSection
             return Strings.Get("Expecting.Eyebrow");
         var parts = new List<string>();
         if (summary.Running.FirstOrDefault(e => e.Details is SleepDetails) is { } sleep)
-            parts.Add(Strings.Format("Sibling.Asleep", Formats.Duration(now - sleep.Timing.OccurredAt)));
+            parts.Add(Strings.Format("Sibling.Asleep", Formats.Duration(SleepTime.Asleep(sleep, now))));
         else if (summary.AwakeSince is { } awake)
             parts.Add(Strings.Format("Sibling.Awake", Formats.Duration(now - awake)));
         if (summary.Running.Any(e => e.Details is FeedingDetails))
@@ -463,14 +466,15 @@ public sealed partial class StatusHeroSection : ObservableObject, IHomeSection
         var today = snapshot.Today;
         if (today?.Running.FirstOrDefault(e => e.Details is SleepDetails) is { } sleeping)
         {
-            (Eyebrow, Value, Context) = (Strings.Get("Hero.Sleeping"), Formats.Duration(snapshot.Now - sleeping.Timing.OccurredAt),
-                Strings.Format("Hero.Since", snapshot.Formats.Time(sleeping.Timing.OccurredAt)));
+            var since = Strings.Format("Hero.Since", snapshot.Formats.Time(sleeping.Timing.OccurredAt));
+            (Eyebrow, Value, Context) = (Strings.Get("Hero.Sleeping"), Formats.Duration(SleepTime.Asleep(sleeping, snapshot.Now)),
+                Formats.Wakes(sleeping, snapshot.Now) is { Length: > 0 } woke ? $"{since} · {woke}" : since);
             Mood = MochiMood.Asleep;
             ShownByTimer = true;
         }
         else if (today?.AwakeSince is { } awake)
         {
-            var nap = today.LastSleep is { Timing: SessionTiming { Range: var r } } ? Formats.Duration(r.Duration(snapshot.Now)) : null;
+            var nap = today.LastSleep is { Timing: SessionTiming } last ? Formats.Duration(SleepTime.Asleep(last, snapshot.Now)) : null;
             (Eyebrow, Value, Context) = (Strings.Get("Hero.AwakeFor"), Formats.Duration(snapshot.Now - awake),
                 nap is null ? Strings.Format("Hero.Since", snapshot.Formats.Time(awake)) : Strings.Format("Hero.SinceAfterNap", snapshot.Formats.Time(awake), nap));
             Mood = MochiMood.Awake;
@@ -501,6 +505,52 @@ public sealed partial class RunningSection(HomeActions actions) : ObservableObje
         var next = (snapshot.Today?.Running ?? []).Select(e => Running.Item(e, snapshot, actions, Items.FirstOrDefault(i => i.Id == e.Id))).ToList();
         if (Running.Changed(Items, next, i => i.Id + i.Language))
             Items = next;
+    }
+}
+
+/// <summary>
+/// Right after "Woke up" (Spec 020 §3): "Woke at 14:05 · 6 m ago" and a big "Sleeps again", for
+/// <see cref="SleepThresholds.SleepsAgainWindow"/>. A tap continues the same sleep; the time awake is kept as a wake.
+/// </summary>
+public sealed partial class SleepsAgainSection(HomeActions actions) : ObservableObject, IHomeSection, ILoggingSection
+{
+    private EntryId? _sleep;
+
+    public int Order => 14;
+
+    [ObservableProperty]
+    private bool _isShown;
+
+    [ObservableProperty]
+    private string _title = "";
+
+    [ObservableProperty]
+    private string _hint = "";
+
+    [ObservableProperty]
+    private string _button = "";
+
+    public IAsyncRelayCommand Command => field ??= new AsyncRelayCommand(() => _sleep is { } id ? actions.SleepAgainAsync(id) : Task.CompletedTask);
+
+    public bool AppliesTo(HomeStage stage, PaletteKind palette) => stage == HomeStage.Born && palette == PaletteKind.Day;
+
+    public void Update(HomeSnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        var woke = SleepsAgain.Offer(snapshot.Today, snapshot.Now);
+        _sleep = woke?.Id;
+        if (woke?.Timing is not SessionTiming { Range.End: { } at })
+        {
+            IsShown = false;
+            return;
+        }
+
+        // Whole minutes only, so the view redraws once a minute rather than every second.
+        var ago = TimeSpan.FromMinutes(Math.Max(1, Math.Floor((snapshot.Now - at).TotalMinutes)));
+        Title = Strings.Format("SleepsAgain.Woke", snapshot.Formats.Time(at), Formats.Duration(ago));
+        Hint = Strings.Get("SleepsAgain.Hint");
+        Button = Strings.Get("Action.SleepsAgain");
+        IsShown = true;
     }
 }
 
@@ -1128,6 +1178,11 @@ public sealed partial class NightSection(HomeActions actions) : ObservableObject
             sleeping is not null
                 ? new("sleep", Strings.Get("Action.WokeUp"), new AsyncRelayCommand(() => actions.EndSessionAsync(sleeping.Id)))
                 : new("sleep", Strings.Get("Kind.Sleep"), new AsyncRelayCommand(actions.StartSleepAsync)),
+
+            // Just woke: back asleep is one tap, ringed, and keeps it one sleep (Spec 020 §3).
+            .. SleepsAgain.Offer(t, s.Now) is { } woke
+                ? new QuickItem[] { new("sleep", Strings.Get("Action.SleepsAgain"), new AsyncRelayCommand(() => actions.SleepAgainAsync(woke.Id)), Suggested: true) }
+                : [],
         ];
         quick = [.. quick.Where(q => KindVisibility.IsShown(s.Household, q.KindCode))];
         if (Running.Changed(Quick, quick, q => q.Label + q.Suggested))

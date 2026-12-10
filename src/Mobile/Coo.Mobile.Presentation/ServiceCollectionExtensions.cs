@@ -23,7 +23,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<UndoService>();
         services.AddSingleton(sp => new HomeActions(
             sp.GetRequiredService<Coo.Mobile.Application.CareLog.LogEntry>(), sp.GetRequiredService<Coo.Mobile.Application.CareLog.ReviseEntry>(),
-            sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<UndoService>()));
+            sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<UndoService>(),
+            sp.GetRequiredService<Coo.Mobile.Application.CareLog.SleepAgain>()));
         services.AddSingleton<IHomeSection, BabyHeaderSection>();
         services.AddSingleton<IHomeSection, SiblingsSection>();
         services.AddSingleton<IHomeSection, HandoverSection>();
@@ -33,6 +34,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IHomeSection, NightSection>();
         services.AddSingleton<IHomeSection, AttentionSection>();
         services.AddSingleton<IHomeSection, RunningSection>();
+        services.AddSingleton<IHomeSection, SleepsAgainSection>();
         services.AddSingleton<IHomeSection, LogTilesSection>();
         services.AddSingleton<IHomeSection, NextUpSection>();
         services.AddSingleton<IHomeSection, WeekSection>();

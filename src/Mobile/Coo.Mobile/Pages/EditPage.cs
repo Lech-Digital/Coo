@@ -174,6 +174,18 @@ public sealed class EditPage : ContentPage
                         (Strings.Get("Edit.KindNap"), () => _model.SleepKind = SleepKindOverride.Nap, _model.SleepKind == SleepKindOverride.Nap),
                         (Strings.Get("Edit.KindNight"), () => _model.SleepKind = SleepKindOverride.Night, _model.SleepKind == SleepKindOverride.Night),
                     }));
+
+                    // Spec 020: the short wakes inside the sleep, read-only, and merging with a sleep just before or after.
+                    foreach (var line in _model.WakeLines)
+                        form.Add(Ui.Text(line, "Body", "Ink2"));
+                    foreach (var (text, command) in new[] { (_model.MergePreviousText, _model.MergePreviousCommand), (_model.MergeNextText, _model.MergeNextCommand) })
+                    {
+                        if (text.Length == 0)
+                            continue;
+                        var merge = new Button { Text = text, Command = command, LineBreakMode = LineBreakMode.WordWrap };
+                        merge.SetDynamicResource(VisualElement.StyleProperty, "GhostButton");
+                        form.Add(merge);
+                    }
                 }
                 else
                 {

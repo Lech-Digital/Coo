@@ -92,8 +92,22 @@ public sealed class Formats(bool is24Hour, VolumeUnit unit)
     /// <summary>The person's label, or the classifier's for this one sleep ("Decide for me").</summary>
     private static bool IsNight(SleepDetails sleep, SessionTiming timing) =>
         Coo.Domain.Insights.SleepClassifier.ClassifyOne(
-            new Coo.Domain.Insights.SleepSpan(timing.Range.Start, timing.Range.End, sleep.KindOverride),
+            new Coo.Domain.Insights.SleepSpan(timing.Range.Start, timing.Range.End, sleep.KindOverride)
+            {
+                Wakes = SleepTime.WakesWithin(sleep, timing.Range, timing.Range.End ?? timing.Range.Start),
+            },
             TimeOnly.FromDateTime(timing.Range.Start.ToLocalTime().DateTime)) == Coo.Domain.Insights.SleepClass.Night;
+
+    /// <summary>"woke once for 8 m", "woke 2 times · 25 m awake"; empty for a sleep without wakes (Spec 020).</summary>
+    public static string Wakes(CareEntry entry, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        var wakes = SleepTime.WakesWithin(entry, now);
+        return wakes.Count == 0 ? "" : Strings.Plural("Sleep.Wakes", wakes.Count, Duration(SleepTime.Awake(entry, now)));
+    }
+
+    private static string WithWakes(string title, CareEntry entry, DateTimeOffset now) =>
+        Wakes(entry, now) is { Length: > 0 } wakes ? $"{title} · {wakes}" : title;
 
     public string Title(CareEntry entry, DateTimeOffset now)
     {
@@ -105,10 +119,11 @@ public sealed class Formats(bool is24Hour, VolumeUnit unit)
             BreastFeed f => Strings.Format("Entry.Breast", BreastSummary(f)),
             BottleFeed b => Strings.Format("Entry.Bottle", MilkName(b.Components), Volume(b.Total)),
             DiaperDetails d => Strings.Format("Entry.Diaper", Contents(d.Contents)),
-            SleepDetails when entry.Timing.IsInProgress => Strings.Format("Entry.SleepingFor", Duration(now - entry.Timing.OccurredAt)),
-            SleepDetails s => Strings.Format(
+            // The time asleep, without the short wakes, which are named after it (Spec 020).
+            SleepDetails when entry.Timing.IsInProgress => WithWakes(Strings.Format("Entry.SleepingFor", Duration(SleepTime.Asleep(entry, now))), entry, now),
+            SleepDetails s => WithWakes(Strings.Format(
                 IsNight(s, (SessionTiming)entry.Timing) ? "Entry.Sleep" : "Entry.Nap",
-                Duration(((SessionTiming)entry.Timing).Range.Duration(now))),
+                Duration(SleepTime.Asleep(entry, now))), entry, now),
             PumpDetails { Yield: { } y } => Strings.Format("Entry.Pump", Volume(y.Total)),
             PumpDetails => Strings.Get("Entry.PumpNoAmount"),
             GrowthDetails g => Strings.Format("Entry.Growth", Growth(g)),

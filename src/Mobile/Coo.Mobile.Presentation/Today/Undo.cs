@@ -20,7 +20,8 @@ public sealed record UndoToast(string Text, bool CanUndo);
 /// An undo that finds nothing left to put back says so rather than "Undone".
 /// A pending delete lost to an app kill leaves the entry in place: the safe direction.
 /// </summary>
-public sealed class UndoService(DeleteEntry delete, ReviseEntry revise, UndoFeedMerge undoMerge, ICareLogStore store, TimeProvider time) : IDisposable
+public sealed class UndoService(
+    DeleteEntry delete, ReviseEntry revise, UndoFeedMerge undoMerge, ICareLogStore store, TimeProvider time, UndoSleepChange? undoSleep = null) : IDisposable
 {
     public static readonly TimeSpan Window = TimeSpan.FromSeconds(5);
 
@@ -114,6 +115,19 @@ public sealed class UndoService(DeleteEntry delete, ReviseEntry revise, UndoFeed
     /// <summary>Offers to put back a merge that was saved at once: <c>"Merged into one feed"</c> (Spec 011d §4).</summary>
     public void OfferUndoForMerge(FeedMergeReceipt merged, string message) =>
         Offer(message, () => undoMerge.ExecuteAsync(merged, CancellationToken.None));
+
+    /// <summary>Offers to put back "Sleeps again" or a sleep merge (Spec 020).</summary>
+    public void OfferUndoForSleep(SleepChangeReceipt changed, string message)
+    {
+        ArgumentNullException.ThrowIfNull(changed);
+        if (undoSleep is null)
+        {
+            Say(message);
+            return;
+        }
+
+        Offer(message, () => undoSleep.ExecuteAsync(changed, CancellationToken.None));
+    }
 
     /// <summary>Shows a plain toast with no undo, such as "Switch side".</summary>
     public void Say(string message)

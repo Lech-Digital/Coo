@@ -24,6 +24,7 @@ public static class QuickActionText
             QuickAction.Mixed => Strings.Get("Diaper.Mixed"),
             QuickAction.Sleep => Strings.Get("Hero.Sleeping"),
             QuickAction.WokeUp => Strings.Get("Action.WokeUp"),
+            QuickAction.SleepAgain => Strings.Get("Action.SleepsAgain"),
             QuickAction.Pump => Strings.Get("Hero.Pumping"),
             QuickAction.Bath => Strings.Get("Kind.Bath"),
             QuickAction.Medicine => Strings.Get("Kind.Medicine"),

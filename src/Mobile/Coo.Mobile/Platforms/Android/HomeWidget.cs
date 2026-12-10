@@ -109,6 +109,7 @@ public sealed class HomeWidget : IHomeWidget
         var feeding = running.Any(k => k is RunningKind.FeedLeft or RunningKind.FeedRight);
         var paused = running.Contains(RunningKind.FeedPaused);
         var sleeping = running.Contains(RunningKind.Sleep);
+        var justWoke = running.Contains(RunningKind.JustWoke);
         var pumping = running.Contains(RunningKind.Pump);
         string L(string key, string fallback) => stored.Label(key, fallback);
 
@@ -117,7 +118,8 @@ public sealed class HomeWidget : IHomeWidget
             feeding ? (QuickAction.SwitchSide, L(WidgetLabels.Switch, "Switch"), "feed") : (QuickAction.FeedLeft, L(WidgetLabels.FeedLeft, "Left"), "feed"),
             feeding ? (QuickAction.PauseFeed, L(WidgetLabels.Pause, "Pause"), "feed") : (QuickAction.FeedRight, L(WidgetLabels.FeedRight, "Right"), "feed"),
             feeding || paused ? (QuickAction.StopFeed, L(WidgetLabels.Stop, "Stop"), "feed")
-                : sleeping ? (QuickAction.WokeUp, L(WidgetLabels.WokeUp, "Woke up"), "sleep") : (QuickAction.Sleep, L(WidgetLabels.Sleep, "Sleep"), "sleep"),
+                : sleeping ? (QuickAction.WokeUp, L(WidgetLabels.WokeUp, "Woke up"), "sleep")
+                : justWoke ? (QuickAction.SleepAgain, L(WidgetLabels.SleepAgain, "Sleeps again"), "sleep") : (QuickAction.Sleep, L(WidgetLabels.Sleep, "Sleep"), "sleep"),
             (QuickAction.Wet, L(WidgetLabels.Wet, "Wet"), "diaper"),
             (QuickAction.Dirty, L(WidgetLabels.Dirty, "Dirty"), "diaper"),
             pumping ? (QuickAction.StopPump, L(WidgetLabels.StopPump, "Stop pump"), "pump") : (QuickAction.Pump, L(WidgetLabels.Pump, "Pump"), "pump"),

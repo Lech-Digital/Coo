@@ -28,6 +28,7 @@
   <data name="Action.ResumeOther" xml:space="preserve"><value>Wissel en hervat</value></data>
   <data name="Action.Save" xml:space="preserve"><value>Opslaan</value></data>
   <data name="Action.Skip" xml:space="preserve"><value>Overslaan</value></data>
+  <data name="Action.SleepsAgain" xml:space="preserve"><value>Slaapt weer</value></data>
   <data name="Action.Stop" xml:space="preserve"><value>Stop</value></data>
   <data name="Action.SwitchSide" xml:space="preserve"><value>Andere kant</value></data>
   <data name="Action.Undo" xml:space="preserve"><value>Ongedaan maken</value></data>
@@ -205,6 +206,8 @@
   <data name="Edit.Length" xml:space="preserve"><value>Lengte</value></data>
   <data name="Edit.MedicineName" xml:space="preserve"><value>Medicijn</value></data>
   <data name="Edit.MedicinePlaceholder" xml:space="preserve"><value>bv. Vitamine D</value></data>
+  <data name="Edit.MergeNext" xml:space="preserve"><value>Samenvoegen met de slaap erna ({0}–{1})</value></data>
+  <data name="Edit.MergePrevious" xml:space="preserve"><value>Samenvoegen met de slaap ervoor ({0}–{1})</value></data>
   <data name="Edit.MilestoneHint" xml:space="preserve"><value>Zet hierboven de dag waarop het gebeurde; elk kindje heeft zijn eigen tempo.</value></data>
   <data name="Edit.MilestonePlaceholder" xml:space="preserve"><value>Klapte in de handjes</value></data>
   <data name="Edit.MilestoneTitle" xml:space="preserve"><value>Wat er gebeurde</value></data>
@@ -223,6 +226,8 @@
   <data name="Edit.VisitNoteHint" xml:space="preserve"><value>Schrijf wat de arts zei in de notitie hieronder.</value></data>
   <data name="Edit.VisitPlaceholder" xml:space="preserve"><value>bv. Kinderarts, verloskundige</value></data>
   <data name="Edit.VisitWith" xml:space="preserve"><value>Bij (optioneel)</value></data>
+  <data name="Edit.Wake" xml:space="preserve"><value>Wakker {0}–{1} · {2}</value></data>
+  <data name="Edit.WakesNote" xml:space="preserve"><value>Slaap {0}: de wakkere tijd telt niet mee.</value></data>
   <data name="Edit.Weight" xml:space="preserve"><value>Gewicht</value></data>
   <data name="Entry.Bottle" xml:space="preserve"><value>Fles · {0} · {1}</value></data>
   <data name="Entry.Breast" xml:space="preserve"><value>Borst · {0}</value></data>
@@ -298,7 +303,9 @@
   <data name="Error.quick.no-baby" xml:space="preserve"><value>Open Mochi en voeg eerst je baby toe.</value></data>
   <data name="Error.quick.nothing-running" xml:space="preserve"><value>Er loopt niets.</value></data>
   <data name="Error.settings.all-kinds-hidden" xml:space="preserve"><value>Laat ten minste één soort zichtbaar.</value></data>
+  <data name="Error.sleep.not-just-woken" xml:space="preserve"><value>Te lang wakker om die slaap voort te zetten. Start een nieuwe slaap.</value></data>
   <data name="Error.sleep.too-long" xml:space="preserve"><value>Een slaap duurt hoogstens 24 uur. Controleer de tijden.</value></data>
+  <data name="Error.sleep.wakes-invalid" xml:space="preserve"><value>De wakkere momenten in deze slaap kloppen niet. Controleer de tijden.</value></data>
   <data name="Error.solids.food-required" xml:space="preserve"><value>Vul in wat er gegeten is.</value></data>
   <data name="Error.solids.reaction-unknown" xml:space="preserve"><value>Kies hoe het ging.</value></data>
   <data name="Error.solids.text-too-long" xml:space="preserve"><value>Dat is te lang: hooguit 80 tekens voor het voedsel en 40 voor de hoeveelheid.</value></data>
@@ -538,6 +545,14 @@ Als de link Mochi niet opent, ga in Mochi naar Instellingen → Gezin → Aanslu
   <data name="Night.BackLikely" xml:space="preserve"><value>waarschijnlijk {0}–{1}</value></data>
   <data name="Night.BackAfterFeed" xml:space="preserve"><value>ongeveer {0} na de voeding</value></data>
   <data name="Night.BackUsually" xml:space="preserve"><value>meestal binnen {0}</value></data>
+  <data name="Sleep.MergeRefused" xml:space="preserve"><value>Deze slaap kan niet meer worden samengevoegd.</value></data>
+  <data name="Sleep.Wakes.one" xml:space="preserve"><value>{0} keer wakker, {1}</value></data>
+  <data name="Sleep.Wakes.other" xml:space="preserve"><value>{0} keer wakker · samen {1}</value></data>
+  <data name="SleepsAgain.Hint" xml:space="preserve"><value>Weer in slaap gevallen? Het blijft één slaap: de wakkere tijd telt niet als slaap.</value></data>
+  <data name="SleepsAgain.Woke" xml:space="preserve"><value>Wakker om {0} · {1} geleden</value></data>
+  <data name="Timers.JustWoke" xml:space="preserve"><value>Wakker geworden om {0}</value></data>
+  <data name="Timers.JustWokeText" xml:space="preserve"><value>Weer in slaap? Tik op ‘Slaapt weer’.</value></data>
+  <data name="Toast.SleepsMerged" xml:space="preserve"><value>Samengevoegd tot één slaap</value></data>
   <data name="Today.BackToSleep" xml:space="preserve"><value>Slaapt {0} weer</value></data>
   <data name="Night.LastFeed" xml:space="preserve"><value>Laatste voeding</value></data>
   <data name="Night.Longest" xml:space="preserve"><value>langste {0}</value></data>

@@ -38,7 +38,7 @@ public sealed record ActionOutcome(bool Succeeded, string Message);
 /// Every quick-log action of Spec 006 §5 and §6, on top of the existing use cases. Sections call these; after each,
 /// <see cref="Done"/> tells Today to refresh and show the toast.
 /// </summary>
-public sealed class HomeActions(LogEntry log, ReviseEntry revise, TimeProvider time, UndoService? undo = null)
+public sealed class HomeActions(LogEntry log, ReviseEntry revise, TimeProvider time, UndoService? undo = null, SleepAgain? sleepAgain = null)
 {
     public HomeContext? Context { get; set; }
 
@@ -133,6 +133,34 @@ public sealed class HomeActions(LogEntry log, ReviseEntry revise, TimeProvider t
             var range = TimeRange.Create(((SessionTiming)e.Timing).Range.Start, time.GetLocalNow());
             return range.IsFailure ? range : e.Retime(EntryTiming.Session(range.Value), v, now);
         }, Strings.Get(yield is null && !IsPump(id) ? "Action.WokeUp" : "Kind.Pump"));
+    }
+
+    /// <summary>
+    /// "Sleeps again" (Spec 020 §3): the sleep that just ended runs on, and the time awake is kept as a wake in it. Undo
+    /// ends it again where it ended.
+    /// </summary>
+    public async Task SleepAgainAsync(EntryId id)
+    {
+        var message = Strings.Format("Toast.Logged", Strings.Get("Action.SleepsAgain"));
+        if (sleepAgain is null)
+        {
+            await ReviseAsync(id, (e, v, now) =>
+            {
+                var again = SleepMerge.SleepAgain(e, time.GetUtcNow());
+                return again.IsFailure ? again : e.Reshape(again.Value.Details, again.Value.Timing, v, now);
+            }, Strings.Get("Action.SleepsAgain"));
+            return;
+        }
+
+        var result = await sleepAgain.ExecuteAsync(id, CancellationToken.None);
+        if (result.IsFailure)
+        {
+            Done?.Invoke(this, new(false, Strings.Error(result.Error?.Code)));
+            return;
+        }
+
+        undo?.OfferUndoForSleep(result.Value, message);
+        Done?.Invoke(this, new(true, undo is null ? message : ""));
     }
 
     /// <summary>Set by Today: which running entries are pumping sessions, for the toast text.</summary>
