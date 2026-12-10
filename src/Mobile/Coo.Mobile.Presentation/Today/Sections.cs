@@ -545,8 +545,9 @@ public sealed partial class SleepsAgainSection(HomeActions actions) : Observable
             return;
         }
 
-        // Whole minutes only, so the view redraws once a minute rather than every second.
-        var ago = TimeSpan.FromMinutes(Math.Max(1, Math.Floor((snapshot.Now - at).TotalMinutes)));
+        // Whole minutes only, so the view redraws once a minute rather than every second; rounded as "Awake for"
+        // above it is, so the two agree.
+        var ago = TimeSpan.FromMinutes(Math.Max(1, Math.Round((snapshot.Now - at).TotalMinutes, MidpointRounding.AwayFromZero)));
         Title = Strings.Format("SleepsAgain.Woke", snapshot.Formats.Time(at), Formats.Duration(ago));
         Hint = Strings.Get("SleepsAgain.Hint");
         Button = Strings.Get("Action.SleepsAgain");
