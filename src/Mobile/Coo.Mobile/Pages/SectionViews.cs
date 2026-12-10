@@ -906,27 +906,39 @@ internal static class SectionViews
         // "Woke up" is already on the sleep's own card: no second one under the quick buttons.
         var sleeping = s.Timers.Any(t => t.KindCode == "sleep");
         var buttons = s.Quick.Where(q => !(sleeping && q.KindCode == "sleep")).ToList();
-        for (var i = 0; i < buttons.Count; i++)
+        // Three to a row. "Sleeps again" (Spec 020 §3) takes a row of its own: its label does not fit a third of the
+        // width, and right after waking it is the one to find. A button alone on its row (sleep, Spec 009 §3.8) takes
+        // the whole row: a bigger target at 3 AM.
+        var rows = new List<List<QuickItem>>();
+        foreach (var q in buttons)
         {
-            if (i % 3 == 0)
-                quick.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            var q = buttons[i];
-            var look = EventAppearance.For(q.KindCode);
-            var button = new Button { Text = q.Label, Command = q.Command, CornerRadius = 20, MinimumHeightRequest = 68, FontFamily = "FigtreeSemiBold", FontSize = 16 };
-            button.SetDynamicResource(VisualElement.BackgroundColorProperty, look.Tint);
-            button.SetDynamicResource(Button.TextColorProperty, look.Ink);
-            if (q.Suggested)
+            var alone = q.KindCode == "sleep" && q.Suggested;
+            if (alone || rows.Count == 0 || rows[^1].Count == 3 || (rows[^1] is [{ KindCode: "sleep", Suggested: true }]))
+                rows.Add([]);
+            rows[^1].Add(q);
+        }
+
+        for (var r = 0; r < rows.Count; r++)
+        {
+            quick.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            for (var c = 0; c < rows[r].Count; c++)
             {
-                // The next breast side, ringed in the feed colour.
-                button.BorderWidth = 2;
-                button.SetDynamicResource(Button.BorderColorProperty, look.Mark);
+                var q = rows[r][c];
+                var look = EventAppearance.For(q.KindCode);
+                var button = new Button { Text = q.Label, Command = q.Command, CornerRadius = 20, MinimumHeightRequest = 68, FontFamily = "FigtreeSemiBold", FontSize = 16 };
+                button.SetDynamicResource(VisualElement.BackgroundColorProperty, look.Tint);
+                button.SetDynamicResource(Button.TextColorProperty, look.Ink);
+                if (q.Suggested)
+                {
+                    // The next breast side, or "Sleeps again", ringed in the kind's colour.
+                    button.BorderWidth = 2;
+                    button.SetDynamicResource(Button.BorderColorProperty, look.Mark);
+                }
+
+                quick.Add(button, c, r);
+                if (rows[r].Count == 1)
+                    Grid.SetColumnSpan(button, 3);
             }
-
-            quick.Add(button, i % 3, i / 3);
-
-            // A last button alone on its row (sleep, Spec 009 §3.8) takes the whole row: a bigger target at 3 AM.
-            if (i == buttons.Count - 1 && i % 3 == 0)
-                Grid.SetColumnSpan(button, 3);
         }
 
         stack.Add(quick);
