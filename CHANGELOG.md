@@ -14,6 +14,31 @@ Every build that leaves this machine (Play upload, a phone other than the owner'
   Play's "What's new". That text, in all seven languages and ready to paste, goes in
   `store-assets/releases/<version>.md`.
 
+## 1.13.0 (code 34) — unreleased
+
+"Sleeps again" and merging two sleeps (Spec 020), and the fixes since 1.12.1. No server change is needed: a sleep's
+wakes are an optional field of its details, which older phones and the server keep as they are (ADR 0010).
+
+### Added
+- **Sleeps again.** For 30 minutes after "Woke up", Today shows when she woke and one big "Sleeps again"; at night it
+  is a ringed quick action, and the lock-screen notification and the widget offer it too. One tap carries on the same
+  sleep, and the time awake is kept as a wake inside it instead of making two short naps. Undo puts it back.
+- **Merge two sleeps.** A sleep's edit form offers "Merge with the sleep before / after" when the other one is at most
+  an hour away; the gap becomes a wake. Undo puts both back.
+
+### Changed
+- **A sleep counts only the time asleep.** Today's totals and clock, the day chart, the Log, Stats, the sleep pattern,
+  the predictions and wake windows, the handover, the PDF report, the CSV export (a new "Woke during sleep" column)
+  and the Advisor leave out the wakes, and a sleep says how often and how long she woke.
+
+### Fixed
+- **An unknown family time zone** (one an older phone does not know) no longer stops widget logs, reminders, the Log,
+  Stats or the report; the phone's own zone is used.
+- **A one-tap log from a widget or notification that fails says so** instead of failing silently.
+- **Shared files are named after Mochi**: the PDF report and the CSV export.
+- **Personal nap times are no longer listed as Premium** on the Premium page and in the tour; they are free since
+  1.10.0.
+
 ## 1.12.1 (code 33) — 2026-11-06
 
 The fix for the Log's timeline and the new tour, which came after the 1.12.0 build that was uploaded (a rebuild under
