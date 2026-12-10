@@ -85,7 +85,7 @@ public sealed class SleepsAgainTests : IDisposable
 
         // Assert
         section.IsShown.Should().BeTrue();
-        section.Title.Should().Be("Woke at 13:54 · 6 m ago");
+        section.Title.Should().Be($"Woke at {Hm(Now.AddMinutes(-6))} · 6 m ago");
         section.Button.Should().Be("Sleeps again");
 
         // Act: past the window, or once a new sleep runs.
@@ -158,6 +158,9 @@ public sealed class SleepsAgainTests : IDisposable
         timer.Lasts.Should().Be(TimeSpan.FromMinutes(20));
         asleep.Should().ContainSingle().Which.Since.Should().Be(Now.AddMinutes(-50));
     }
+
+    /// <summary>The time as the phone shows it: in the phone's zone, which a test run cannot fix (TZ=UTC in CI).</summary>
+    private static string Hm(DateTimeOffset at) => at.ToLocalTime().ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
 
     private HomeActions Actions()
     {

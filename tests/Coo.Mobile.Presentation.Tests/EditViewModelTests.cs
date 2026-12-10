@@ -371,7 +371,7 @@ public sealed class EditViewModelTests : IDisposable
         await model.LoadAsync(sleep.Id);
 
         // Act: the end moves 10 minutes earlier, the wake still fits.
-        model.WakeLines.Should().Equal("Woke 12:40–12:50 · 10 m", "Asleep 1 h 20 m: the time awake isn't counted.");
+        model.WakeLines.Should().Equal($"Woke {Hm(at.AddMinutes(-80))}–{Hm(at.AddMinutes(-70))} · 10 m", "Asleep 1 h 20 m: the time awake isn't counted.");
         model.EndTime = model.EndTime - TimeSpan.FromMinutes(10);
         await model.SaveCommand.ExecuteAsync(null);
 
@@ -398,7 +398,7 @@ public sealed class EditViewModelTests : IDisposable
 
         // Act
         model.MergeNextText.Should().BeEmpty();
-        model.MergePreviousText.Should().Be("Merge with the sleep before (11:00–12:00)");
+        model.MergePreviousText.Should().Be($"Merge with the sleep before ({Hm(at.AddHours(-3))}–{Hm(at.AddHours(-2))})");
         await model.MergePreviousCommand.ExecuteAsync(null);
 
         // Assert: the earlier one runs to 11:00 with the gap as a wake; the later one is deleted.
@@ -407,6 +407,9 @@ public sealed class EditViewModelTests : IDisposable
             && ((SleepDetails)w.Saves.Single().Details).Wakes.Single() == new SleepWake(at.AddHours(-2), at.AddMinutes(-100))
             && w.Deletes.Single().Id == second.Id), Arg.Any<CancellationToken>());
     }
+
+    /// <summary>The time as the phone shows it: in the phone's zone, which a test run cannot fix (TZ=UTC in CI).</summary>
+    private static string Hm(DateTimeOffset at) => at.ToLocalTime().ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
 
     private CareEntry Sleep(DateTimeOffset start, DateTimeOffset end, params (DateTimeOffset From, DateTimeOffset To)[] wakes) =>
         CareEntry.Create(new EntryId(Guid.CreateVersion7(start)), Household, EntrySubject.Baby(Baby),
