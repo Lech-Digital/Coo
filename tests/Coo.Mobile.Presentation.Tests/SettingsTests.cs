@@ -76,7 +76,22 @@ public sealed class SettingsTests : IDisposable
         var pump = model.Kinds.Single(k => k.Code == "pump");
         pump.IsShown.Should().BeTrue();
         pump.CanChange.Should().BeFalse();
-        model.Kinds.Where(k => k.Code != "pump").Should().OnlyContain(k => !k.IsShown && k.CanChange);
+        model.Kinds.Where(k => k.Code is "feeding" or "diaper" or "sleep").Should().OnlyContain(k => !k.IsShown && k.CanChange);
+    }
+
+    [Fact]
+    public async Task RefreshAsync_EveryKind_HasASwitchAndTheOccasionalOnesCanAlwaysChange()
+    {
+        // Arrange: "from feeds and sleep to baths, vitamins and growth".
+        var model = Model();
+
+        // Act
+        await model.RefreshAsync();
+
+        // Assert
+        model.Kinds.Select(k => k.Code).Should().Equal(
+            "feeding", "diaper", "sleep", "pump", "solids", "bath", "tummy", "milestone", "growth", "medicine", "temperature", "vaccine", "visit");
+        model.Kinds.Skip(4).Should().OnlyContain(k => k.IsShown && k.CanChange);
     }
 
     [Fact]

@@ -324,14 +324,13 @@ public sealed class TodayPage : ContentPage, ITabPage
             await ShowLogSomethingAsync();
         });
         var careGrid = KindGrid(care.Where(c => _model.IsShown(c.Kind)).Select(c => (c.Kind, c.Key, c.Icon, _logEarlier ? c.Earlier : c.Now)));
-        var healthGrid = KindGrid(health.Select(h => (h.Kind, h.Key, h.Icon, h.Open)));
-        await _sheet.ShowAsync(Panel(
-            Strings.Get("Today.LogSomething"),
-            when,
-            PageFrame.SectionLabel(Strings.Get("Log.Care")),
-            careGrid,
-            PageFrame.SectionLabel(Strings.Get("Health.Short")),
-            healthGrid));
+        // Health kinds a family hides leave too ("What you log").
+        var shownHealth = health.Where(h => _model.IsShown(h.Kind)).ToList();
+        View[] parts = shownHealth.Count == 0
+            ? [when, PageFrame.SectionLabel(Strings.Get("Log.Care")), careGrid]
+            : [when, PageFrame.SectionLabel(Strings.Get("Log.Care")), careGrid, PageFrame.SectionLabel(Strings.Get("Health.Short")),
+                KindGrid(shownHealth.Select(h => (h.Kind, h.Key, h.Icon, h.Open)))];
+        await _sheet.ShowAsync(Panel(Strings.Get("Today.LogSomething"), parts));
     }
 
     /// <summary>Three to a row: the kind's icon on its tint, and its name.</summary>
@@ -394,15 +393,14 @@ public sealed class TodayPage : ContentPage, ITabPage
         var photo = EarlierItem("growth", "Health.Photo", "Health.PhotoSubtitle", icon: Coo.Mobile.Presentation.Theme.IconGeometry.Camera);
         photo.GestureRecognizers.Clear();
         photo.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(OpenPhoto) });
+        // The chart and the photo belong to growth; kinds a family hides leave ("What you log").
+        var growth = _model.IsShown("growth");
         View[] items =
         [
-            chart,
-            photo,
-            EarlierItem("growth", "Kind.Growth", "Health.GrowthSubtitle"),
-            EarlierItem("medicine", "Kind.Medicine", "Health.MedicineSubtitle"),
-            EarlierItem("temperature", "Kind.Temperature", "Health.TemperatureSubtitle"),
-            EarlierItem("vaccine", "Kind.Vaccine", "Health.VaccineSubtitle"),
-            EarlierItem("visit", "Kind.Visit", "Health.VisitSubtitle"),
+            .. growth ? new[] { chart, photo, EarlierItem("growth", "Kind.Growth", "Health.GrowthSubtitle") } : Array.Empty<View>(),
+            .. new[] { ("medicine", "Kind.Medicine", "Health.MedicineSubtitle"), ("temperature", "Kind.Temperature", "Health.TemperatureSubtitle"),
+                ("vaccine", "Kind.Vaccine", "Health.VaccineSubtitle"), ("visit", "Kind.Visit", "Health.VisitSubtitle") }
+                .Where(k => _model.IsShown(k.Item1)).Select(k => EarlierItem(k.Item1, k.Item2, k.Item3)),
         ];
         await _sheet.ShowAsync(Panel(Strings.Get("Health.Title"), items));
     }

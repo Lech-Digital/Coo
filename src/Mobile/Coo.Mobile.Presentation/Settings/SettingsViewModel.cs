@@ -24,8 +24,18 @@ public sealed partial class SettingsViewModel(
     public const string FeedbackAddress = "andrzej@lechdigital.nl";
     public static readonly Uri PrivacyUrl = new("https://lechdigital.nl/projects/mochi/privacy");
 
+    /// <summary>
+    /// Every kind a family can log, the daily four first (owner, 1.13.0: "from feeds and sleep to baths, vitamins and
+    /// growth"). A hidden kind leaves "Log something" and the health sheet; its entries stay. Only the daily four count
+    /// towards "at least one stays visible".
+    /// </summary>
     private static readonly (string Code, string NameKey)[] KindNames =
-        [("feeding", "Kind.Feed"), ("diaper", "Kind.Diaper"), ("sleep", "Kind.Sleep"), ("pump", "Kind.Pump")];
+    [
+        ("feeding", "Kind.Feed"), ("diaper", "Kind.Diaper"), ("sleep", "Kind.Sleep"), ("pump", "Kind.Pump"),
+        ("solids", "Kind.Solids"), ("bath", "Kind.Bath"), ("tummy", "Kind.Tummy"), ("milestone", "Kind.Milestone"),
+        ("growth", "Kind.Growth"), ("medicine", "Settings.KindMedicine"), ("temperature", "Kind.Temperature"),
+        ("vaccine", "Kind.Vaccine"), ("visit", "Kind.Visit"),
+    ];
 
     private readonly SemaphoreSlim _kindWrites = new(1, 1);
     private HouseholdSettings? _household;
@@ -79,11 +89,12 @@ public sealed partial class SettingsViewModel(
                 : Strings.Get("Expecting.Eyebrow");
         }
 
-        var shown = KindNames.Count(k => Today.KindVisibility.IsShown(_household, k.Code));
+        var shown = SetHiddenKinds.DailyKinds.Count(k => Today.KindVisibility.IsShown(_household, k));
         IReadOnlyList<KindToggle> kinds = [.. KindNames.Select(k =>
         {
             var isShown = Today.KindVisibility.IsShown(_household, k.Code);
-            return new KindToggle(k.Code, Strings.Get(k.NameKey), isShown, CanChange: !isShown || shown > 1);
+            var daily = SetHiddenKinds.DailyKinds.Contains(k.Code);
+            return new KindToggle(k.Code, Strings.Get(k.NameKey), isShown, CanChange: !isShown || !daily || shown > 1);
         })];
 
         // The same switches raise no change, so the page does not redraw for nothing (owner's finding, Pixel 10).

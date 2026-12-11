@@ -875,6 +875,7 @@ Mochi {0} ({1}), Android {2}</value></data>
   <data name="Settings.FeedbackSubject" xml:space="preserve"><value>Feedback over Mochi</value></data>
   <data name="Settings.Kinds" xml:space="preserve"><value>Wat je bijhoudt</value></data>
   <data name="Settings.KindsHint" xml:space="preserve"><value>Verborgen soorten houden hun eerdere items.</value></data>
+  <data name="Settings.KindMedicine" xml:space="preserve"><value>Medicijnen en vitamines</value></data>
   <data name="Settings.Language" xml:space="preserve"><value>Taal</value></data>
   <data name="Settings.LanguageSystem" xml:space="preserve"><value>Systeem ({0})</value></data>
   <data name="Settings.Licences" xml:space="preserve"><value>Opensourcelicenties</value></data>

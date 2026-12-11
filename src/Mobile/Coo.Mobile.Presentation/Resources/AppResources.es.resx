@@ -875,6 +875,7 @@ Mochi {0} ({1}), Android {2}</value></data>
   <data name="Settings.FeedbackSubject" xml:space="preserve"><value>Comentarios sobre Mochi</value></data>
   <data name="Settings.Kinds" xml:space="preserve"><value>Lo que registras</value></data>
   <data name="Settings.KindsHint" xml:space="preserve"><value>Los tipos ocultos conservan sus registros.</value></data>
+  <data name="Settings.KindMedicine" xml:space="preserve"><value>Medicinas y vitaminas</value></data>
   <data name="Settings.Language" xml:space="preserve"><value>Idioma</value></data>
   <data name="Settings.LanguageSystem" xml:space="preserve"><value>Sistema ({0})</value></data>
   <data name="Settings.Licences" xml:space="preserve"><value>Licencias de código abierto</value></data>
