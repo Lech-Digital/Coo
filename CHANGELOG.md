@@ -14,12 +14,16 @@ Every build that leaves this machine (Play upload, a phone other than the owner'
   Play's "What's new". That text, in all seven languages and ready to paste, goes in
   `store-assets/releases/<version>.md`.
 
-## 1.13.0 (code 34) — unreleased
+## 1.14.0 (code 35) — 2026-12-11
 
-"Sleeps again" and merging two sleeps (Spec 020), and the fixes since 1.12.1. No server change is needed: a sleep's
-wakes are an optional field of its details, which older phones and the server keep as they are (ADR 0010).
+"Sleeps again" and merging two sleeps (Spec 020), the fixes since 1.12.1, and the Log, Stats, tab and full-screen
+changes that 1.13.0 announced, rebuilt here (see 1.13.0 below). No server change is needed: a sleep's wakes are an
+optional field of its details, which older phones and the server keep as they are (ADR 0010).
 
 ### Added
+- **Log: a "Today" button** on a past day goes straight back to today.
+- **Stats: a tap on the sleep pattern zooms into that moment**: the Log opens on the day the tapped point falls on,
+  with the zoomed hours around it (a column's lower half is the morning after).
 - **Sleeps again.** For 30 minutes after "Woke up", Today shows when she woke and one big "Sleeps again"; at night it
   is a ringed quick action, and the lock-screen notification and the widget offer it too. One tap carries on the same
   sleep, and the time awake is kept as a wake inside it instead of making two short naps. Undo puts it back.
@@ -27,6 +31,16 @@ wakes are an optional field of its details, which older phones and the server ke
   an hour away; the gap becomes a wake. Undo puts both back.
 
 ### Changed
+- **What you log has a switch for every kind**: besides the daily four, solid food, bath, tummy time, milestones,
+  growth, medicine and vitamins, temperature, vaccines and doctor visits. A hidden one leaves "Log something" and the
+  health sheet; its entries stay.
+- **Every tab opens fresh, at the top**: leaving a tab puts its page back at the top with its sheets closed, and pages
+  opened on it close. The Log starts on today again.
+- **Full screen**: the pages draw under the status bar, so the wash (and a sheet's veil) reach the top edge instead of
+  stopping under a strip of the plain ground colour.
+- **Faster tab switching**: Stats was rebuilt on every visit because each refresh brought new lists with the same
+  contents; it now redraws only when something it shows changed. The header's day/night switch and the Advisor's
+  questions are no longer rebuilt on every visit either.
 - **A sleep counts only the time asleep.** Today's totals and clock, the day chart, the Log, Stats, the sleep pattern,
   the predictions and wake windows, the handover, the PDF report, the CSV export (a new "Woke during sleep" column)
   and the Advisor leave out the wakes, and a sleep says how often and how long she woke.
@@ -38,6 +52,13 @@ wakes are an optional field of its details, which older phones and the server ke
 - **Shared files are named after Mochi**: the PDF report and the CSV export.
 - **Personal nap times are no longer listed as Premium** on the Premium page and in the tour; they are free since
   1.10.0.
+
+## 1.13.0 (code 34) — on Google Play, not in this repository
+
+Uploaded to production by hand from code that never reached a branch; the commits could not be found. Its notes
+announced "What you log" (Spec 009, already here), a Today button in the Log, zooming into the sleep pattern, tabs that
+open fresh at the top, full screen without a status bar strip, and faster tab switching on slower phones. 1.14.0 builds
+those again on top of "Sleeps again", which was meant to be 1.13.0 and therefore moved to code 35.
 
 ## 1.12.1 (code 33) — 2026-11-06
 
