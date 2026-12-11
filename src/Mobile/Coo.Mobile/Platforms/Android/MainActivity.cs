@@ -44,6 +44,11 @@ public class MainActivity : MauiAppCompatActivity
         _language = Resources?.Configuration?.Locales.Get(0)?.ToLanguageTag();
         OnBackPressedDispatcher.AddCallback(this, new BackToPage(this));
 
+        // The status bar's height before any page is made, so each is padded right from its first frame; the window's
+        // insets confirm it (or correct it, with a cutout) once it is laid out.
+        var statusBar = Resources?.GetIdentifier("status_bar_height", "dimen", "android") ?? 0;
+        if (statusBar != 0 && Resources is { } resources)
+            Coo.Mobile.Components.StatusBarSpace.Report(resources.GetDimensionPixelSize(statusBar) / (resources.DisplayMetrics?.Density ?? 1f));
         if (Window?.DecorView.FindViewById(Android.Resource.Id.Content) is { } content)
             ViewCompat.SetOnApplyWindowInsetsListener(content, new SystemBarsInsets());
 
@@ -110,8 +115,8 @@ public class MainActivity : MauiAppCompatActivity
 
     /// <summary>
     /// The one place insets are handled, as in PurePrep and CoreChoice: the content view, which holds the pages and the
-    /// tab bar, is padded clear of the status bar, the navigation bar and the cutout, and the insets are consumed so no
-    /// page applies them again. Left to each page (MAUI 10's safe area), a page shown by a tab switch drew one frame
+    /// tab bar, is padded clear of the navigation bar and the side cutouts, and the insets are consumed so no page applies
+    /// them again. The status bar is the exception: the pages draw under it and pad by its height (StatusBarSpace). Left to each page (MAUI 10's safe area), a page shown by a tab switch drew one frame
     /// without the status bar's inset and then dropped by its height: the jump on every tab change, recorded on the
     /// Pixel 10. The keyboard is padded here too, so a sheet's fields and its Save button stay above it.
     /// </summary>
@@ -125,7 +130,11 @@ public class MainActivity : MauiAppCompatActivity
             var bars = insets.GetInsets(WindowInsetsCompat.Type.SystemBars() | WindowInsetsCompat.Type.DisplayCutout());
             // Max, not sum: the keyboard's inset already includes the navigation bar it covers.
             var bottom = Math.Max(bars?.Bottom ?? 0, insets.GetInsets(WindowInsetsCompat.Type.Ime())?.Bottom ?? 0);
-            v.SetPadding(bars?.Left ?? 0, bars?.Top ?? 0, bars?.Right ?? 0, bottom);
+            // Not the top: the pages draw under the status bar and pad themselves by its height (StatusBarSpace), so
+            // no strip of the window's colour sits above the wash.
+            v.SetPadding(bars?.Left ?? 0, 0, bars?.Right ?? 0, bottom);
+            var density = v.Resources?.DisplayMetrics?.Density ?? 1f;
+            Coo.Mobile.Components.StatusBarSpace.Report((bars?.Top ?? 0) / density);
             return consumed;
         }
     }

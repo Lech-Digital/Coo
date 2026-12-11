@@ -17,6 +17,9 @@ public sealed class Backdrop : Grid
         var wash = new Image { Aspect = Aspect.Fill };
         wash.SetDynamicResource(Image.SourceProperty, "WashImage");
         Children.Add(wash);
+
+        // Up under the status bar, past the page's padding for it (StatusBarSpace).
+        StatusBarSpace.Reach(this, top => Margin = new Thickness(0, -top, 0, 0));
     }
 
     /// <summary>A page's content over the wash.</summary>

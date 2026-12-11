@@ -55,7 +55,7 @@ public sealed class ThemeHost : IOsAppearance
             return;
         }
 
-        SystemBars.Apply(Color.FromArgb(WashiPalette.For(kind).Ground), lightContent: kind == PaletteKind.Night);
+        SystemBars.Apply(Color.FromArgb(WashiPalette.For(kind).Surface), lightContent: kind == PaletteKind.Night);
         await page.FadeToAsync(0, 120, Easing.CubicIn);
         Apply(kind);
         await page.FadeToAsync(1, 180, Easing.CubicOut);
@@ -70,6 +70,6 @@ public sealed class ThemeHost : IOsAppearance
             resources.MergedDictionaries.Remove(_current);
         resources.MergedDictionaries.Add(next);
         _current = next;
-        SystemBars.Apply(Color.FromArgb(WashiPalette.For(kind).Ground), lightContent: kind == PaletteKind.Night);
+        SystemBars.Apply(Color.FromArgb(WashiPalette.For(kind).Surface), lightContent: kind == PaletteKind.Night);
     }
 }

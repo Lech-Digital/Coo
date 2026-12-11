@@ -98,6 +98,11 @@ public static class MauiProgram
     private static void RemoveUnderlines()
     {
 #if ANDROID
+        Microsoft.Maui.Handlers.PageHandler.Mapper.AppendToMapping(nameof(Components.StatusBarSpace), (h, v) =>
+        {
+            if (v is Page page)
+                Components.StatusBarSpace.Pad(page);
+        });
         Microsoft.Maui.Handlers.EntryHandler.Mapper.AppendToMapping("NoUnderline", (h, v) => h.PlatformView.Background = null);
         Microsoft.Maui.Handlers.EditorHandler.Mapper.AppendToMapping("NoUnderline", (h, v) => h.PlatformView.Background = null);
         Microsoft.Maui.Handlers.PickerHandler.Mapper.AppendToMapping("NoUnderline", (h, v) => h.PlatformView.Background = null);

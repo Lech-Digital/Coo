@@ -23,6 +23,7 @@ public sealed class Sheet : Grid
     {
         IsVisible = false;
 
+        // The veil covers the status bar too (StatusBarSpace); the panel keeps its distance from the top below it.
 
         _backdrop = new BoxView { Opacity = 0 };
         _backdrop.SetDynamicResource(BoxView.ColorProperty, "Scrim");
@@ -42,6 +43,11 @@ public sealed class Sheet : Grid
         };
         _panel.SetDynamicResource(VisualElement.BackgroundColorProperty, "Surface");
         _panel.GestureRecognizers.Add(new TapGestureRecognizer());
+        StatusBarSpace.Reach(this, top =>
+        {
+            Margin = new Thickness(0, -top, 0, 0);
+            _panel.Margin = new Thickness(0, 48 + top, 0, 0);
+        });
         Children.Add(_backdrop);
         Children.Add(_panel);
     }
