@@ -42,4 +42,20 @@ public sealed class SleepPatternTextTests : IDisposable
         // Assert
         text.Should().Contain("3 days");
     }
+
+    [Theory]
+    [InlineData(0.0, 2026, 12, 1, 12, 0)]
+    [InlineData(0.25, 2026, 12, 1, 18, 0)]
+    [InlineData(0.5, 2026, 12, 2, 0, 0)]
+    [InlineData(0.6, 2026, 12, 2, 2, 24)]
+    [InlineData(1.0, 2026, 12, 2, 11, 59)]
+    public void MomentAt_FractionDownTheColumn_FallsOnTheEveningOrTheMorningAfter(double fraction, int year, int month, int day, int hour, int minute)
+    {
+        // Act: a column runs from noon on its evening to noon the next day.
+        var (date, time) = SleepPatternViewModel.MomentAt(new DateOnly(2026, 12, 1), fraction);
+
+        // Assert
+        date.Should().Be(new DateOnly(year, month, day));
+        time.Should().Be(new TimeOnly(hour, minute));
+    }
 }

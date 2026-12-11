@@ -109,6 +109,40 @@ public sealed class LogViewModelTests
     }
 
     [Fact]
+    public async Task TakeZoom_ShownFromStatsAtThreeAm_OpensAnEighthIntoTheDayOnce()
+    {
+        // Arrange: a tap on Stats → Sleep pattern at 3:00 on 28 September.
+        var model = Model();
+        model.Show(new DateOnly(2026, 9, 28), new TimeOnly(3, 0));
+        model.ResetToToday();
+        await model.RefreshAsync();
+
+        // Act
+        var first = model.TakeZoom();
+        var second = model.TakeZoom();
+
+        // Assert
+        model.Date.Should().Be(new DateOnly(2026, 9, 28));
+        first.Should().BeApproximately(3.0 / 24, 1e-9);
+        second.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task TakeZoom_ShownWithoutATime_IsNull()
+    {
+        // Arrange
+        var model = Model();
+        model.Show(new DateOnly(2026, 9, 28));
+        await model.RefreshAsync();
+
+        // Act
+        var zoom = model.TakeZoom();
+
+        // Assert
+        zoom.Should().BeNull();
+    }
+
+    [Fact]
     public async Task RefreshAsync_DefaultQuietHours_ShadesBothEndsOfTheDay()
     {
         // Arrange

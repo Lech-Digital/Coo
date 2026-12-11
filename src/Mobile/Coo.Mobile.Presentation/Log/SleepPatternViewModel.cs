@@ -63,6 +63,18 @@ public sealed partial class SleepPatternViewModel(IHouseholdStore households, Ge
         Summary = Describe(result, baby.Name, new Formats(clock.Is24Hour, household.VolumeUnit));
     }
 
+    /// <summary>
+    /// The moment a tap on the chart points at: a column runs from noon on its evening to noon the next day, so the
+    /// lower half falls on the day after. Rounded to the minute.
+    /// </summary>
+    /// <param name="fraction">How far down the column, 0 at the top (noon) to 1 at the bottom (the next noon).</param>
+    public static (DateOnly Day, TimeOnly Time) MomentAt(DateOnly evening, double fraction)
+    {
+        var minutes = (int)Math.Round(Math.Clamp(fraction, 0, 1) * 24 * 60);
+        var local = evening.ToDateTime(new TimeOnly(12, 0)).AddMinutes(Math.Min(minutes, (24 * 60) - 1));
+        return (DateOnly.FromDateTime(local), TimeOnly.FromDateTime(local));
+    }
+
     /// <summary>The pattern in one sentence; how many days it needs while there are too few.</summary>
     public static string Describe(SleepPattern pattern, string name, Formats formats)
     {

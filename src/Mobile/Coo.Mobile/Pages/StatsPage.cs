@@ -199,10 +199,11 @@ public sealed class StatsPage : ContentPage
         // Diapers as dots up to 14 days; at 30 the columns are too narrow for them.
         var diapers = _pattern.DiapersShown && count <= 14;
         chart.Show(pattern, labels, hours, _pattern.FeedsShown, WashiPalette.For(_theme.Current), diapers);
-        chart.Tapped += async (_, day) =>
+        chart.Tapped += async (_, tap) =>
         {
-            // A column opens that day in the Log.
-            _services.GetRequiredService<LogViewModel>().Show(day);
+            // A tap opens the Log on that moment, zoomed in: the day it falls on, the hours around it.
+            var (day, at) = SleepPatternViewModel.MomentAt(tap.Evening, tap.Fraction);
+            _services.GetRequiredService<LogViewModel>().Show(day, at);
             await Shell.Current.GoToAsync("//log");
         };
         SemanticProperties.SetDescription(chart, _pattern.Summary);

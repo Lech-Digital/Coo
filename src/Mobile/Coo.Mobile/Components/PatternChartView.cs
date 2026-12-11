@@ -7,7 +7,7 @@ namespace Coo.Mobile.Components;
 /// The sleep pattern (owner, 2026-11-06): one column per day, side by side, oldest on the left, each running from noon at
 /// the top to the next noon at the bottom, so a night stays in one piece. Sleeps are bars in the sleep colour, the day's
 /// longest one solid; feeds are short ticks across the column, diapers dots beside it; a dashed line marks when the
-/// longest sleep usually starts. A tap reports the column, to open that day in the Log.
+/// longest sleep usually starts. A tap reports the column and how far down it, to open that moment zoomed in the Log.
 /// </summary>
 public sealed class PatternChartView : GraphicsView
 {
@@ -27,15 +27,17 @@ public sealed class PatternChartView : GraphicsView
             {
                 var slot = (Width - PatternDrawable.Gutter) / pattern.Days.Count;
                 var index = Math.Clamp((int)((up.X - PatternDrawable.Gutter) / slot), 0, pattern.Days.Count - 1);
-                Tapped?.Invoke(this, pattern.Days[index].Evening);
+                var bottom = Height - PatternDrawable.LabelHeight;
+                var fraction = Math.Clamp((up.Y - PatternDrawable.Top) / (bottom - PatternDrawable.Top), 0, 1);
+                Tapped?.Invoke(this, new PatternTap(pattern.Days[index].Evening, fraction));
             }
 
             _down = null;
         };
     }
 
-    /// <summary>The day of the column that was tapped.</summary>
-    public event EventHandler<DateOnly>? Tapped;
+    /// <summary>The column that was tapped and how far down it (0 at noon at the top, 1 at the next noon).</summary>
+    public event EventHandler<PatternTap>? Tapped;
 
     /// <param name="labels">One label per column under it ("Mon", "12"); empty to leave a column unlabelled.</param>
     /// <param name="hours">The five hour labels down the side: noon, 6 PM, midnight, 6 AM, noon.</param>
@@ -53,7 +55,7 @@ public sealed class PatternChartView : GraphicsView
     private sealed class PatternDrawable : IDrawable
     {
         public const float Gutter = 44;
-        private const float Top = 6, LabelHeight = 22;
+        public const float Top = 6, LabelHeight = 22;
 
         public SleepPattern? Pattern { get; set; }
 
@@ -151,3 +153,6 @@ public sealed class PatternChartView : GraphicsView
         }
     }
 }
+
+/// <summary>A tap on the sleep pattern: the column's evening, and how far down the column (0 to 1).</summary>
+public readonly record struct PatternTap(DateOnly Evening, double Fraction);

@@ -197,12 +197,32 @@ public sealed partial class LogViewModel(
         return RefreshAsync();
     }
 
-    /// <summary>Opens a given day, as from a column of Stats → Sleep pattern; a past day stays shown when Log appears.</summary>
-    public void Show(DateOnly date)
+    private TimeOnly? _zoomAt;
+
+    /// <summary>
+    /// Opens a given day, as from a tap on Stats → Sleep pattern; a past day stays shown when Log appears. With a time,
+    /// the Log opens the zoomed day there (<see cref="TakeZoom"/>).
+    /// </summary>
+    public void Show(DateOnly date, TimeOnly? at = null)
     {
         var today = DateOnly.FromDateTime(time.GetLocalNow().DateTime);
         Date = date > today ? today : date;
         _explicitPastDate = Date < today;
+        _zoomAt = date > today ? null : at;
+    }
+
+    /// <summary>
+    /// Where on the shown day's chart the zoomed day should open (0 to 1), once, after <see cref="Show"/> asked for a
+    /// time and the day is loaded; null otherwise.
+    /// </summary>
+    public double? TakeZoom()
+    {
+        if (_zoomAt is not { } at || _shown is not { } shown || shown.Day.Date != Date)
+            return null;
+        _zoomAt = null;
+        var local = Date.ToDateTime(at);
+        var instant = new DateTimeOffset(local, shown.Zone.GetUtcOffset(local));
+        return Math.Clamp(shown.Day.Fraction(instant), 0, 1);
     }
 
     /// <summary>

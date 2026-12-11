@@ -113,6 +113,10 @@ public sealed class LogPage : ContentPage
         await _model.RefreshAsync();
         if (_renderedLanguage != Strings.Language)
             QueueRender();
+
+        // Opened from a tap on Stats → Sleep pattern: the zoomed day, at that moment.
+        if (_model.TakeZoom() is { } at)
+            OpenDetail(at);
     }
 
     // "Now" moves every minute: it redraws the band, not the page.
