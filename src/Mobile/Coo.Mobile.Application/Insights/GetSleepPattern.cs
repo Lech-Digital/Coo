@@ -18,7 +18,15 @@ public sealed record PatternSleep(double From, double To, bool IsLongest);
 /// <param name="Logged">Anything was logged in it; an empty column is a day nobody logged, not a day without sleep.</param>
 public sealed record PatternDay(
     DateOnly Evening, IReadOnlyList<PatternSleep> Sleeps, IReadOnlyList<double> Feeds, bool Logged, TimeSpan Longest, TimeOnly? LongestStart,
-    IReadOnlyList<double>? Diapers = null);
+    IReadOnlyList<double>? Diapers = null)
+{
+    /// <summary>By value, its lists included, so the same day loaded twice is equal.</summary>
+    public bool Equals(PatternDay? other) =>
+        other is not null && Evening == other.Evening && Logged == other.Logged && Longest == other.Longest && LongestStart == other.LongestStart
+        && Sleeps.SequenceEqual(other.Sleeps) && Feeds.SequenceEqual(other.Feeds) && (Diapers ?? []).SequenceEqual(other.Diapers ?? []);
+
+    public override int GetHashCode() => HashCode.Combine(Evening, Logged, Longest, Sleeps.Count, Feeds.Count);
+}
 
 /// <summary>
 /// The days side by side, noon to noon, so a night stays in one piece (owner, 2026-11-06: "by looking at them next to each
@@ -26,7 +34,14 @@ public sealed record PatternDay(
 /// how long it has lasted.
 /// </summary>
 /// <param name="UsualLongestStart">The median start of each day's longest sleep, over the logged days; null with fewer than 3.</param>
-public sealed record SleepPattern(IReadOnlyList<PatternDay> Days, TimeOnly? UsualLongestStart, TimeSpan? UsualLongest);
+public sealed record SleepPattern(IReadOnlyList<PatternDay> Days, TimeOnly? UsualLongestStart, TimeSpan? UsualLongest)
+{
+    /// <summary>By value, every day included, so a refresh with nothing new raises no change.</summary>
+    public bool Equals(SleepPattern? other) =>
+        other is not null && UsualLongestStart == other.UsualLongestStart && UsualLongest == other.UsualLongest && Days.SequenceEqual(other.Days);
+
+    public override int GetHashCode() => HashCode.Combine(UsualLongestStart, UsualLongest, Days.Count);
+}
 
 /// <summary>Reads the sleeps and feeds of the last days and lays them out as <see cref="SleepPattern"/>.</summary>
 public sealed class GetSleepPattern(ICareLogStore store)

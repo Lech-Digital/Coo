@@ -196,17 +196,21 @@ public partial class AdvisorViewModel(
 
     private void LoadQuestionBatch()
     {
-        SuggestedQuestions.Clear();
-        if (_allQuestionsPool.Length == 0) return;
-
-        foreach (var question in _personal)
-            SuggestedQuestions.Add(question);
-        var count = Math.Min(5 - _personal.Count, _allQuestionsPool.Length);
-        for (var i = 0; i < count; i++)
+        var batch = new List<string>();
+        if (_allQuestionsPool.Length > 0)
         {
-            var idx = (_poolRotationIndex + i) % _allQuestionsPool.Length;
-            SuggestedQuestions.Add(_allQuestionsPool[idx]);
+            batch.AddRange(_personal);
+            var count = Math.Min(5 - _personal.Count, _allQuestionsPool.Length);
+            for (var i = 0; i < count; i++)
+                batch.Add(_allQuestionsPool[(_poolRotationIndex + i) % _allQuestionsPool.Length]);
         }
+
+        // The same questions again (every visit to the tab) leave the list alone, so its pills are not rebuilt.
+        if (SuggestedQuestions.SequenceEqual(batch))
+            return;
+        SuggestedQuestions.Clear();
+        foreach (var question in batch)
+            SuggestedQuestions.Add(question);
     }
 
     /// <summary>This week against the week before, from her log; at most two questions.</summary>

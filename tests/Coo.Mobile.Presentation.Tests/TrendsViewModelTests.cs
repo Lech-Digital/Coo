@@ -30,6 +30,24 @@ public sealed class TrendsViewModelTests : IDisposable
     public void Dispose() => Strings.Use(LanguagePreference.System, null);
 
     [Fact]
+    public async Task RefreshAsync_NothingChanged_RaisesNoPropertyChanged()
+    {
+        // Arrange: Stats was rebuilt on every visit, because each refresh brought new lists with the same bars.
+        for (var d = 12; d <= 21; d++)
+            _entries.Add(Sleep(At(d, 8), At(d, 20)));
+        var model = Model();
+        await model.RefreshAsync();
+        var changed = new List<string?>();
+        model.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        // Act
+        await model.RefreshAsync();
+
+        // Assert
+        changed.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task RefreshAsync_Weeks_SelectsThisWeekAndComparesItWithTheWeekBefore()
     {
         // Arrange: 12 h a day last week, 13 h a day so far this week.

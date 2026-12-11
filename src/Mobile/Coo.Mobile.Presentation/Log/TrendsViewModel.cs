@@ -218,7 +218,7 @@ public sealed partial class TrendsViewModel(IHouseholdStore households, GetCareT
                 b.IsPartial,
                 i == Selected))
             .ToList();
-        Bars = bars;
+        Bars = Unchanged.Keep(Bars, bars);
         var withData = bars.Where(b => b.HasData).ToList();
         Average = withData.Count > 1 ? withData.Average(b => b.Value) : null;
         AverageText = Average is { } avg ? Strings.Format("Trend.Average", Text(Metric, avg)) : "";
@@ -231,7 +231,7 @@ public sealed partial class TrendsViewModel(IHouseholdStore households, GetCareT
         PeriodCaption = Caption(current);
         Value = current.HasData ? Text(Metric, ChartValue(current, Metric)) : Strings.Get("Trend.NothingLogged");
         Change = ChangeText(Metric, current, before);
-        Rows = [.. Metrics.Select(m => new TrendRow(
+        Rows = Unchanged.Keep(Rows, [.. Metrics.Select(m => new TrendRow(
             m,
             KindOf(m),
             NameOf(m),
@@ -240,7 +240,7 @@ public sealed partial class TrendsViewModel(IHouseholdStore households, GetCareT
                 ? Strings.Format("Trend.WetDirty", Count(current.Wet), Count(current.Dirty))
                 : "",
             ChangeText(m, current, before),
-            m == Metric))];
+            m == Metric))]);
     }
 
     /// <summary>

@@ -106,10 +106,17 @@ public sealed class CooPageHeader : Grid
         _brandContainer.Content = CooBrand.CreateMark(isPremium, palette == PaletteKind.Night, _longPressBrand, fontSize: PageFrame.WordmarkSize);
     }
 
+    private (PaletteKind, string)? _switchShown;
+
+    // Rebuilt only when the palette or the language changed: every tab visit built a new one before.
     private void UpdateThemeSwitch()
     {
         if (_theme == null)
             return;
+        var shown = (_theme.Current, Strings.Language);
+        if (_switchShown == shown && _themeSwitchContainer.Content != null)
+            return;
+        _switchShown = shown;
         _themeSwitchContainer.Content = PageFrame.ThemeSwitch(_theme);
     }
 }

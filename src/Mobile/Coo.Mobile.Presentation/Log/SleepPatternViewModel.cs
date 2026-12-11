@@ -59,7 +59,9 @@ public sealed partial class SleepPatternViewModel(IHouseholdStore households, Ge
         DiapersShown = KindVisibility.IsShown(household, "diaper");
         var zone = Coo.Mobile.Application.CareLog.DayMath.Zone(household.TimeZoneId, time.LocalTimeZone);
         var result = await pattern.ExecuteAsync(household.Id, baby.Id, Days, zone, time.GetLocalNow(), CancellationToken.None);
-        Pattern = result;
+        // The same pattern again (records compare their days by value) raises no change, so Stats does not redraw.
+        if (!Equals(Pattern, result))
+            Pattern = result;
         Summary = Describe(result, baby.Name, new Formats(clock.Is24Hour, household.VolumeUnit));
     }
 

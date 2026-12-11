@@ -13,7 +13,14 @@ namespace Coo.Mobile.Presentation.Log;
 public sealed record AverageRow(string KindCode, string Name, string Value, string Detail);
 
 /// <summary>Twins and siblings, side by side: one measure ("Sleep"), and each baby's value in the order of <c>CompareNames</c>.</summary>
-public sealed record CompareRow(string KindCode, string Name, IReadOnlyList<string> Values);
+public sealed record CompareRow(string KindCode, string Name, IReadOnlyList<string> Values)
+{
+    /// <summary>By value, its values included, so a refresh with the same numbers changes nothing.</summary>
+    public bool Equals(CompareRow? other) =>
+        other is not null && KindCode == other.KindCode && Name == other.Name && Values.SequenceEqual(other.Values);
+
+    public override int GetHashCode() => HashCode.Combine(KindCode, Name, Values.Count);
+}
 
 /// <summary>
 /// The top of Stats: an average day over the last 7, 14 or 30 days, written as a doctor asks ("How much does she drink
@@ -63,14 +70,14 @@ public sealed partial class AveragesViewModel(IHouseholdStore households, GetDai
         var born = babies.Where(b => b.IsBorn).ToList();
         if (born.Count < 2 || !baby.IsBorn)
         {
-            (CompareNames, Compare) = ([], []);
+            (CompareNames, Compare) = (Unchanged.Keep(CompareNames, []), Unchanged.Keep(Compare, []));
             return;
         }
 
         var each = new List<IReadOnlyList<AverageRow>>();
         foreach (var b in born)
             each.Add(RowsFor(b.Id == baby.Id ? result : await averages.ExecuteAsync(household.Id, b.Id, Days, zone, time.GetLocalNow(), CancellationToken.None), IsShown));
-        (CompareNames, Compare) = ([.. born.Select(b => b.Name)], SideBySide(each));
+        (CompareNames, Compare) = (Unchanged.Keep(CompareNames, [.. born.Select(b => b.Name)]), Unchanged.Keep(Compare, SideBySide(each)));
     }
 
     /// <summary>Lines up each baby's rows by measure; a measure one of them has no entries for shows "–".</summary>
@@ -99,7 +106,7 @@ public sealed partial class AveragesViewModel(IHouseholdStore households, GetDai
         if (!a.HasData)
         {
             Caption = Strings.Format("Averages.Nothing", Days);
-            Rows = [];
+            Rows = Unchanged.Keep(Rows, []);
             return;
         }
 
@@ -107,7 +114,7 @@ public sealed partial class AveragesViewModel(IHouseholdStore households, GetDai
         Caption = a.IncludesToday
             ? $"{Strings.Get("Section.Today")} · {Strings.Get("Trend.SoFar")}"
             : $"{Strings.Format("Averages.LastDays", Days)} · {logged}";
-        Rows = RowsFor(a, isShown);
+        Rows = Unchanged.Keep(Rows, RowsFor(a, isShown));
     }
 
     private List<AverageRow> RowsFor(DailyAverages a, Func<string, bool> isShown)

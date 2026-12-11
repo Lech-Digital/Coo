@@ -34,6 +34,7 @@ public sealed class StatsPage : ContentPage, ITabPage
     private readonly ScrollView _chipRow = new() { Orientation = ScrollOrientation.Horizontal, HorizontalScrollBarVisibility = ScrollBarVisibility.Never, Margin = new Thickness(-24, 0), Padding = new Thickness(24, 0) };
     private bool _renderQueued;
     private string? _renderedLanguage;
+    private (string?, string?, string?) _renderedMore;
 
     public StatsPage(TrendsViewModel trends, ThemeController theme, UndoService undo, LanguageController language, IServiceProvider services)
     {
@@ -69,9 +70,9 @@ public sealed class StatsPage : ContentPage, ITabPage
         _report.PropertyChanged += OnChanged;
         _averages.PropertyChanged += OnChanged;
         _pattern.PropertyChanged += OnChanged;
-        _growth.PropertyChanged += OnChanged;
-        _plan.PropertyChanged += OnChanged;
-        _stash.PropertyChanged += OnChanged;
+        _growth.PropertyChanged += OnMoreChanged;
+        _plan.PropertyChanged += OnMoreChanged;
+        _stash.PropertyChanged += OnMoreChanged;
         _undo.DataChanged += OnDataChanged;
         _theme.PaletteChanged += OnPaletteChanged;
         _language.Changed += OnLanguageChanged;
@@ -89,9 +90,9 @@ public sealed class StatsPage : ContentPage, ITabPage
         _report.PropertyChanged -= OnChanged;
         _averages.PropertyChanged -= OnChanged;
         _pattern.PropertyChanged -= OnChanged;
-        _growth.PropertyChanged -= OnChanged;
-        _plan.PropertyChanged -= OnChanged;
-        _stash.PropertyChanged -= OnChanged;
+        _growth.PropertyChanged -= OnMoreChanged;
+        _plan.PropertyChanged -= OnMoreChanged;
+        _stash.PropertyChanged -= OnMoreChanged;
         _undo.DataChanged -= OnDataChanged;
         _theme.PaletteChanged -= OnPaletteChanged;
         _language.Changed -= OnLanguageChanged;
@@ -100,6 +101,16 @@ public sealed class StatsPage : ContentPage, ITabPage
     public void OpenFresh() => _ = _page.ScrollToAsync(0, 0, animated: false);
 
     private void OnChanged(object? sender, PropertyChangedEventArgs e) => QueueRender();
+
+    /// <summary>
+    /// Growth, the sleep plan and the stash load whole new data on every visit; Stats shows one line of each, so it
+    /// redraws only when one of those lines changed.
+    /// </summary>
+    private void OnMoreChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (MoreLines() != _renderedMore)
+            QueueRender();
+    }
 
     private void OnDataChanged(object? sender, EventArgs e) => Dispatcher.Dispatch(async () =>
     {
@@ -238,29 +249,36 @@ public sealed class StatsPage : ContentPage, ITabPage
         });
     }
 
+    /// <summary>The line under each "More" row, null for a row that does not apply.</summary>
+    private (string? Growth, string? Plan, string? Stash) MoreLines()
+    {
+        string? growth = null, plan = null, stash = null;
+        if (_growth.HasBirth)
+        {
+            growth = _growth.Sex is null ? Strings.Get("Growth.WhichChartHint")
+                : _growth.Rows.Count == 0 ? Strings.Get("Growth.Empty")
+                : $"{_growth.Latest} · {_growth.Rows[0].Date}";
+        }
+
+        if (_plan.IsReady && _plan.IsBorn)
+            plan = _plan.CurrentLine() ?? (_plan.CanChange ? Strings.Get("Plan.StartCta") : Strings.Get("Plan.ReadOnly"));
+
+        if (_stash.IsReady && _stash.IsPumpShown)
+            stash = string.Join(" · ", new[] { _stash.Totals.Length > 0 ? _stash.Totals : Strings.Get("Stash.Hint"), _stash.Warning }.Where(t => t.Length > 0));
+        return (growth, plan, stash);
+    }
+
     /// <summary>"More": growth, the sleep plan and the milk stash as rows that open their pages, each when it applies.</summary>
     private IEnumerable<View> More()
     {
         var rows = new List<View>();
-        if (_growth.HasBirth)
-        {
-            var line = _growth.Sex is null ? Strings.Get("Growth.WhichChartHint")
-                : _growth.Rows.Count == 0 ? Strings.Get("Growth.Empty")
-                : $"{_growth.Latest} · {_growth.Rows[0].Date}";
-            rows.Add(PageFrame.Row(Strings.Get("Growth.Chart"), line, open: () => Navigation.PushAsync(_services.GetRequiredService<GrowthPage>()), leading: Badge("growth", IconGeometry.Chart)));
-        }
-
-        if (_plan.IsReady && _plan.IsBorn)
-        {
-            var line = _plan.CurrentLine() ?? (_plan.CanChange ? Strings.Get("Plan.StartCta") : Strings.Get("Plan.ReadOnly"));
-            rows.Add(PageFrame.Row(Strings.Get("Kind.SleepPlan"), line, open: () => Navigation.PushAsync(_services.GetRequiredService<SleepPlanPage>()), leading: Badge("sleepplan", IconGeometry.Sleep)));
-        }
-
-        if (_stash.IsReady && _stash.IsPumpShown)
-        {
-            var line = string.Join(" · ", new[] { _stash.Totals.Length > 0 ? _stash.Totals : Strings.Get("Stash.Hint"), _stash.Warning }.Where(t => t.Length > 0));
-            rows.Add(PageFrame.Row(Strings.Get("Stash.Open"), line, open: () => Navigation.PushAsync(_services.GetRequiredService<MilkStashPage>()), leading: Badge("milkbag")));
-        }
+        var (growth, plan, stash) = _renderedMore = MoreLines();
+        if (growth is not null)
+            rows.Add(PageFrame.Row(Strings.Get("Growth.Chart"), growth, open: () => Navigation.PushAsync(_services.GetRequiredService<GrowthPage>()), leading: Badge("growth", IconGeometry.Chart)));
+        if (plan is not null)
+            rows.Add(PageFrame.Row(Strings.Get("Kind.SleepPlan"), plan, open: () => Navigation.PushAsync(_services.GetRequiredService<SleepPlanPage>()), leading: Badge("sleepplan", IconGeometry.Sleep)));
+        if (stash is not null)
+            rows.Add(PageFrame.Row(Strings.Get("Stash.Open"), stash, open: () => Navigation.PushAsync(_services.GetRequiredService<MilkStashPage>()), leading: Badge("milkbag")));
 
         if (rows.Count == 0)
             yield break;
