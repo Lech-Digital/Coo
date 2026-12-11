@@ -74,6 +74,20 @@ public sealed class SleepsAgainTests : IDisposable
     }
 
     [Fact]
+    public void Section_WokeTwentySecondsAgo_SaysZeroMinutesAsAwakeForDoes()
+    {
+        // Arrange: seen on the emulator, "Woke at … · 1 m ago" under "Awake for 0 m".
+        var section = new SleepsAgainSection(Actions());
+        var sleep = Sleep(Now.AddHours(-2), Now.AddSeconds(-20));
+
+        // Act
+        section.Update(Snapshot(Summary(sleep, []), PaletteKind.Day, Now));
+
+        // Assert
+        section.Title.Should().EndWith(" · 0 m ago");
+    }
+
+    [Fact]
     public void Section_JustWoke_ShowsTheCardForThirtyMinutes()
     {
         // Arrange
