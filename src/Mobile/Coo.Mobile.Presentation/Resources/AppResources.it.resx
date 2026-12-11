@@ -1015,6 +1015,7 @@ Mochi {0} ({1}), Android {2}</value></data>
   <data name="Log.Care" xml:space="preserve"><value>Cura</value></data>
   <data name="Log.PreviousDay" xml:space="preserve"><value>Giorno precedente</value></data>
   <data name="Log.NextDay" xml:space="preserve"><value>Giorno successivo</value></data>
+  <data name="Log.BackToToday" xml:space="preserve"><value>Torna a oggi</value></data>
   <data name="Today.LogSomething" xml:space="preserve"><value>Registra altro</value></data>
   <data name="Today.NextUp" xml:space="preserve"><value>Prossimo</value></data>
   <data name="Today.Paused" xml:space="preserve"><value>La condivisione con questa famiglia è in pausa. Le tue voci sono al sicuro su questo telefono.</value></data>

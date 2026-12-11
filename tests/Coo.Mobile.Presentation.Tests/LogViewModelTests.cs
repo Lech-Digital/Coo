@@ -76,6 +76,39 @@ public sealed class LogViewModelTests
     }
 
     [Fact]
+    public async Task TodayCommand_ThreeDaysBack_ShowsTodayAgain()
+    {
+        // Arrange
+        var model = Model();
+        await model.RefreshAsync();
+        for (var i = 0; i < 3; i++)
+            await model.PreviousCommand.ExecuteAsync(null);
+
+        // Act
+        await model.TodayCommand.ExecuteAsync(null);
+
+        // Assert
+        model.Date.Should().Be(new DateOnly(2026, 10, 1));
+        model.CanGoNext.Should().BeFalse();
+        model.NowAt.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task TodayCommand_DayOpenedFromStats_IsNotKeptOnTheNextVisit()
+    {
+        // Arrange: a day opened from Stats stays when Log appears, until "Today" is tapped.
+        var model = Model();
+        model.Show(new DateOnly(2026, 9, 20));
+        await model.TodayCommand.ExecuteAsync(null);
+
+        // Act
+        model.ResetToToday();
+
+        // Assert
+        model.Date.Should().Be(new DateOnly(2026, 10, 1));
+    }
+
+    [Fact]
     public async Task RefreshAsync_DefaultQuietHours_ShadesBothEndsOfTheDay()
     {
         // Arrange

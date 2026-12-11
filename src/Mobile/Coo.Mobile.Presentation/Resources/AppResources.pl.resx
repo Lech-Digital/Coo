@@ -1051,6 +1051,7 @@ Mochi {0} ({1}), Android {2}</value></data>
   <data name="Log.Care" xml:space="preserve"><value>Opieka</value></data>
   <data name="Log.PreviousDay" xml:space="preserve"><value>Poprzedni dzień</value></data>
   <data name="Log.NextDay" xml:space="preserve"><value>Następny dzień</value></data>
+  <data name="Log.BackToToday" xml:space="preserve"><value>Wróć do dziś</value></data>
   <data name="Today.LogSomething" xml:space="preserve"><value>Zapisz coś</value></data>
   <data name="Today.NextUp" xml:space="preserve"><value>Wkrótce</value></data>
   <data name="Today.Paused" xml:space="preserve"><value>Udostępnianie tej rodzinie jest wstrzymane. Twoje wpisy są bezpieczne na tym telefonie.</value></data>

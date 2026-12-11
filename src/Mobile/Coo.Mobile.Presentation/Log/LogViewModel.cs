@@ -205,6 +205,17 @@ public sealed partial class LogViewModel(
         _explicitPastDate = Date < today;
     }
 
+    /// <summary>
+    /// The Log's "Today" button on a past day: straight back to today, however far back the arrows went, instead of
+    /// tapping "next" day by day.
+    /// </summary>
+    [RelayCommand]
+    private Task Today()
+    {
+        ResetToToday(force: true);
+        return RefreshAsync();
+    }
+
     /// <summary>Resets viewing date to current local day if needed (e.g. overnight transition).</summary>
     public void ResetToToday(bool force = false)
     {

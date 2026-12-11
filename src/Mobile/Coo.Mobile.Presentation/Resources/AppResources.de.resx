@@ -1015,6 +1015,7 @@ Mochi {0} ({1}), Android {2}</value></data>
   <data name="Log.Care" xml:space="preserve"><value>Pflege</value></data>
   <data name="Log.PreviousDay" xml:space="preserve"><value>Vorheriger Tag</value></data>
   <data name="Log.NextDay" xml:space="preserve"><value>Nächster Tag</value></data>
+  <data name="Log.BackToToday" xml:space="preserve"><value>Zurück zu heute</value></data>
   <data name="Today.LogSomething" xml:space="preserve"><value>Etwas eintragen</value></data>
   <data name="Today.NextUp" xml:space="preserve"><value>Als Nächstes</value></data>
   <data name="Today.Paused" xml:space="preserve"><value>Teilen mit dieser Familie ist pausiert. Deine Einträge sind auf diesem Handy sicher.</value></data>

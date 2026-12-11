@@ -177,6 +177,19 @@ public sealed class LogPage : ContentPage
         await Navigation.PushAsync(await EditPage.ForEntryAsync(_services, id));
     }
 
+    /// <summary>A pill as tall as the day arrows, in the accent, so it reads as the way home.</summary>
+    private Border TodayButton()
+    {
+        var label = Ui.Text(Strings.Get("Section.Today"), "Label", "AccentInk");
+        label.VerticalOptions = LayoutOptions.Center;
+        var pill = Ui.Rounded(label, "AccentSoft", 999, new Thickness(14, 0));
+        pill.HeightRequest = 44;
+        pill.VerticalOptions = LayoutOptions.End;
+        SemanticProperties.SetDescription(pill, Strings.Get("Log.BackToToday"));
+        pill.GestureRecognizers.Add(new TapGestureRecognizer { Command = _model.TodayCommand });
+        return pill;
+    }
+
     private void Render()
     {
         // Chevron icons, not the ‹ › characters: Figtree has no glyphs for them (Increment 6 finding on the phone).
@@ -192,15 +205,18 @@ public sealed class LogPage : ContentPage
             return circle;
         }
 
-        // "Log", then the day under it ("Today · Thursday, 5 November"), the day arrows at the right.
+        // "Log", then the day under it ("Today · Thursday, 5 November"), the day arrows at the right; on a past day a
+        // "Today" button before them goes straight back.
         var header = new Grid
         {
-            ColumnDefinitions = [new(GridLength.Star), new(GridLength.Auto), new(GridLength.Auto)],
+            ColumnDefinitions = [new(GridLength.Star), new(GridLength.Auto), new(GridLength.Auto), new(GridLength.Auto)],
             ColumnSpacing = 6,
         };
         header.Add(PageFrame.Title(Strings.Get("Tab.Log"), $"{_model.Title} · {_model.Subtitle}"), 0);
-        header.Add(Nav(IconGeometry.ChevronLeft, _model.PreviousCommand, true, Strings.Get("Log.PreviousDay")).Tap(v => v.VerticalOptions = LayoutOptions.End), 1);
-        header.Add(Nav(IconGeometry.ChevronRight, _model.NextCommand, _model.CanGoNext, Strings.Get("Log.NextDay")).Tap(v => v.VerticalOptions = LayoutOptions.End), 2);
+        if (_model.CanGoNext)
+            header.Add(TodayButton(), 1);
+        header.Add(Nav(IconGeometry.ChevronLeft, _model.PreviousCommand, true, Strings.Get("Log.PreviousDay")).Tap(v => v.VerticalOptions = LayoutOptions.End), 2);
+        header.Add(Nav(IconGeometry.ChevronRight, _model.NextCommand, _model.CanGoNext, Strings.Get("Log.NextDay")).Tap(v => v.VerticalOptions = LayoutOptions.End), 3);
 
         _ribbon = new RibbonView();
         ShowRibbon();
