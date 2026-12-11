@@ -26,8 +26,10 @@ public enum FamilyRowAction
     Delete,
 }
 
-/// <summary>A row of the family switcher: the label as before ("Maja · Your family"), the shown one marked and not tappable.</summary>
-public sealed record FamilyRow(HouseholdId Id, string Label, bool IsShown, IReadOnlyList<FamilyRowAction> Actions);
+/// <summary>A row of the family switcher: the label as before ("Lena · Your family"), the shown one marked and not tappable.</summary>
+/// <param name="Title">The children: "Maja", "Maja, Tom", or "No baby yet".</param>
+/// <param name="Detail">Whose family and the person's place in it: "Your family", "Family of Kasia · Caregiver", "On this phone only".</param>
+public sealed record FamilyRow(HouseholdId Id, string Label, bool IsShown, IReadOnlyList<FamilyRowAction> Actions, string Title = "", string Detail = "");
 
 /// <summary>
 /// Settings → Family (Spec 011b §2), right after Account: which family is shown, its members, inviting, joining and bringing
@@ -96,7 +98,8 @@ public sealed partial class FamilySectionViewModel(
         Choices = [.. list.Where(f => !f.IsSoftLocked).Select(f => new FamilyChoice(f.Id, FamilyLabels.Choice(f)))];
         var shared = list.Count(f => f.IsShared);
         Rows = [.. list.Where(f => !f.IsSoftLocked).Select(f => new FamilyRow(
-            f.Id, FamilyLabels.Choice(f), f.IsShown, f.IsShown || shown is null ? [] : ActionsFor(f, shown, shared)))];
+            f.Id, FamilyLabels.Choice(f), f.IsShown, f.IsShown || shown is null ? [] : ActionsFor(f, shown, shared),
+            FamilyLabels.Title(f), FamilyLabels.Detail(f)))];
         _list = list;
     }
 
@@ -140,7 +143,7 @@ public sealed partial class FamilySectionViewModel(
     }
 
     /// <summary>
-    /// "Remove Maja's log from this phone?": gone for a family that never synced; kept with the account it was shared from
+    /// "Remove Lena's log from this phone?": gone for a family that never synced; kept with the account it was shared from
     /// otherwise, with what was not shared yet.
     /// </summary>
     public async Task<ConfirmPrompt> RemovePromptAsync(FamilyRow row)
@@ -223,7 +226,7 @@ public sealed partial class FamilySectionViewModel(
 
     /// <summary>§3: signed out, sign-in opens in place, then consent if the account has none, then the share sheet.</summary>
     [RelayCommand]
-    private async Task InviteAsync()
+    private async Task InviteAsync(Role role)
     {
         if (IsBusy)
             return;
@@ -258,7 +261,7 @@ public sealed partial class FamilySectionViewModel(
             if (!justSignedIn && shown is { IsShared: true, CanManage: false })
                 return;
             var target = !justSignedIn && shown is { IsShared: true } ? shown.Id : session.AccountHousehold;
-            var result = await invite.ExecuteAsync(target, CancellationToken.None);
+            var result = await invite.ExecuteAsync(target, role, CancellationToken.None);
             if (result.Invitation is { } invitation)
                 await launcher.ShareTextAsync(FamilyLabels.ShareText(invitation, clock.Is24Hour), Strings.Get("Family.Invite"));
             else

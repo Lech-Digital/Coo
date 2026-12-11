@@ -7,8 +7,8 @@
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Account.ChooseWhatToDo" xml:space="preserve"><value>Elegir qué hacer con ellos</value></data>
   <data name="Account.Delete" xml:space="preserve"><value>Eliminar cuenta</value></data>
-  <data name="Account.DeleteConfirm" xml:space="preserve"><value>Esto elimina tu cuenta de Coo y, como eres el único progenitor, el registro compartido de tu familia de {0}. Los registros de este teléfono se quedan aquí.</value></data>
-  <data name="Account.DeleteConfirmNoBaby" xml:space="preserve"><value>Esto elimina tu cuenta de Coo y, como eres el único progenitor, el registro compartido de tu familia. Los registros de este teléfono se quedan aquí.</value></data>
+  <data name="Account.DeleteConfirm" xml:space="preserve"><value>Esto elimina tu cuenta de Mochi y, como eres el único progenitor, el registro compartido de tu familia de {0}. Los registros de este teléfono se quedan aquí.</value></data>
+  <data name="Account.DeleteConfirmNoBaby" xml:space="preserve"><value>Esto elimina tu cuenta de Mochi y, como eres el único progenitor, el registro compartido de tu familia. Los registros de este teléfono se quedan aquí.</value></data>
   <data name="Account.DeleteFailed" xml:space="preserve"><value>Tu cuenta no se ha eliminado. Comprueba la conexión y vuelve a intentarlo.</value></data>
   <data name="Account.JoinPending" xml:space="preserve"><value>Sesión iniciada. Los registros de este teléfono aún no están en el registro de tu familia.</value></data>
   <data name="Account.SessionExpired" xml:space="preserve"><value>Vuelve a iniciar sesión para seguir compartiendo.</value></data>
@@ -16,16 +16,55 @@
   <data name="Account.SignInFailed" xml:space="preserve"><value>No se ha podido iniciar sesión. Comprueba la conexión y vuelve a intentarlo.</value></data>
   <data name="Account.SignInHint" xml:space="preserve"><value>Guarda tu registro a salvo y compártelo con la familia.</value></data>
   <data name="Account.SignOut" xml:space="preserve"><value>Cerrar sesión</value></data>
-  <data name="Account.SignOutConfirm" xml:space="preserve"><value>¿Cerrar sesión en este teléfono? Tu registro se queda en este teléfono.</value></data>
+  <data name="Account.SignOutConfirm" xml:space="preserve"><value>¿Cerrar sesión en este teléfono? Los registros de tus familias salen de este teléfono; vuelve a iniciar sesión para recuperarlos. Lo registrado aquí antes de iniciar sesión se queda.</value></data>
+  <data name="Account.SignOutUnsent.one" xml:space="preserve"><value>{0} registro aún no ha llegado al servidor y se perdería. Cerrar sesión quita los registros de tus familias de este teléfono. ¿Cerrar sesión igualmente?</value></data>
+  <data name="Account.SignOutUnsent.other" xml:space="preserve"><value>{0} registros aún no han llegado al servidor y se perderían. Cerrar sesión quita los registros de tus familias de este teléfono. ¿Cerrar sesión igualmente?</value></data>
   <data name="Account.Title" xml:space="preserve"><value>Cuenta</value></data>
   <data name="Action.Cancel" xml:space="preserve"><value>Cancelar</value></data>
+  <data name="Action.Dismiss" xml:space="preserve"><value>Descartar</value></data>
   <data name="Action.LogBottle" xml:space="preserve"><value>Registrar biberón</value></data>
+  <data name="Action.Pause" xml:space="preserve"><value>Pausar</value></data>
+  <data name="Action.Resume" xml:space="preserve"><value>Reanudar</value></data>
+  <data name="Action.ResumeOther" xml:space="preserve"><value>Cambiar y reanudar</value></data>
   <data name="Action.Save" xml:space="preserve"><value>Guardar</value></data>
   <data name="Action.Skip" xml:space="preserve"><value>Omitir</value></data>
   <data name="Action.Stop" xml:space="preserve"><value>Parar</value></data>
   <data name="Action.SwitchSide" xml:space="preserve"><value>Cambiar de lado</value></data>
   <data name="Action.Undo" xml:space="preserve"><value>Deshacer</value></data>
   <data name="Action.WokeUp" xml:space="preserve"><value>Se despertó</value></data>
+  <data name="Advisor.Ask.Naps" xml:space="preserve"><value>Parece que {0} está pasando de {1} siestas a {2}. ¿Cómo le ayudo con el cambio?</value></data>
+  <data name="Advisor.Ask.SleepLess" xml:space="preserve"><value>¿Por qué {0} duerme menos esta semana que la anterior?</value></data>
+  <data name="Advisor.Ask.LongestShorter" xml:space="preserve"><value>El sueño más largo de {0} se ha acortado esta semana. ¿Por qué y qué puede ayudar?</value></data>
+  <data name="Advisor.Ask.LongestLonger" xml:space="preserve"><value>{0} duerme tramos más largos esta semana. ¿Qué suele venir después?</value></data>
+  <data name="Advisor.Ask.FeedsUp" xml:space="preserve"><value>{0} come más a menudo esta semana. ¿Es un estirón?</value></data>
+  <data name="Advisor.Ask.FewWet" xml:space="preserve"><value>Menos de cinco pañales mojados al día para {0} últimamente. ¿Es suficiente leche?</value></data>
+  <data name="Advisor.Ask" xml:space="preserve"><value>Preguntar</value></data>
+  <data name="Advisor.ConsentAgree" xml:space="preserve"><value>Aceptar</value></data>
+  <data name="Advisor.ConsentBody" xml:space="preserve"><value>Para responder, Mochi envía tu pregunta (escrita, o tu grabación para pasarla a texto), esta conversación, el nombre y la edad de tu bebé y tu registro de los últimos 14 días, entrada por entrada en los dos últimos (horas y cantidades, sin notas), a la IA Gemini de Google, que escribe la respuesta. El servidor de Mochi no guarda ni las preguntas ni las respuestas; se quedan en este móvil. Las respuestas son información general, no consejo médico.</value></data>
+  <data name="Advisor.ConsentLater" xml:space="preserve"><value>Ahora no</value></data>
+  <data name="Advisor.ConsentTitle" xml:space="preserve"><value>Antes de tu primera pregunta</value></data>
+  <data name="Advisor.Conversation" xml:space="preserve"><value>Conversación</value></data>
+  <data name="Advisor.Disclaimer" xml:space="preserve"><value>Información general, no consejo médico. Si te preocupa tu bebé, llama a tu médico; en una emergencia, al 112.</value></data>
+  <data name="Advisor.Done" xml:space="preserve"><value>Listo</value></data>
+  <data name="Advisor.Error.daily-limit" xml:space="preserve"><value>Ya has hecho las {0} preguntas de hoy. Vuelve mañana.</value></data>
+  <data name="Advisor.Error.free-limit" xml:space="preserve"><value>Ya has hecho las {0} preguntas gratis de hoy. Mochi Premium te da hasta 20 al día.</value></data>
+  <data name="Advisor.Error.offline" xml:space="preserve"><value>No se ha podido contactar con el Asesor. Revisa tu conexión e inténtalo de nuevo.</value></data>
+  <data name="Advisor.Error.unavailable" xml:space="preserve"><value>El Asesor no puede responder ahora. Inténtalo de nuevo en un momento.</value></data>
+  <data name="Advisor.GuideSummary" xml:space="preserve"><value>Añade la fecha de nacimiento en Ajustes para ver los hitos de su edad.</value></data>
+  <data name="Advisor.GuideTitle" xml:space="preserve"><value>Desarrollo e hitos</value></data>
+  <data name="Advisor.HideGuide" xml:space="preserve"><value>Ocultar la guía</value></data>
+  <data name="Advisor.History" xml:space="preserve"><value>Historial</value></data>
+  <data name="Advisor.HistoryTitle" xml:space="preserve"><value>Conversaciones</value></data>
+  <data name="Advisor.MoreQuestions" xml:space="preserve"><value>Más preguntas</value></data>
+  <data name="Advisor.New" xml:space="preserve"><value>Nueva</value></data>
+  <data name="Advisor.NewConversation" xml:space="preserve"><value>Conversación nueva</value></data>
+  <data name="Advisor.NoHistory" xml:space="preserve"><value>Aún no hay conversaciones.</value></data>
+  <data name="Advisor.Placeholder" xml:space="preserve"><value>Pregunta sobre tu bebé…</value></data>
+  <data name="Advisor.ShowGuide" xml:space="preserve"><value>Ver la guía completa</value></data>
+  <data name="Advisor.SignIn" xml:space="preserve"><value>Inicia sesión con Google en Ajustes para preguntar al Asesor.</value></data>
+  <data name="Advisor.StartNew" xml:space="preserve"><value>Empezar una conversación nueva</value></data>
+  <data name="Advisor.Subtitle" xml:space="preserve"><value>Respuestas de IA de Google Gemini · no es consejo médico</value></data>
+  <data name="Advisor.Title" xml:space="preserve"><value>Asesor del bebé</value></data>
   <data name="Age.Corrected" xml:space="preserve"><value>{0} (corregida)</value></data>
   <data name="Age.Days.one" xml:space="preserve"><value>{0} día</value></data>
   <data name="Age.Days.other" xml:space="preserve"><value>{0} días</value></data>
@@ -36,6 +75,8 @@
   <data name="Attention.Badge.one" xml:space="preserve"><value>{0} necesita atención</value></data>
   <data name="Attention.Badge.other" xml:space="preserve"><value>{0} necesitan atención</value></data>
   <data name="Attention.Duplicates" xml:space="preserve"><value>Probablemente repetido</value></data>
+  <data name="Attention.DuplicatesRemoved.one" xml:space="preserve"><value>{0} duplicado eliminado</value></data>
+  <data name="Attention.DuplicatesRemoved.other" xml:space="preserve"><value>{0} duplicados eliminados</value></data>
   <data name="Attention.Empty" xml:space="preserve"><value>Nada necesita atención.</value></data>
   <data name="Attention.FeedsClose" xml:space="preserve"><value>Tomas seguidas</value></data>
   <data name="Attention.KeepAll" xml:space="preserve"><value>Conservar todos</value></data>
@@ -46,16 +87,48 @@
   <data name="Attention.NoteTooLong" xml:space="preserve"><value>Las notas son demasiado largas para unirlas en una.</value></data>
   <data name="Attention.Overlap" xml:space="preserve"><value>Estas tomas se solapan, así que no se pueden unir.</value></data>
   <data name="Attention.Rejected" xml:space="preserve"><value>No aceptado por el servidor</value></data>
+  <data name="Attention.ResolveAll" xml:space="preserve"><value>Resolver todo</value></data>
   <data name="Attention.ShowMore" xml:space="preserve"><value>Mostrar más</value></data>
   <data name="Attention.Title" xml:space="preserve"><value>Necesita atención</value></data>
   <data name="Attention.Unreadable" xml:space="preserve"><value>No se ha podido leer</value></data>
+  <data name="Avatar.Adjust" xml:space="preserve"><value>Ajustar la foto</value></data>
+  <data name="Avatar.Done" xml:space="preserve"><value>La nueva imagen ya está puesta.</value></data>
+  <data name="Avatar.Failed" xml:space="preserve"><value>Mochi no pudo crear una imagen con esa foto. Prueba con otra.</value></data>
+  <data name="Avatar.Magic" xml:space="preserve"><value>Ilustrar desde una foto (IA)</value></data>
+  <data name="Avatar.MagicPremium" xml:space="preserve"><value>Ilustrar desde una foto (IA, Premium)</value></data>
+  <data name="Avatar.MagicSource" xml:space="preserve"><value>¿Qué foto debe ilustrar Mochi?</value></data>
+  <data name="Avatar.NoCamera" xml:space="preserve"><value>Este móvil no tiene una cámara que Mochi pueda usar. Elige una foto de la galería.</value></data>
+  <data name="Avatar.PremiumOnly" xml:space="preserve"><value>Las ilustraciones forman parte de Mochi Premium.</value></data>
+  <data name="Avatar.Preset" xml:space="preserve"><value>Elegir una ilustración</value></data>
+  <data name="Avatar.Remove" xml:space="preserve"><value>Quitar la foto</value></data>
+  <data name="Avatar.Title" xml:space="preserve"><value>Foto del bebé</value></data>
+  <data name="Averages.Bottles" xml:space="preserve"><value>Biberones al día: {0}{1}</value></data>
+  <data name="Averages.Breastfeeds" xml:space="preserve"><value>{0} al pecho, {1} de media cada una</value></data>
+  <data name="Averages.Diapers" xml:space="preserve"><value>Pañales</value></data>
+  <data name="Averages.Each" xml:space="preserve"><value>, unos {0} cada uno</value></data>
+  <data name="Averages.Feeds" xml:space="preserve"><value>Tomas</value></data>
+  <data name="Averages.LastDays" xml:space="preserve"><value>Últimos {0} días</value></data>
+  <data name="Averages.Longest" xml:space="preserve"><value>tramo más largo {0}</value></data>
+  <data name="Averages.Milk" xml:space="preserve"><value>Leche en biberón</value></data>
+  <data name="Averages.Nothing" xml:space="preserve"><value>Nada registrado en los últimos {0} días.</value></data>
+  <data name="Averages.Pumped" xml:space="preserve"><value>Extraída</value></data>
+  <data name="Averages.SideBySide" xml:space="preserve"><value>Lado a lado</value></data>
+  <data name="Averages.Sleep" xml:space="preserve"><value>Sueño</value></data>
+  <data name="Averages.Title" xml:space="preserve"><value>En un día medio</value></data>
   <data name="Awake.Hint" xml:space="preserve"><value>Para una toma dormida o un cambio medio dormido, elige «Sigue dormido».</value></data>
   <data name="Awake.StillAsleep" xml:space="preserve"><value>Sigue dormido</value></data>
   <data name="Awake.Title" xml:space="preserve"><value>{0} está durmiendo</value></data>
   <data name="Awake.WokeUp" xml:space="preserve"><value>Se despertó</value></data>
+  <data name="Away.GotIt" xml:space="preserve"><value>Entendido</value></data>
+  <data name="Away.Title" xml:space="preserve"><value>Mientras no estabas · {0}</value></data>
+  <data name="Baby.Boy" xml:space="preserve"><value>Niño</value></data>
+  <data name="Baby.Girl" xml:space="preserve"><value>Niña</value></data>
   <data name="Baby.Nicknames" xml:space="preserve"><value>Otros nombres que usáis</value></data>
   <data name="Baby.NicknamesHint" xml:space="preserve"><value>Hasta 5, separados por comas</value></data>
+  <data name="Baby.Sex" xml:space="preserve"><value>¿Niña o niño?</value></data>
+  <data name="Baby.SexHint" xml:space="preserve"><value>Para la curva de crecimiento: niñas y niños crecen según curvas distintas. Puedes saltarlo.</value></data>
   <data name="Birth.Title" xml:space="preserve"><value>Bienvenido, {0}</value></data>
+  <data name="Bottle.Last" xml:space="preserve"><value>Último biberón {0}</value></data>
   <data name="BringOver.AddNew" xml:space="preserve"><value>Añadir como bebé nuevo</value></data>
   <data name="BringOver.Bring" xml:space="preserve"><value>Traer mis registros</value></data>
   <data name="BringOver.ChooseTarget" xml:space="preserve"><value>¿A qué familia traer los registros?</value></data>
@@ -68,6 +141,7 @@
   <data name="BringOver.InFamilyOf" xml:space="preserve"><value>en la familia de {0}</value></data>
   <data name="BringOver.InOtherFamily" xml:space="preserve"><value>en la otra familia</value></data>
   <data name="BringOver.InYourFamily" xml:space="preserve"><value>en tu familia</value></data>
+  <data name="BringOver.JoinHint" xml:space="preserve"><value>Traerlos elimina después tu familia anterior, para que el bebé esté en un solo sitio. Mantenerlos separados conserva las dos familias.</value></data>
   <data name="BringOver.Keep" xml:space="preserve"><value>Mantenerlos separados</value></data>
   <data name="BringOver.Moved" xml:space="preserve"><value>Tus registros ahora están {0}.</value></data>
   <data name="BringOver.Which" xml:space="preserve"><value>{0} en este teléfono es</value></data>
@@ -78,8 +152,9 @@
   <data name="Chart.SummaryFeeds" xml:space="preserve"><value>Tomas {0}</value></data>
   <data name="Chart.SummaryPumps" xml:space="preserve"><value>Extracciones {0}</value></data>
   <data name="Chart.SummarySleep" xml:space="preserve"><value>Sueño {0}</value></data>
+  <data name="Clock.MinutesSeconds" xml:space="preserve"><value>{0}:{1:00} min</value></data>
   <data name="Consent.Agree" xml:space="preserve"><value>Aceptar y compartir</value></data>
-  <data name="Consent.Body" xml:space="preserve"><value>Para compartir, Coo guarda el registro de cuidados de tu bebé (tomas, pañales, sueño y extracciones, con sus horas, cantidades y notas), el perfil de tu bebé y los ajustes de tu familia en el servidor de Coo en Alemania. Son datos de salud de tu hijo, por eso solo los guardamos con tu permiso.</value></data>
+  <data name="Consent.Body" xml:space="preserve"><value>Para compartir, Mochi guarda el registro de cuidados de tu bebé (tomas, pañales, sueño y extracciones, con sus horas, cantidades y notas), el perfil de tu bebé y los ajustes de tu familia en el servidor de Mochi en Alemania. Son datos de salud de tu hijo, por eso solo los guardamos con tu permiso.</value></data>
   <data name="Consent.Body2" xml:space="preserve"><value>Todas las personas de tu familia pueden verlo y añadir registros. Puedes retirar tu permiso en cualquier momento eliminando tu cuenta en Ajustes. El registro de este teléfono siempre se queda aquí.</value></data>
   <data name="Consent.Failed" xml:space="preserve"><value>No se ha podido activar la opción de compartir. Comprueba la conexión y vuelve a intentarlo.</value></data>
   <data name="Consent.NotNow" xml:space="preserve"><value>Ahora no</value></data>
@@ -98,38 +173,84 @@
   <data name="Due.Today" xml:space="preserve"><value>La fecha prevista es hoy</value></data>
   <data name="Duration.HoursMinutes" xml:space="preserve"><value>{0} h {1} min</value></data>
   <data name="Duration.Minutes" xml:space="preserve"><value>{0} min</value></data>
+  <data name="Earlier.BathSubtitle" xml:space="preserve"><value>Cuándo se bañó el bebé</value></data>
+  <data name="Earlier.BottleSubtitle" xml:space="preserve"><value>Fórmula o leche materna</value></data>
+  <data name="Earlier.DiaperSubtitle" xml:space="preserve"><value>Mojado, sucio o mixto</value></data>
+  <data name="Earlier.FeedSubtitle" xml:space="preserve"><value>Sesión al pecho</value></data>
+  <data name="Earlier.MilestoneSubtitle" xml:space="preserve"><value>Primera sonrisa, primer diente, primeros pasos</value></data>
+  <data name="Earlier.PumpSubtitle" xml:space="preserve"><value>Extracción de leche</value></data>
+  <data name="Earlier.SleepSubtitle" xml:space="preserve"><value>Siesta o noche</value></data>
+  <data name="Earlier.SolidsSubtitle" xml:space="preserve"><value>Qué comió y cómo fue</value></data>
+  <data name="Earlier.TummyEarlierSubtitle" xml:space="preserve"><value>Un rato boca abajo que ya pasó</value></data>
+  <data name="Earlier.TummyStart" xml:space="preserve"><value>Empezar boca abajo</value></data>
+  <data name="Earlier.TummySubtitle" xml:space="preserve"><value>Un temporizador que paras en Hoy</value></data>
+  <data name="Earlier.TummyToday" xml:space="preserve"><value>{0} hoy</value></data>
   <data name="Edit.ChangedElsewhere" xml:space="preserve"><value>Esta entrada ha cambiado en otro teléfono. Échale un vistazo y vuelve a guardar.</value></data>
   <data name="Edit.Delete" xml:space="preserve"><value>Eliminar</value></data>
+  <data name="Edit.Dose" xml:space="preserve"><value>Dosis (opcional)</value></data>
   <data name="Edit.Earlier" xml:space="preserve"><value>Antes…</value></data>
   <data name="Edit.End" xml:space="preserve"><value>Fin</value></data>
   <data name="Edit.FirstSide" xml:space="preserve"><value>Empezó en</value></data>
+  <data name="Edit.Food" xml:space="preserve"><value>Alimento</value></data>
+  <data name="Edit.FoodAmount" xml:space="preserve"><value>Cuánto (opcional)</value></data>
+  <data name="Edit.FoodAmountPlaceholder" xml:space="preserve"><value>3 cucharadas</value></data>
+  <data name="Edit.FoodPlaceholder" xml:space="preserve"><value>Puré de zanahoria</value></data>
+  <data name="Edit.FoodReaction" xml:space="preserve"><value>Cómo fue</value></data>
+  <data name="Edit.FoodReactionHint" xml:space="preserve"><value>Sarpullido, vómitos o hinchazón tras un alimento nuevo: coméntalo con el pediatra. Cara hinchada o dificultad para respirar: llama a emergencias.</value></data>
+  <data name="Edit.GrowthHint" xml:space="preserve"><value>Rellena lo que se midió; lo demás puede quedar vacío.</value></data>
+  <data name="Edit.Head" xml:space="preserve"><value>Perímetro cefálico</value></data>
   <data name="Edit.KindAuto" xml:space="preserve"><value>Automático</value></data>
   <data name="Edit.KindNap" xml:space="preserve"><value>Siesta</value></data>
   <data name="Edit.KindNight" xml:space="preserve"><value>Noche</value></data>
+  <data name="Edit.Length" xml:space="preserve"><value>Longitud</value></data>
+  <data name="Edit.MedicineName" xml:space="preserve"><value>Medicamento</value></data>
+  <data name="Edit.MedicinePlaceholder" xml:space="preserve"><value>p. ej. Vitamina D</value></data>
+  <data name="Edit.MilestoneHint" xml:space="preserve"><value>Pon arriba el día en que pasó; cada bebé tiene su ritmo.</value></data>
+  <data name="Edit.MilestonePlaceholder" xml:space="preserve"><value>Aplaudió</value></data>
+  <data name="Edit.MilestoneTitle" xml:space="preserve"><value>Qué pasó</value></data>
   <data name="Edit.Minutes" xml:space="preserve"><value>{0} min</value></data>
-  <data name="Edit.Newer" xml:space="preserve"><value>Esta entrada es de una versión más nueva de Coo. Actualiza la app para verla.</value></data>
+  <data name="Edit.Newer" xml:space="preserve"><value>Esta entrada es de una versión más nueva de Mochi. Actualiza la app para verla.</value></data>
   <data name="Edit.Note" xml:space="preserve"><value>Nota</value></data>
   <data name="Edit.Part" xml:space="preserve"><value>Parte {0}</value></data>
   <data name="Edit.Start" xml:space="preserve"><value>Inicio</value></data>
   <data name="Edit.StillRunning" xml:space="preserve"><value>Sigue en curso</value></data>
+  <data name="Edit.Temperature" xml:space="preserve"><value>Temperatura</value></data>
   <data name="Edit.Time" xml:space="preserve"><value>Hora</value></data>
   <data name="Edit.Title" xml:space="preserve"><value>Editar</value></data>
   <data name="Edit.Total" xml:space="preserve"><value>Total</value></data>
   <data name="Edit.Unreadable" xml:space="preserve"><value>No se ha podido leer esta entrada.</value></data>
+  <data name="Edit.VaccineName" xml:space="preserve"><value>Vacuna</value></data>
+  <data name="Edit.VisitNoteHint" xml:space="preserve"><value>Escribe lo que dijo el médico en la nota de abajo.</value></data>
+  <data name="Edit.VisitPlaceholder" xml:space="preserve"><value>p. ej. Pediatra, matrona</value></data>
+  <data name="Edit.VisitWith" xml:space="preserve"><value>Con (opcional)</value></data>
+  <data name="Edit.Weight" xml:space="preserve"><value>Peso</value></data>
   <data name="Entry.Bottle" xml:space="preserve"><value>Biberón · {0} · {1}</value></data>
   <data name="Entry.Breast" xml:space="preserve"><value>Pecho · {0}</value></data>
   <data name="Entry.BreastSide" xml:space="preserve"><value>{0} {1}</value></data>
   <data name="Entry.Diaper" xml:space="preserve"><value>Pañal · {0}</value></data>
+  <data name="Entry.Fever" xml:space="preserve"><value>Fiebre · {0}</value></data>
+  <data name="Entry.Growth" xml:space="preserve"><value>Crecimiento · {0}</value></data>
+  <data name="Entry.MilkBagDiscarded" xml:space="preserve"><value>{0} de la reserva, desechada</value></data>
+  <data name="Entry.MilkBagFreezer" xml:space="preserve"><value>{0} en el congelador</value></data>
+  <data name="Entry.MilkBagFridge" xml:space="preserve"><value>{0} en la nevera</value></data>
+  <data name="Entry.MilkBagUsed" xml:space="preserve"><value>{0} de la reserva, usada</value></data>
   <data name="Entry.Nap" xml:space="preserve"><value>Siesta · {0}</value></data>
   <data name="Entry.Parts.one" xml:space="preserve"><value>en {0} parte</value></data>
   <data name="Entry.Parts.other" xml:space="preserve"><value>en {0} partes</value></data>
   <data name="Entry.Pump" xml:space="preserve"><value>Extracción · {0}</value></data>
   <data name="Entry.PumpNoAmount" xml:space="preserve"><value>Extracción</value></data>
   <data name="Entry.Quarantined" xml:space="preserve"><value>No se ha podido leer</value></data>
-  <data name="Entry.ReadOnly" xml:space="preserve"><value>De una versión más nueva de Coo</value></data>
+  <data name="Entry.ReadOnly" xml:space="preserve"><value>De una versión más nueva de Mochi</value></data>
   <data name="Entry.Running" xml:space="preserve"><value>en curso</value></data>
   <data name="Entry.Sleep" xml:space="preserve"><value>Sueño · {0}</value></data>
+  <data name="Entry.SleepPlanStopped" xml:space="preserve"><value>Plan de sueño detenido</value></data>
   <data name="Entry.Sleeping" xml:space="preserve"><value>Durmiendo</value></data>
+  <data name="Entry.SleepingFor" xml:space="preserve"><value>Durmiendo · desde hace {0}</value></data>
+  <data name="Entry.Temperature" xml:space="preserve"><value>Temperatura · {0}</value></data>
+  <data name="Entry.Tummy" xml:space="preserve"><value>Boca abajo {0}</value></data>
+  <data name="Entry.TummyRunning" xml:space="preserve"><value>Boca abajo · en curso</value></data>
+  <data name="Entry.Vaccine" xml:space="preserve"><value>Vacuna · {0}</value></data>
+  <data name="Entry.VisitWith" xml:space="preserve"><value>Visita médica · {0}</value></data>
   <data name="Error.Generic" xml:space="preserve"><value>No se ha podido guardar.</value></data>
   <data name="Error.auth.rate-limited" xml:space="preserve"><value>Demasiados intentos. Espera un rato y vuelve a intentarlo.</value></data>
   <data name="Error.baby.already-born" xml:space="preserve"><value>El nacimiento ya está registrado.</value></data>
@@ -144,11 +265,19 @@
   <data name="Error.breast.no-segments" xml:space="preserve"><value>Añade los minutos de al menos un lado.</value></data>
   <data name="Error.breast.side-duration-invalid" xml:space="preserve"><value>Minutos por lado: de 1 a 240.</value></data>
   <data name="Error.breast.too-long" xml:space="preserve"><value>Una toma dura como máximo 6 horas. Revisa las horas.</value></data>
-  <data name="Error.entry.not-editable" xml:space="preserve"><value>Esta entrada no se puede editar en esta versión de Coo.</value></data>
+  <data name="Error.edit.number-invalid" xml:space="preserve"><value>Escribe solo números, como 4,5.</value></data>
+  <data name="Error.entry.not-editable" xml:space="preserve"><value>Esta entrada no se puede editar en esta versión de Mochi.</value></data>
   <data name="Error.entry.not-found" xml:space="preserve"><value>Esta entrada ya no existe.</value></data>
   <data name="Error.entry.timing-shape-not-allowed" xml:space="preserve"><value>Las horas de esta entrada no están permitidas.</value></data>
-  <data name="Error.household.already-has-family" xml:space="preserve"><value>Ya formas parte de una familia en Coo.</value></data>
-  <data name="Error.household.confirmation-required" xml:space="preserve"><value>Esta familia aún tiene registros en el servidor de Coo. Confirma para eliminarlos.</value></data>
+  <data name="Error.family.view-only" xml:space="preserve"><value>Sigues el registro de esta familia: solo padres y cuidadores pueden añadir.</value></data>
+  <data name="Error.growth.empty" xml:space="preserve"><value>Escribe al menos una medida.</value></data>
+  <data name="Error.growth.head-out-of-range" xml:space="preserve"><value>Ese perímetro cefálico parece incorrecto: revisa la unidad.</value></data>
+  <data name="Error.growth.length-out-of-range" xml:space="preserve"><value>Esa longitud parece incorrecta: revisa la unidad.</value></data>
+  <data name="Error.growth.weight-out-of-range" xml:space="preserve"><value>Ese peso parece incorrecto: revisa la unidad.</value></data>
+  <data name="Error.health.name-required" xml:space="preserve"><value>Escribe un nombre.</value></data>
+  <data name="Error.health.text-too-long" xml:space="preserve"><value>Es demasiado largo: 60 caracteres como máximo.</value></data>
+  <data name="Error.household.already-has-family" xml:space="preserve"><value>Ya formas parte de una familia en Mochi.</value></data>
+  <data name="Error.household.confirmation-required" xml:space="preserve"><value>Esta familia aún tiene registros en el servidor de Mochi. Confirma para eliminarlos.</value></data>
   <data name="Error.household.forbidden" xml:space="preserve"><value>No puedes hacer eso en esta familia.</value></data>
   <data name="Error.household.id-taken" xml:space="preserve"><value>No ha funcionado. Vuelve a intentarlo.</value></data>
   <data name="Error.household.last-family" xml:space="preserve"><value>Es tu única familia, así que no puedes salir de ella.</value></data>
@@ -158,41 +287,58 @@
   <data name="Error.invitation.invalid" xml:space="preserve"><value>Esta invitación no se puede usar. Puede que haya caducado, ya se haya usado o se haya retirado. Pide una nueva.</value></data>
   <data name="Error.invitation.role-unsupported" xml:space="preserve"><value>Solo se puede invitar a progenitores.</value></data>
   <data name="Error.invitation.too-many" xml:space="preserve"><value>Esta familia ya tiene 5 invitaciones abiertas. Retira una para crear otra.</value></data>
+  <data name="Error.milestone.title-required" xml:space="preserve"><value>Escribe qué pasó.</value></data>
+  <data name="Error.milestone.unknown" xml:space="preserve"><value>Elige un hito.</value></data>
   <data name="Error.note.too-long" xml:space="preserve"><value>Una nota tiene como máximo 500 caracteres.</value></data>
+  <data name="Error.plan.see-doctor" xml:space="preserve"><value>Habla primero con tu pediatra o enfermera. Un plan de sueño puede esperar a que lo vean.</value></data>
+  <data name="Error.plan.too-young" xml:space="preserve"><value>Un plan es posible a partir de las 2 semanas. Hasta entonces, alimenta a demanda y deja que el sueño llegue solo.</value></data>
+  <data name="Error.plan.unwell" xml:space="preserve"><value>Ha habido fiebre o un medicamento en los últimos 3 días. Empieza un plan cuando tu bebé esté bien.</value></data>
   <data name="Error.pump.too-long" xml:space="preserve"><value>La extracción dura como máximo 4 horas. Revisa las horas.</value></data>
+  <data name="Error.quick.already-running" xml:space="preserve"><value>Ya está en marcha.</value></data>
+  <data name="Error.quick.no-baby" xml:space="preserve"><value>Abre Mochi y añade primero a tu bebé.</value></data>
+  <data name="Error.quick.nothing-running" xml:space="preserve"><value>No hay nada en marcha.</value></data>
   <data name="Error.settings.all-kinds-hidden" xml:space="preserve"><value>Deja al menos un tipo visible.</value></data>
   <data name="Error.sleep.too-long" xml:space="preserve"><value>Un sueño dura como máximo 24 horas. Revisa las horas.</value></data>
+  <data name="Error.solids.food-required" xml:space="preserve"><value>Escribe qué comió.</value></data>
+  <data name="Error.solids.reaction-unknown" xml:space="preserve"><value>Elige cómo fue.</value></data>
+  <data name="Error.solids.text-too-long" xml:space="preserve"><value>Es demasiado largo: como máximo 80 caracteres para el alimento y 40 para la cantidad.</value></data>
   <data name="Error.sync.change-malformed" xml:space="preserve"><value>El servidor no ha podido leer este cambio.</value></data>
   <data name="Error.sync.consent-required" xml:space="preserve"><value>Primero acepta compartir y luego vuelve a intentarlo.</value></data>
   <data name="Error.sync.household-mismatch" xml:space="preserve"><value>Este registro ya pertenece al registro de otra familia.</value></data>
   <data name="Error.sync.person-unresolved" xml:space="preserve"><value>Aún no se sabe quién hizo este registro. Edítalo para enviarlo de nuevo.</value></data>
   <data name="Error.sync.role-forbidden" xml:space="preserve"><value>Tu rol en esta familia no permite este cambio.</value></data>
-  <data name="Error.sync.schema-unsupported" xml:space="preserve"><value>Este cambio necesita una versión más reciente de Coo. Actualiza la app.</value></data>
+  <data name="Error.sync.schema-unsupported" xml:space="preserve"><value>Este cambio necesita una versión más reciente de Mochi. Actualiza la app.</value></data>
   <data name="Error.sync.stamp-in-future" xml:space="preserve"><value>El reloj de este teléfono va adelantado. Revisa la fecha y la hora y luego edita el registro.</value></data>
+  <data name="Error.temperature.out-of-range" xml:space="preserve"><value>Esa temperatura parece incorrecta: revisa °C o °F.</value></data>
   <data name="Error.time.end-not-after-start" xml:space="preserve"><value>El final debe ser posterior al inicio.</value></data>
   <data name="Error.time.too-far-in-future" xml:space="preserve"><value>Esa hora está demasiado en el futuro.</value></data>
+  <data name="Error.tummy.too-long" xml:space="preserve"><value>¿Más de dos horas boca abajo? Revisa el final.</value></data>
   <data name="Error.volume.out-of-range" xml:space="preserve"><value>Escribe una cantidad mayor que 0 y hasta 1.000 ml.</value></data>
   <data name="Expecting.Eyebrow" xml:space="preserve"><value>Ya queda poco</value></data>
+  <data name="Export.Title" xml:space="preserve"><value>Exportar tu registro (CSV)</value></data>
   <data name="Family.ActionFailed" xml:space="preserve"><value>No ha funcionado. Comprueba la conexión y vuelve a intentarlo.</value></data>
   <data name="Family.BringHere" xml:space="preserve"><value>Traer sus registros aquí</value></data>
   <data name="Family.BringOver" xml:space="preserve"><value>Traer registros</value></data>
   <data name="Family.Delete" xml:space="preserve"><value>Eliminar esta familia</value></data>
-  <data name="Family.DeleteConfirm.one" xml:space="preserve"><value>¿Eliminar esta familia? Se eliminará {0} registro de {1} del servidor de Coo y de este teléfono. No se puede deshacer.</value></data>
-  <data name="Family.DeleteConfirm.other" xml:space="preserve"><value>¿Eliminar esta familia? Se eliminarán {0} registros de {1} del servidor de Coo y de este teléfono. No se puede deshacer.</value></data>
-  <data name="Family.DeleteConfirmNoBaby.one" xml:space="preserve"><value>¿Eliminar esta familia? Se eliminará {0} registro del servidor de Coo y de este teléfono. No se puede deshacer.</value></data>
-  <data name="Family.DeleteConfirmNoBaby.other" xml:space="preserve"><value>¿Eliminar esta familia? Se eliminarán {0} registros del servidor de Coo y de este teléfono. No se puede deshacer.</value></data>
+  <data name="Family.DeleteConfirm.one" xml:space="preserve"><value>¿Eliminar esta familia? Se eliminará {0} registro de {1} del servidor de Mochi y de este teléfono. No se puede deshacer.</value></data>
+  <data name="Family.DeleteConfirm.other" xml:space="preserve"><value>¿Eliminar esta familia? Se eliminarán {0} registros de {1} del servidor de Mochi y de este teléfono. No se puede deshacer.</value></data>
+  <data name="Family.DeleteConfirmNoBaby.one" xml:space="preserve"><value>¿Eliminar esta familia? Se eliminará {0} registro del servidor de Mochi y de este teléfono. No se puede deshacer.</value></data>
+  <data name="Family.DeleteConfirmNoBaby.other" xml:space="preserve"><value>¿Eliminar esta familia? Se eliminarán {0} registros del servidor de Mochi y de este teléfono. No se puede deshacer.</value></data>
   <data name="Family.DeleteShort" xml:space="preserve"><value>Eliminar</value></data>
+  <data name="Family.FromOtherAccount" xml:space="preserve"><value>De otra cuenta, aún en este teléfono</value></data>
   <data name="Family.InvitationCode" xml:space="preserve"><value>Código {0} · creada el {1}</value></data>
   <data name="Family.InvitationLine" xml:space="preserve"><value>Invitación para un progenitor · hasta el {0}</value></data>
   <data name="Family.InvitationMade" xml:space="preserve"><value>Creada el {0}</value></data>
   <data name="Family.Invitations" xml:space="preserve"><value>Invitaciones abiertas</value></data>
   <data name="Family.Invite" xml:space="preserve"><value>Invitar a un progenitor</value></data>
+  <data name="Family.InviteSomeone" xml:space="preserve"><value>Invitar a alguien</value></data>
   <data name="Family.Join" xml:space="preserve"><value>Unirse a una familia</value></data>
   <data name="Family.Leave" xml:space="preserve"><value>Salir de esta familia</value></data>
   <data name="Family.LeaveConfirm" xml:space="preserve"><value>¿Salir de esta familia? Su registro se eliminará de este teléfono. Los registros que añadiste se quedan en la familia.</value></data>
   <data name="Family.LeaveShort" xml:space="preserve"><value>Salir</value></data>
   <data name="Family.LocalOnly" xml:space="preserve"><value>Solo en este teléfono</value></data>
   <data name="Family.Members" xml:space="preserve"><value>Miembros</value></data>
+  <data name="Family.More" xml:space="preserve"><value>Más sobre esta familia</value></data>
   <data name="Family.NoBaby" xml:space="preserve"><value>Aún no hay bebé</value></data>
   <data name="Family.Of" xml:space="preserve"><value>Familia de {0}</value></data>
   <data name="Family.OnlyHere" xml:space="preserve"><value>El registro de esta familia solo está en este teléfono.</value></data>
@@ -209,6 +355,7 @@
   <data name="Family.RoleCaregiver" xml:space="preserve"><value>Persona cuidadora</value></data>
   <data name="Family.RoleOwner" xml:space="preserve"><value>Progenitor · creó la familia</value></data>
   <data name="Family.RoleParent" xml:space="preserve"><value>Progenitor</value></data>
+  <data name="Family.RoleViewer" xml:space="preserve"><value>Familia · sigue</value></data>
   <data name="Family.Showing" xml:space="preserve"><value>Mostrando: {0}</value></data>
   <data name="Family.Switch" xml:space="preserve"><value>¿Qué familia mostrar?</value></data>
   <data name="Family.Title" xml:space="preserve"><value>Familia</value></data>
@@ -218,10 +365,61 @@
   <data name="Family.WithdrawConfirm" xml:space="preserve"><value>¿Retirar esta invitación? Su enlace y su código dejarán de funcionar.</value></data>
   <data name="Family.You" xml:space="preserve"><value>{0} (tú)</value></data>
   <data name="Family.Yours" xml:space="preserve"><value>Tu familia</value></data>
+  <data name="Feed.NextLikely" xml:space="preserve"><value>Próxima toma probablemente {0}–{1}</value></data>
+  <data name="Feed.Every" xml:space="preserve"><value>A esta hora del día, normalmente una toma cada {0}</value></data>
+  <data name="Feed.EveryShort" xml:space="preserve"><value>normalmente cada {0}</value></data>
+  <data name="Feed.Cluster" xml:space="preserve"><value>Hora de tomas en racimo de {0}: pueden ir muy seguidas</value></data>
+  <data name="Feed.ClusterShort" xml:space="preserve"><value>muy seguidas ahora</value></data>
+  <data name="Feed.StartLeft" xml:space="preserve"><value>Empezar izquierdo</value></data>
+  <data name="Feed.StartRight" xml:space="preserve"><value>Empezar derecho</value></data>
+  <data name="Night.NextFeed" xml:space="preserve"><value>Próxima toma</value></data>
+  <data name="Feed.Ago" xml:space="preserve"><value>hace {0}</value></data>
   <data name="Feed.Bottle" xml:space="preserve"><value>Biberón</value></data>
   <data name="Feed.BreastHint" xml:space="preserve"><value>Inicia un temporizador en ese lado</value></data>
+  <data name="Feed.JustNow" xml:space="preserve"><value>hace un momento</value></data>
+  <data name="Feed.LastFeed" xml:space="preserve"><value>Última toma {0}</value></data>
   <data name="Feed.Left" xml:space="preserve"><value>Izquierdo</value></data>
+  <data name="Feed.Next" xml:space="preserve"><value>Siguiente</value></data>
   <data name="Feed.Right" xml:space="preserve"><value>Derecho</value></data>
+  <data name="Growth.Add" xml:space="preserve"><value>Añadir medida</value></data>
+  <data name="Growth.Boys" xml:space="preserve"><value>Niños</value></data>
+  <data name="Growth.Chart" xml:space="preserve"><value>Curva de crecimiento</value></data>
+  <data name="Growth.ChartSubtitle" xml:space="preserve"><value>Comparada con los estándares de la OMS</value></data>
+  <data name="Growth.Empty" xml:space="preserve"><value>Aún no hay medidas. Añade una de la revisión o de la báscula de casa.</value></data>
+  <data name="Growth.Girls" xml:space="preserve"><value>Niñas</value></data>
+  <data name="Growth.Head" xml:space="preserve"><value>Cabeza</value></data>
+  <data name="Growth.Months" xml:space="preserve"><value>meses</value></data>
+  <data name="Growth.NoBirth" xml:space="preserve"><value>Añade la fecha de nacimiento para ver la curva.</value></data>
+  <data name="Growth.Percentile" xml:space="preserve"><value>percentil {0}</value></data>
+  <data name="Growth.Source" xml:space="preserve"><value>Líneas: estándares de crecimiento de la OMS, del percentil 3 al 97, para los dos primeros años. Una curva es orientativa: consulta cualquier duda con tu pediatra.</value></data>
+  <data name="Growth.UseBoys" xml:space="preserve"><value>Curva de niñas. Usar la de niños</value></data>
+  <data name="Growth.UseGirls" xml:space="preserve"><value>Curva de niños. Usar la de niñas</value></data>
+  <data name="Growth.WhichChart" xml:space="preserve"><value>¿Qué curva de la OMS debe usar Mochi?</value></data>
+  <data name="Growth.WhichChartHint" xml:space="preserve"><value>Niñas y niños crecen un poco distinto. Esto se queda en este móvil.</value></data>
+  <data name="Handover.Asleep" xml:space="preserve"><value>{0} dormida</value></data>
+  <data name="Handover.Bottles" xml:space="preserve"><value>{0} en biberón</value></data>
+  <data name="Handover.Diapers.one" xml:space="preserve"><value>{0} pañal</value></data>
+  <data name="Handover.Diapers.other" xml:space="preserve"><value>{0} pañales</value></data>
+  <data name="Handover.Dirty" xml:space="preserve"><value>{0} con caca</value></data>
+  <data name="Handover.Feeds.one" xml:space="preserve"><value>{0} toma</value></data>
+  <data name="Handover.Feeds.other" xml:space="preserve"><value>{0} tomas</value></data>
+  <data name="Handover.From" xml:space="preserve"><value>Hoy con {0}</value></data>
+  <data name="Handover.Medicines.one" xml:space="preserve"><value>{0} medicamento</value></data>
+  <data name="Handover.Medicines.other" xml:space="preserve"><value>{0} medicamentos</value></data>
+  <data name="Handover.Mine" xml:space="preserve"><value>Tu día con {0}</value></data>
+  <data name="Handover.Naps.one" xml:space="preserve"><value>{0} siesta</value></data>
+  <data name="Handover.Naps.other" xml:space="preserve"><value>{0} siestas</value></data>
+  <data name="Handover.Seen" xml:space="preserve"><value>Visto</value></data>
+  <data name="Handover.Share" xml:space="preserve"><value>Compartir</value></data>
+  <data name="Health.GrowthSubtitle" xml:space="preserve"><value>Peso, longitud, cabeza</value></data>
+  <data name="Health.MedicineSubtitle" xml:space="preserve"><value>Vitamina D, antitérmico…</value></data>
+  <data name="Health.Photo" xml:space="preserve"><value>Desde una foto</value></data>
+  <data name="Health.PhotoSubtitle" xml:space="preserve"><value>Una cartilla de crecimiento o de vacunas</value></data>
+  <data name="Health.Short" xml:space="preserve"><value>Salud</value></data>
+  <data name="Health.TemperatureSubtitle" xml:space="preserve"><value>Una medición, en °C o °F</value></data>
+  <data name="Health.Title" xml:space="preserve"><value>Salud y crecimiento</value></data>
+  <data name="Health.VaccineSubtitle" xml:space="preserve"><value>Como en la cartilla</value></data>
+  <data name="Health.VisitSubtitle" xml:space="preserve"><value>Médico, matrona, centro</value></data>
   <data name="Hero.AwakeFor" xml:space="preserve"><value>Despierto desde hace</value></data>
   <data name="Hero.FeedingLeft" xml:space="preserve"><value>Toma · izquierdo</value></data>
   <data name="Hero.FeedingPaused" xml:space="preserve"><value>Toma · en pausa</value></data>
@@ -232,16 +430,41 @@
   <data name="Hero.SinceAfterNap" xml:space="preserve"><value>desde las {0}, tras una siesta de {1}</value></data>
   <data name="Hero.Sleeping" xml:space="preserve"><value>Durmiendo</value></data>
   <data name="Hero.Started" xml:space="preserve"><value>empezó a las {0}</value></data>
-  <data name="Invite.ShareText" xml:space="preserve"><value>Únete a mi familia en Coo para que llevemos juntos el registro de nuestro bebé: {0}
+  <data name="Hero.Tummy" xml:space="preserve"><value>Boca abajo</value></data>
+  <data name="Import.Added.one" xml:space="preserve"><value>Se añadió {0} entrada.</value></data>
+  <data name="Import.Added.other" xml:space="preserve"><value>Se añadieron {0} entradas.</value></data>
+  <data name="Import.AlreadyThere.one" xml:space="preserve"><value>{0} ya estaba en Mochi.</value></data>
+  <data name="Import.AlreadyThere.other" xml:space="preserve"><value>{0} ya estaban en Mochi.</value></data>
+  <data name="Import.Found" xml:space="preserve"><value>Se encontraron {0} entradas, del {2} al {3}.</value></data>
+  <data name="Import.FoundFrom" xml:space="preserve"><value>Se encontraron {0} entradas de {1}, del {2} al {3}.</value></data>
+  <data name="Import.Go" xml:space="preserve"><value>Importar</value></data>
+  <data name="Import.Header" xml:space="preserve"><value>Tus datos</value></data>
+  <data name="Import.Hint" xml:space="preserve"><value>Exporta tu registro de Huckleberry u otra app de bebés como archivo CSV y elígelo aquí. Verás lo que Mochi encontró antes de guardar nada.</value></data>
+  <data name="Import.Kinds" xml:space="preserve"><value>Tomas: {0} · Pañales: {1} · Sueños: {2} · Extracciones: {3}</value></data>
+  <data name="Import.NoSide.one" xml:space="preserve"><value>{0} toma de pecho no tiene lado: se registra como izquierdo.</value></data>
+  <data name="Import.NoSide.other" xml:space="preserve"><value>{0} tomas de pecho no tienen lado: se registran como izquierdo.</value></data>
+  <data name="Import.Nothing" xml:space="preserve"><value>Mochi no encontró nada que importar en ese archivo. Elige una exportación CSV con una columna de fecha u hora.</value></data>
+  <data name="Import.Skipped.one" xml:space="preserve"><value>No se pudo usar {0} fila (otro tipo de entrada o sin hora).</value></data>
+  <data name="Import.Skipped.other" xml:space="preserve"><value>No se pudieron usar {0} filas (otros tipos de entradas o sin hora).</value></data>
+  <data name="Import.Title" xml:space="preserve"><value>Importar desde otra app</value></data>
+  <data name="Import.Twice" xml:space="preserve"><value>Se omiten las entradas que Mochi ya tiene: importar dos veces no duplica nada.</value></data>
+  <data name="Invite.AsCaregiver" xml:space="preserve"><value>Una niñera o guardería: registra tomas, sueño y pañales</value></data>
+  <data name="Invite.AsParent" xml:space="preserve"><value>Un progenitor: registra y gestiona todo</value></data>
+  <data name="Invite.AsViewer" xml:space="preserve"><value>Familia: sigue el día, sin registrar</value></data>
+  <data name="Invite.ShareText" xml:space="preserve"><value>Únete a mi familia en Mochi para que llevemos juntos el registro de nuestro bebé: {0}
 
-Si el enlace no abre Coo, ve a Ajustes → Familia → Unirse a una familia en Coo e introduce el código {1}. Se puede usar una vez, hasta el {2}.</value></data>
+Si el enlace no abre Mochi, ve a Ajustes → Familia → Unirse a una familia en Mochi e introduce el código {1}. Se puede usar una vez, hasta el {2}.</value></data>
+  <data name="Invite.Who" xml:space="preserve"><value>¿A quién invitas?</value></data>
   <data name="Join.AlreadyMember" xml:space="preserve"><value>Ya formas parte de esta familia.</value></data>
   <data name="Join.Babies" xml:space="preserve"><value>El registro de esa familia tiene: {0}.</value></data>
   <data name="Join.Body" xml:space="preserve"><value>{0} te ha invitado a unirte a la familia como madre o padre. Compartiréis el registro de la familia y podréis añadir registros.</value></data>
+  <data name="Join.BodyCaregiver" xml:space="preserve"><value>{0} te ha invitado como niñera o guardería. Registrarás tomas, sueño y pañales y verás el registro de la familia.</value></data>
+  <data name="Join.BodyViewer" xml:space="preserve"><value>{0} te ha invitado a seguir el día. Verás el registro de la familia, sin cambiarlo.</value></data>
   <data name="Join.BothFamilies" xml:space="preserve"><value>Las dos familias están en este teléfono. Cambia entre ellas en Ajustes → Familia.</value></data>
+  <data name="Join.CodeLine" xml:space="preserve"><value>Código de invitación: {0}</value></data>
   <data name="Join.Copied" xml:space="preserve"><value>Tus registros ahora también están {0}.</value></data>
-  <data name="Join.DeleteOld.one" xml:space="preserve"><value>Tus registros ahora también están {1}. ¿Eliminar tu familia anterior? Se eliminará {0} registro de {2} del servidor de Coo y de este teléfono. Las copias se quedan.</value></data>
-  <data name="Join.DeleteOld.other" xml:space="preserve"><value>Tus registros ahora también están {1}. ¿Eliminar tu familia anterior? Se eliminarán {0} registros de {2} del servidor de Coo y de este teléfono. Las copias se quedan.</value></data>
+  <data name="Join.DeleteOld.one" xml:space="preserve"><value>Tus registros ahora también están {1}. ¿Eliminar tu familia anterior? Se eliminará {0} registro de {2} del servidor de Mochi y de este teléfono. Las copias se quedan.</value></data>
+  <data name="Join.DeleteOld.other" xml:space="preserve"><value>Tus registros ahora también están {1}. ¿Eliminar tu familia anterior? Se eliminarán {0} registros de {2} del servidor de Mochi y de este teléfono. Las copias se quedan.</value></data>
   <data name="Join.DeleteOldButton" xml:space="preserve"><value>Eliminar la familia anterior</value></data>
   <data name="Join.EnterHint" xml:space="preserve"><value>Introduce el código de tu invitación.</value></data>
   <data name="Join.Join" xml:space="preserve"><value>Unirse</value></data>
@@ -250,18 +473,57 @@ Si el enlace no abre Coo, ve a Ajustes → Familia → Unirse a una familia en C
   <data name="Join.Later" xml:space="preserve"><value>Puedes unirte más tarde con el mismo enlace, hasta el {0}.</value></data>
   <data name="Join.LeaveOld" xml:space="preserve"><value>Tus registros ahora también están {0}. ¿Salir de tu familia anterior? Su registro se eliminará de este teléfono. Los registros que añadiste se quedan en esa familia.</value></data>
   <data name="Join.Malformed" xml:space="preserve"><value>Revisa el código: tiene 8 letras y números, como ABCD-EFGH.</value></data>
+  <data name="Join.MovedOver" xml:space="preserve"><value>Tus registros ahora están {0}, y tu familia anterior se ha eliminado.</value></data>
   <data name="Join.NoBaby" xml:space="preserve"><value>El registro de esa familia aún no tiene ningún bebé.</value></data>
   <data name="Join.OK" xml:space="preserve"><value>Aceptar</value></data>
-  <data name="Join.SignInBody" xml:space="preserve"><value>Tienes una invitación a una familia en Coo. Inicia sesión con tu cuenta de Google para verla.</value></data>
+  <data name="Join.SignInBody" xml:space="preserve"><value>Tienes una invitación a una familia en Mochi. Inicia sesión con tu cuenta de Google para verla.</value></data>
   <data name="Join.SignInTitle" xml:space="preserve"><value>Inicia sesión para unirte a una familia</value></data>
   <data name="Join.Skipped.one" xml:space="preserve"><value>{0} registro no se puede traer y se eliminará con ella.</value></data>
   <data name="Join.Skipped.other" xml:space="preserve"><value>{0} registros no se pueden traer y se eliminarán con ella.</value></data>
   <data name="Join.Title" xml:space="preserve"><value>¿Unirte a la familia de {0}?</value></data>
   <data name="Join.TryAgain" xml:space="preserve"><value>Reintentar</value></data>
+  <data name="Kind.Bath" xml:space="preserve"><value>Baño</value></data>
   <data name="Kind.Diaper" xml:space="preserve"><value>Pañal</value></data>
   <data name="Kind.Feed" xml:space="preserve"><value>Toma</value></data>
+  <data name="Kind.Growth" xml:space="preserve"><value>Crecimiento</value></data>
+  <data name="Kind.Medicine" xml:space="preserve"><value>Medicina</value></data>
+  <data name="Kind.Milestone" xml:space="preserve"><value>Hito</value></data>
+  <data name="Kind.MilkBag" xml:space="preserve"><value>Reserva de leche</value></data>
   <data name="Kind.Pump" xml:space="preserve"><value>Extracción</value></data>
   <data name="Kind.Sleep" xml:space="preserve"><value>Sueño</value></data>
+  <data name="Kind.SleepPlan" xml:space="preserve"><value>Plan de sueño</value></data>
+  <data name="Kind.Solids" xml:space="preserve"><value>Comida sólida</value></data>
+  <data name="Kind.Temperature" xml:space="preserve"><value>Temperatura</value></data>
+  <data name="Kind.Tummy" xml:space="preserve"><value>Boca abajo</value></data>
+  <data name="Kind.Vaccine" xml:space="preserve"><value>Vacuna</value></data>
+  <data name="Kind.Visit" xml:space="preserve"><value>Visita médica</value></data>
+  <data name="Loading.Family" xml:space="preserve"><value>Cargando el registro de tu familia…</value></data>
+  <data name="Loading.Premium" xml:space="preserve"><value>Comprobando Premium con Google Play…</value></data>
+  <data name="Loading.SignOut" xml:space="preserve"><value>Cerrando sesión…</value></data>
+  <data name="Loading.Switch" xml:space="preserve"><value>Abriendo la familia…</value></data>
+  <data name="MedReminder.AddTime" xml:space="preserve"><value>Añadir hora</value></data>
+  <data name="MedReminder.Days" xml:space="preserve"><value>{0} días</value></data>
+  <data name="MedReminder.Dose" xml:space="preserve"><value>Dosis (opcional)</value></data>
+  <data name="MedReminder.For" xml:space="preserve"><value>Durante cuánto tiempo</value></data>
+  <data name="MedReminder.Name" xml:space="preserve"><value>Medicina o vitamina</value></data>
+  <data name="MedReminder.NameNeeded" xml:space="preserve"><value>Ponle un nombre.</value></data>
+  <data name="MedReminder.Ongoing" xml:space="preserve"><value>Cada día</value></data>
+  <data name="MedReminder.Remove" xml:space="preserve"><value>Quitar recordatorio</value></data>
+  <data name="MedReminder.Times" xml:space="preserve"><value>Horas</value></data>
+  <data name="MedReminder.Title" xml:space="preserve"><value>Recordatorio de medicina</value></data>
+  <data name="MedReminder.VitaminD" xml:space="preserve"><value>Vitamina D</value></data>
+  <data name="Milestone.crawls" xml:space="preserve"><value>Gatea</value></data>
+  <data name="Milestone.custom" xml:space="preserve"><value>Otra cosa…</value></data>
+  <data name="Milestone.first-smile" xml:space="preserve"><value>Primera sonrisa</value></data>
+  <data name="Milestone.first-steps" xml:space="preserve"><value>Primeros pasos</value></data>
+  <data name="Milestone.first-tooth" xml:space="preserve"><value>Primer diente</value></data>
+  <data name="Milestone.first-word" xml:space="preserve"><value>Primera palabra</value></data>
+  <data name="Milestone.holds-head" xml:space="preserve"><value>Sostiene la cabeza</value></data>
+  <data name="Milestone.laughs" xml:space="preserve"><value>Primera risa</value></data>
+  <data name="Milestone.rolls-over" xml:space="preserve"><value>Se da la vuelta</value></data>
+  <data name="Milestone.sits" xml:space="preserve"><value>Se sienta</value></data>
+  <data name="Milestone.sleeps-through" xml:space="preserve"><value>Duerme toda la noche</value></data>
+  <data name="Milestone.stands" xml:space="preserve"><value>Se pone de pie</value></data>
   <data name="Milk.Both" xml:space="preserve"><value>Ambas</value></data>
   <data name="Milk.Breast" xml:space="preserve"><value>Leche materna</value></data>
   <data name="Milk.Formula" xml:space="preserve"><value>Fórmula</value></data>
@@ -269,16 +531,273 @@ Si el enlace no abre Coo, ve a Ajustes → Familia → Unirse a una familia en C
   <data name="Night.AwakeSince" xml:space="preserve"><value>Despierto desde</value></data>
   <data name="Night.FeedL" xml:space="preserve"><value>Toma I</value></data>
   <data name="Night.FeedR" xml:space="preserve"><value>Toma D</value></data>
+  <data name="Night.Feeds.one" xml:space="preserve"><value>{0} toma por la noche</value></data>
+  <data name="Night.Feeds.other" xml:space="preserve"><value>{0} tomas por la noche</value></data>
   <data name="Night.LastDiaper" xml:space="preserve"><value>Último pañal</value></data>
+  <data name="Night.BackToSleep" xml:space="preserve"><value>Vuelve a dormir</value></data>
+  <data name="Night.BackLikely" xml:space="preserve"><value>probablemente {0}–{1}</value></data>
+  <data name="Night.BackAfterFeed" xml:space="preserve"><value>unos {0} después de la toma</value></data>
+  <data name="Night.BackUsually" xml:space="preserve"><value>normalmente en {0}</value></data>
+  <data name="Today.BackToSleep" xml:space="preserve"><value>Vuelve a dormirse {0}</value></data>
   <data name="Night.LastFeed" xml:space="preserve"><value>Última toma</value></data>
-  <data name="Night.Title" xml:space="preserve"><value>{0} · Modo noche</value></data>
-  <data name="Premium.Active" xml:space="preserve"><value>You have an active Premium subscription. Thank you for your support!</value></data>
-  <data name="Premium.Loading" xml:space="preserve"><value>Loading...</value></data>
-  <data name="Premium.Pitch" xml:space="preserve"><value>Get Coo Premium to unlock advanced features and support the development.</value></data>
-  <data name="Premium.PurchaseFailed" xml:space="preserve"><value>Purchase failed. Please try again.</value></data>
-  <data name="Premium.Subscribe" xml:space="preserve"><value>Subscribe</value></data>
-  <data name="Premium.Title" xml:space="preserve"><value>Coo Premium</value></data>
+  <data name="Night.Longest" xml:space="preserve"><value>lo más largo {0}</value></data>
+  <data name="Night.Slept" xml:space="preserve"><value>{0} dormida</value></data>
+  <data name="Night.Through" xml:space="preserve"><value>durmió de un tirón</value></data>
+  <data name="Night.Title" xml:space="preserve"><value>Anoche</value></data>
+  <data name="Night.VsBedtime" xml:space="preserve"><value>A dormir a las {0}; antes del plan, {1}.</value></data>
+  <data name="Night.VsSleep" xml:space="preserve"><value>Antes del plan: {0} por noche.</value></data>
+  <data name="Night.VsWakings" xml:space="preserve"><value>Antes del plan: {0} despertares por noche.</value></data>
+  <data name="Night.Woke.one" xml:space="preserve"><value>se despertó {0} vez</value></data>
+  <data name="Night.Woke.other" xml:space="preserve"><value>se despertó {0} veces</value></data>
+  <data name="Permission.CameraBody" xml:space="preserve"><value>Para la foto que vas a hacer, y nada más. Android te lo pedirá ahora.</value></data>
+  <data name="Permission.CameraTitle" xml:space="preserve"><value>Mochi necesita la cámara</value></data>
+  <data name="Permission.Continue" xml:space="preserve"><value>Continuar</value></data>
+  <data name="Permission.MicBody" xml:space="preserve"><value>Para oírte cuando mantienes pulsado el micrófono. Mochi solo escucha mientras lo pulsas, y Android te lo pedirá ahora.</value></data>
+  <data name="Permission.MicTitle" xml:space="preserve"><value>Mochi necesita el micrófono</value></data>
+  <data name="Permission.NotifyBody" xml:space="preserve"><value>Para los recordatorios que actives y para mostrar un temporizador en marcha con sus botones. En la pantalla bloqueada nunca aparece el nombre de tu bebé. Android te lo pedirá ahora.</value></data>
+  <data name="Permission.NotifyTitle" xml:space="preserve"><value>Mochi quiere enviarte avisos</value></data>
+  <data name="Photo.Choose" xml:space="preserve"><value>Elegir de la galería</value></data>
+  <data name="Photo.Explain" xml:space="preserve"><value>Haz una foto de una cartilla de crecimiento, un folleto de la clínica o una cartilla de vacunas. Mochi lee pesos, tallas, perímetros craneales y vacunas con sus fechas, y revisas cada uno antes de guardarlo.</value></data>
+  <data name="Photo.Privacy" xml:space="preserve"><value>La foto se envía a nuestro servidor y a la IA Gemini de Google para leerla, y luego se borra; nunca se guarda. Los nombres que aparezcan no se pueden ocultar antes, así que tápalos si quieres.</value></data>
+  <data name="Photo.Take" xml:space="preserve"><value>Hacer una foto</value></data>
+  <data name="Photo.Title" xml:space="preserve"><value>Leer un registro de salud</value></data>
+  <data name="Pattern.Title" xml:space="preserve"><value>Patrón de sueño</value></data>
+  <data name="Pattern.Usual" xml:space="preserve"><value>El sueño más largo de {0} suele empezar hacia las {1} y dura unos {2}.</value></data>
+  <data name="Pattern.Empty" xml:space="preserve"><value>Registra el sueño durante {0} días para ver cuándo suele empezar el sueño más largo.</value></data>
+  <data name="Pattern.Hint" xml:space="preserve"><value>Cada columna es un día, de mediodía a mediodía, el más antiguo a la izquierda. Toca un día para abrirlo en el Registro.</value></data>
+  <data name="Pattern.Longest" xml:space="preserve"><value>Sueño más largo</value></data>
+  <data name="Plan.Accept" xml:space="preserve"><value>Probarlo</value></data>
+  <data name="Plan.Adj.DropANap" xml:space="preserve"><value>{0} ya está dejando una siesta: planifica una menos.</value></data>
+  <data name="Plan.Adj.EarlierBedtime" xml:space="preserve"><value>Adelanta la hora de dormir {0}.</value></data>
+  <data name="Plan.Adj.KeepGoing" xml:space="preserve"><value>Sigue como está previsto: los cambios tardan una o dos semanas.</value></data>
+  <data name="Plan.Adj.LongerWindows" xml:space="preserve"><value>Mantén a {0} despierto {1} más antes de cada sueño.</value></data>
+  <data name="Plan.Adj.NewAgeSchedule" xml:space="preserve"><value>{0} ha llegado a una nueva etapa: cambia al horario de esta edad.</value></data>
+  <data name="Plan.Adj.ShorterLastNap" xml:space="preserve"><value>Despierta a {0} de la última siesta tras {1}.</value></data>
+  <data name="Plan.Answer" xml:space="preserve"><value>Responde a las preguntas de arriba para ver el plan.</value></data>
+  <data name="Plan.Approach" xml:space="preserve"><value>¿Cómo quieres dormir a {0}?</value></data>
+  <data name="Plan.Approach.Chair" xml:space="preserve"><value>Método de la silla</value></data>
+  <data name="Plan.Approach.CheckAndConsole" xml:space="preserve"><value>Comprobar y consolar</value></data>
+  <data name="Plan.Approach.Fading" xml:space="preserve"><value>Retirada gradual: menos ayuda paso a paso</value></data>
+  <data name="Plan.Approach.NoCrying" xml:space="preserve"><value>Sin llanto</value></data>
+  <data name="Plan.Approach.Rhythm" xml:space="preserve"><value>Ritmo y rutina</value></data>
+  <data name="Plan.Bedtime" xml:space="preserve"><value>Hora de dormir</value></data>
+  <data name="Plan.BedtimeDetail" xml:space="preserve"><value>tras {0} despierto</value></data>
+  <data name="Plan.Before" xml:space="preserve"><value>Antes</value></data>
+  <data name="Plan.CheckIn" xml:space="preserve"><value>Revisión</value></data>
+  <data name="Plan.CheckInHint" xml:space="preserve"><value>La semana antes del plan y los últimos días.</value></data>
+  <data name="Plan.Day" xml:space="preserve"><value>Día {0}</value></data>
+  <data name="Plan.Expect" xml:space="preserve"><value>Qué esperar</value></data>
+  <data name="Plan.Expect.NoCrying" xml:space="preserve"><value>Espera cambios pequeños a lo largo de varias semanas. Fíjate en las revisiones más que en noches sueltas.</value></data>
+  <data name="Plan.Expect.Rhythm" xml:space="preserve"><value>La primera semana va de horarios: las siestas pueden ser irregulares mientras se asientan las ventanas. Mantén la misma rutina cada noche.</value></data>
+  <data name="Plan.Expect.Training" xml:space="preserve"><value>Las 2 o 3 primeras noches suelen ser más difíciles antes de mejorar. La mayoría de las familias nota un cambio en 1 o 2 semanas si la rutina se mantiene cada noche.</value></data>
+  <data name="Plan.Goal.DropANap" xml:space="preserve"><value>Quitar una siesta</value></data>
+  <data name="Plan.Goal.EarlierBedtime" xml:space="preserve"><value>Acostarse más temprano</value></data>
+  <data name="Plan.Goal.FallAsleepEasier" xml:space="preserve"><value>Dormirse con más facilidad</value></data>
+  <data name="Plan.Goal.FewerNightWakings" xml:space="preserve"><value>Menos despertares nocturnos</value></data>
+  <data name="Plan.Goal.LaterMorning" xml:space="preserve"><value>Despertarse más tarde</value></data>
+  <data name="Plan.Goal.LongerNaps" xml:space="preserve"><value>Siestas más largas</value></data>
+  <data name="Plan.Goal.PredictableDay" xml:space="preserve"><value>Un día previsible</value></data>
+  <data name="Plan.Goals" xml:space="preserve"><value>¿Qué te gustaría cambiar?</value></data>
+  <data name="Plan.Guidance" xml:space="preserve"><value>Orientación general de fuentes pediátricas reconocidas (AAP, NHS), no es consejo médico.</value></data>
+  <data name="Plan.History" xml:space="preserve"><value>Planes anteriores</value></data>
+  <data name="Plan.Intro" xml:space="preserve"><value>Un horario del día para {0}, calculado con su propio registro y su edad, con revisiones periódicas.</value></data>
+  <data name="Plan.Keep" xml:space="preserve"><value>Dejar el plan como está</value></data>
+  <data name="Plan.M.Bedtime" xml:space="preserve"><value>Hora de dormir</value></data>
+  <data name="Plan.M.Day" xml:space="preserve"><value>Sueño diurno</value></data>
+  <data name="Plan.M.Longest" xml:space="preserve"><value>Tramo más largo</value></data>
+  <data name="Plan.M.NapLength" xml:space="preserve"><value>Siesta típica</value></data>
+  <data name="Plan.M.Night" xml:space="preserve"><value>Sueño nocturno</value></data>
+  <data name="Plan.M.NightWakings" xml:space="preserve"><value>Despertares nocturnos</value></data>
+  <data name="Plan.Nap" xml:space="preserve"><value>Siesta {0}</value></data>
+  <data name="Plan.NapDetail" xml:space="preserve"><value>tras {0} despierto · unos {1}</value></data>
+  <data name="Plan.NextCheckIn" xml:space="preserve"><value>Próxima revisión: {0}</value></data>
+  <data name="Plan.No" xml:space="preserve"><value>No</value></data>
+  <data name="Plan.Note.BedtimeEarly" xml:space="preserve"><value>La hora de dormir es antes de lo habitual a esta edad; está bien si no madruga demasiado.</value></data>
+  <data name="Plan.Note.BedtimeLate" xml:space="preserve"><value>La hora de dormir es más tarde de lo habitual a esta edad. Empezar antes el día la adelanta.</value></data>
+  <data name="Plan.Note.NapDropped" xml:space="preserve"><value>Una siesta menos, como pediste: {0} tiene la edad en que se deja.</value></data>
+  <data name="Plan.Note.OwnNaps" xml:space="preserve"><value>Duración de las siestas del registro de {0}.</value></data>
+  <data name="Plan.Note.OwnWindows" xml:space="preserve"><value>Ventanas de vigilia del propio registro de {0}, dentro del rango de su edad.</value></data>
+  <data name="Plan.Note.RhythmOnlyUnderFourMonths" xml:space="preserve"><value>Hasta los 4 meses: solo ritmo y rutina. El método elegido empieza después.</value></data>
+  <data name="Plan.Now" xml:space="preserve"><value>Ahora</value></data>
+  <data name="Plan.Ok" xml:space="preserve"><value>Entendido</value></data>
+  <data name="Plan.Paused" xml:space="preserve"><value>En pausa: ha habido fiebre o un medicamento en los últimos 3 días. Sigue lo que necesite tu bebé; el plan se retoma solo.</value></data>
+  <data name="Plan.Personal" xml:space="preserve"><value>Escrito para {0}</value></data>
+  <data name="Plan.PersonalHint" xml:space="preserve"><value>Con Premium, el Asesor escribe este plan y cada revisión para {0}, a partir del registro.</value></data>
+  <data name="Plan.Q.Breathing" xml:space="preserve"><value>¿Ronquidos, respiración ruidosa o pausas al respirar?</value></data>
+  <data name="Plan.Q.Feeding" xml:space="preserve"><value>¿Te preocupa la alimentación?</value></data>
+  <data name="Plan.Q.Weight" xml:space="preserve"><value>¿Te preocupa el aumento de peso?</value></data>
+  <data name="Plan.ReadOnly" xml:space="preserve"><value>Los padres empiezan y cambian el plan; tú puedes seguirlo aquí.</value></data>
+  <data name="Plan.RhythmOnly" xml:space="preserve"><value>Antes de los 4 meses el plan es solo ritmo y rutina: sin entrenamiento del sueño.</value></data>
+  <data name="Plan.Routine" xml:space="preserve"><value>Rutina de dormir</value></data>
+  <data name="Plan.RoutineText" xml:space="preserve"><value>Los mismos pasos cada noche, de 20 a 30 minutos: aseo o baño, pijama y pañal limpio, toma, una canción o un cuento, y a la cuna.
+Luz tenue y voces bajas en la última hora; luz del día poco después de despertar.
+De vez en cuando, acuesta a {0} adormilado pero despierto, para practicar dormirse en la cuna.</value></data>
+  <data name="Plan.SafeSleep" xml:space="preserve"><value>Sueño seguro, siempre: boca arriba, sobre una superficie firme y plana, nada suelto en la cuna, en tu habitación los primeros 6 meses.</value></data>
+  <data name="Plan.Safety" xml:space="preserve"><value>Antes del plan</value></data>
+  <data name="Plan.See" xml:space="preserve"><value>Ver el plan</value></data>
+  <data name="Plan.Settling" xml:space="preserve"><value>Para dormirse</value></data>
+  <data name="Plan.Start" xml:space="preserve"><value>Empezar este plan</value></data>
+  <data name="Plan.StartCta" xml:space="preserve"><value>Empezar un plan de sueño</value></data>
+  <data name="Plan.Stop" xml:space="preserve"><value>Detener el plan</value></data>
+  <data name="Plan.StopConfirm" xml:space="preserve"><value>¿Detener este plan? Quedará en los planes anteriores.</value></data>
+  <data name="Plan.Text.Chair" xml:space="preserve"><value>Tras la rutina, siéntate en una silla junto a la cuna hasta que {0} se duerma; consuela con la voz y la mano, y coge en brazos solo si hace falta.
+Cada 3 noches aleja la silla: a mitad de camino de la puerta, en la puerta y luego justo fuera.
+Responde a los despertares nocturnos igual que al acostarlo.</value></data>
+  <data name="Plan.Text.CheckAndConsole" xml:space="preserve"><value>Tras la rutina, acuesta a {0} despierto y sal de la habitación.
+Si {0} llora, vuelve a los pocos minutos, consuela brevemente con la voz y la mano sin cogerlo, y sal de nuevo. Tú eliges los intervalos; muchos empiezan con 3 minutos y los alargan un poco con las noches.
+Entra siempre si suena a dolor o enfermedad, o si el pañal está sucio.</value></data>
+  <data name="Plan.Text.Fading" xml:space="preserve"><value>Duerme a {0} como ahora y luego ayuda un poco menos cada 2 o 3 noches: mecer pasa a sostener quieto, sostener pasa a dar palmaditas en la cuna, las palmaditas pasan a una mano apoyada sobre {0}, y después a sentarte cerca.
+Si {0} se altera mucho, vuelve un paso atrás durante una noche.
+Te quedas en la habitación hasta que {0} se duerma.</value></data>
+  <data name="Plan.Text.NoCrying" xml:space="preserve"><value>Nunca se deja llorar a {0}: consuelas cada vez.
+El plan funciona con los horarios (las ventanas de vigilia adecuadas, acostarse antes si está muy cansado) y la rutina, con pasos muy pequeños de menos ayuda, como en la retirada gradual.
+El progreso es más lento que con otros métodos, a menudo semanas en lugar de días. Es lo esperable.</value></data>
+  <data name="Plan.Text.Rhythm" xml:space="preserve"><value>Mantén los horarios previstos y la rutina, y duerme a {0} como os funcione ahora: mecer, dar el pecho o el biberón o coger en brazos está bien.
+Empieza a calmar un poco antes de cada siesta prevista; bostezos, mirada fija o frotarse los ojos indican que es la hora.
+Días luminosos y animados, noches oscuras y tranquilas; tomas nocturnas tranquilas y breves.</value></data>
+  <data name="Plan.TodayCheckIn" xml:space="preserve"><value>revisión lista</value></data>
+  <data name="Plan.TodayLine" xml:space="preserve"><value>Plan de sueño · día {0}</value></data>
+  <data name="Plan.TodayNext" xml:space="preserve"><value>{0} a las {1}</value></data>
+  <data name="Plan.WakeUp" xml:space="preserve"><value>¿A qué hora empieza el día?</value></data>
+  <data name="Plan.WakeUpAt" xml:space="preserve"><value>Despertar</value></data>
+  <data name="Plan.WakeUpUsual" xml:space="preserve"><value>Como siempre</value></data>
+  <data name="Plan.Write" xml:space="preserve"><value>Escribir</value></data>
+  <data name="Plan.Yes" xml:space="preserve"><value>Sí</value></data>
+  <data name="Premium.Active" xml:space="preserve"><value>Mochi Premium está activo para toda tu familia. ¡Gracias por apoyar Mochi!</value></data>
+  <data name="Premium.Benefit.Advisor" xml:space="preserve"><value>Hasta 20 preguntas al Asesor al día (3 sin Premium), con respuestas que conocen tu registro</value></data>
+  <data name="Premium.Benefit.Avatar" xml:space="preserve"><value>Un avatar ilustrado de tu bebé, dibujado a partir de una foto</value></data>
+  <data name="Premium.Benefit.Family" xml:space="preserve"><value>Una compra cubre a toda tu familia</value></data>
+  <data name="Premium.Benefit.Naps" xml:space="preserve"><value>Las horas de siesta propias de tu bebé, aprendidas de los sueños que registras, y un aviso antes de la próxima siesta</value></data>
+  <data name="Premium.Benefit.Support" xml:space="preserve"><value>Mantiene Mochi independiente y sin anuncios</value></data>
+  <data name="Premium.Benefit.TellCoo" xml:space="preserve"><value>Cuéntale a Mochi lo que pasó hasta 100 veces al día, 60 de ellas por voz (5 sin Premium)</value></data>
+  <data name="Premium.BuyLifetime" xml:space="preserve"><value>Comprar una vez</value></data>
+  <data name="Premium.LifetimeActive" xml:space="preserve"><value>Tienes Mochi Premium de por vida. ¡Gracias!</value></data>
+  <data name="Premium.LifetimeTerms" xml:space="preserve"><value>Un solo pago, sin renovaciones. Premium se queda con tu familia para siempre.</value></data>
+  <data name="Premium.Loading" xml:space="preserve"><value>Cargando…</value></data>
+  <data name="Premium.Manage" xml:space="preserve"><value>Gestionar suscripción</value></data>
+  <data name="Premium.NothingToRestore" xml:space="preserve"><value>No se encontró ninguna compra de Mochi Premium en esta cuenta de Google.</value></data>
+  <data name="Premium.Once" xml:space="preserve"><value>{0}, un único pago</value></data>
+  <data name="Premium.OnlyParents" xml:space="preserve"><value>Un padre o madre de tu familia puede comprar Premium; entonces lo tendrá toda la familia.</value></data>
+  <data name="Premium.Pending" xml:space="preserve"><value>Google Play está esperando el pago. Premium empieza en cuanto se pague.</value></data>
+  <data name="Premium.PerMonth" xml:space="preserve"><value>{0} / mes</value></data>
+  <data name="Premium.PerYear" xml:space="preserve"><value>{0} / año</value></data>
+  <data name="Premium.Pitch" xml:space="preserve"><value>El registro, la sincronización y compartir en familia siguen siendo gratis. Premium añade:</value></data>
+  <data name="Premium.Plan.Lifetime" xml:space="preserve"><value>De por vida</value></data>
+  <data name="Premium.Plan.Monthly" xml:space="preserve"><value>Mensual</value></data>
+  <data name="Premium.Plan.Yearly" xml:space="preserve"><value>Anual</value></data>
+  <data name="Premium.Price" xml:space="preserve"><value>{0}, se renueva automáticamente. Cancela cuando quieras en Google Play.</value></data>
+  <data name="Premium.PurchaseFailed" xml:space="preserve"><value>La compra no se ha completado. Inténtalo de nuevo.</value></data>
+  <data name="Premium.Restore" xml:space="preserve"><value>Restaurar compras</value></data>
+  <data name="Premium.Save" xml:space="preserve"><value>Ahorra un {0} %</value></data>
+  <data name="Premium.SignInToBuy" xml:space="preserve"><value>Inicia sesión para comprar</value></data>
+  <data name="Premium.SignInWhy" xml:space="preserve"><value>Primero inicia sesión con Google: así Premium es de tu familia, en todos sus teléfonos.</value></data>
+  <data name="Premium.StartTrial" xml:space="preserve"><value>Probar 7 días gratis</value></data>
+  <data name="Premium.Subscribe" xml:space="preserve"><value>Suscribirse</value></data>
+  <data name="Premium.Title" xml:space="preserve"><value>Mochi Premium</value></data>
+  <data name="Premium.TrialTerms" xml:space="preserve"><value>Gratis durante 7 días, después {0}. Se renueva automáticamente; cancela en Google Play antes de que acabe la prueba y no pagarás nada.</value></data>
+  <data name="Premium.ViaFamily" xml:space="preserve"><value>Premium lo compró alguien de tu familia. Esa persona puede cambiarlo o cancelarlo en Google Play.</value></data>
   <data name="Pump.HowMuch" xml:space="preserve"><value>¿Cuánto?</value></data>
+  <data name="Pump.NotStored" xml:space="preserve"><value>No guardada</value></data>
+  <data name="Pump.Stash" xml:space="preserve"><value>Guardar en la reserva de leche</value></data>
+  <data name="Quick.Action.BreastStop" xml:space="preserve"><value>Toma terminada</value></data>
+  <data name="Quick.Action.PumpStop" xml:space="preserve"><value>Extracción terminada</value></data>
+  <data name="Quick.Action.SleepStart" xml:space="preserve"><value>Se durmió</value></data>
+  <data name="Quick.AlreadyLogged" xml:space="preserve"><value>Ya registrado a las {0}</value></data>
+  <data name="Quick.Baby" xml:space="preserve"><value>El bebé</value></data>
+  <data name="Quick.Cancel" xml:space="preserve"><value>Cancelar</value></data>
+  <data name="Quick.ConsentBody" xml:space="preserve"><value>Para entenderte, Mochi envía lo que dices a nuestro servidor y a la IA Gemini de Google: si hablas, la grabación, para pasarla a texto; si escribes, el texto. Va con lo que está en marcha. En el texto escrito, los nombres de tu bebé y tu familia se sustituyen antes; en una grabación no se puede. No se guarda nada y revisas cada entrada antes de guardarla.</value></data>
+  <data name="Quick.ConsentTitle" xml:space="preserve"><value>Antes de decírselo a Mochi</value></data>
+  <data name="Quick.DropNote" xml:space="preserve"><value>Descartar</value></data>
+  <data name="Quick.Error.daily-limit" xml:space="preserve"><value>Ya van {0} hoy. Registra el resto con los botones o vuelve mañana.</value></data>
+  <data name="Quick.Error.free-limit" xml:space="preserve"><value>Ya has usado los {0} intentos gratis de hoy. Mochi Premium te da hasta 100 al día.</value></data>
+  <data name="Quick.Error.signed-out" xml:space="preserve"><value>Díselo a Mochi funciona cuando inicias sesión y compartes tu registro (Ajustes → Cuenta). Mientras tanto, usa los botones.</value></data>
+  <data name="Quick.Error.unavailable" xml:space="preserve"><value>Mochi no puede entender ahora. Tus palabras se guardan para más tarde.</value></data>
+  <data name="Quick.Error.voice-daily-limit" xml:space="preserve"><value>Era el último mensaje de voz de hoy ({0} al día). Escríbelo o vuelve a intentarlo mañana.</value></data>
+  <data name="Quick.Error.voice-free-limit" xml:space="preserve"><value>Era el último mensaje de voz de hoy sin Premium ({0} al día). Escríbelo o vuelve a intentarlo mañana.</value></data>
+  <data name="Quick.Hint" xml:space="preserve"><value>Di o escribe lo que pasó, como «{0} empezó por el izquierdo» o «120 ml de fórmula a las dos y luego un pañal mojado».</value></data>
+  <data name="Quick.HoldHint" xml:space="preserve"><value>Mantén pulsado para hablar, o toca y habla</value></data>
+  <data name="Quick.KeptForLater" xml:space="preserve"><value>Sin conexión: Mochi ha guardado tus palabras y te pedirá revisarlas más tarde.</value></data>
+  <data name="Quick.Listening" xml:space="preserve"><value>Escuchando…</value></data>
+  <data name="Quick.ListeningRelease" xml:space="preserve"><value>Escuchando… suelta o toca cuando termines</value></data>
+  <data name="Quick.NotHeard" xml:space="preserve"><value>No lo he entendido. Inténtalo otra vez o escríbelo.</value></data>
+  <data name="Quick.NothingFound" xml:space="preserve"><value>Mochi no ha encontrado nada que registrar. Di qué pasó y cuándo.</value></data>
+  <data name="Quick.Now" xml:space="preserve"><value>ahora</value></data>
+  <data name="Quick.PendingTitle" xml:space="preserve"><value>Pendiente de entender</value></data>
+  <data name="Quick.PhotoNothing" xml:space="preserve"><value>Mochi no ha encontrado medidas ni vacunas con fecha en la foto. Prueba con una foto más nítida de la página o escríbelas.</value></data>
+  <data name="Quick.PhotoUnavailable" xml:space="preserve"><value>Mochi no puede leer fotos ahora. Inténtalo dentro de un momento.</value></data>
+  <data name="Quick.Privacy" xml:space="preserve"><value>Escrito: los nombres de tu bebé y tu familia se ocultan a la IA. Hablado: la grabación va tal cual a la IA y no se guarda.</value></data>
+  <data name="Quick.ReviewNote" xml:space="preserve"><value>Revisar</value></data>
+  <data name="Quick.Save" xml:space="preserve"><value>Guardar</value></data>
+  <data name="Quick.Saved.one" xml:space="preserve"><value>{0} registro guardado</value></data>
+  <data name="Quick.Saved.other" xml:space="preserve"><value>{0} registros guardados</value></data>
+  <data name="Quick.Send" xml:space="preserve"><value>Enviar</value></data>
+  <data name="Quick.SomeFailed" xml:space="preserve"><value>Algunos no se han podido guardar. Revisa el registro.</value></data>
+  <data name="Quick.SpeakIn" xml:space="preserve"><value>Hablar en</value></data>
+  <data name="Quick.SpeechHints" xml:space="preserve"><value>izquierda, derecha, lado izquierdo, lado derecho, pecho, biberón, fórmula, leche materna, ml, pañal, mojado, caca, siesta, dormido, se despertó, sacaleches, vitamina D, temperatura, pesa, kilos, gramos</value></data>
+  <data name="Quick.Stop" xml:space="preserve"><value>Parar</value></data>
+  <data name="Quick.Thinking" xml:space="preserve"><value>Entendiendo…</value></data>
+  <data name="Quick.Title" xml:space="preserve"><value>Díselo a Mochi</value></data>
+  <data name="Quick.TypeHere" xml:space="preserve"><value>O escríbelo…</value></data>
+  <data name="Quick.Understanding" xml:space="preserve"><value>Lo estoy escuchando…</value></data>
+  <data name="Quick.Unparsed" xml:space="preserve"><value>No entendido: {0}</value></data>
+  <data name="Quick.VoiceFailed" xml:space="preserve"><value>Mochi no lo ha oído bien. Inténtalo otra vez o escríbelo.</value></data>
+  <data name="Quick.Warn.ai.in-the-future" xml:space="preserve"><value>¿En el futuro?</value></data>
+  <data name="Quick.Warn.ai.long-ago" xml:space="preserve"><value>Hace más de 2 días</value></data>
+  <data name="Quick.Warn.ai.long-sleep" xml:space="preserve"><value>Más de 16 horas</value></data>
+  <data name="Quick.Warn.ai.nothing-running" xml:space="preserve"><value>No hay nada en curso</value></data>
+  <data name="Quick.Warn.ai.time-not-stated" xml:space="preserve"><value>Sin hora: ahora</value></data>
+  <data name="Quick.Warn.ai.unusual-amount" xml:space="preserve"><value>Cantidad inusual: revísala</value></data>
+  <data name="Reminder.Bath.Body" xml:space="preserve"><value>Último baño: {0}.</value></data>
+  <data name="Reminder.Bath.Done" xml:space="preserve"><value>Baño hecho</value></data>
+  <data name="Reminder.Bath.First" xml:space="preserve"><value>Toca «Baño hecho» al terminar y Mochi cuenta desde ahí.</value></data>
+  <data name="Reminder.Bath.Title" xml:space="preserve"><value>Hora del baño de {0}</value></data>
+  <data name="Reminder.Bed.Body" xml:space="preserve"><value>Despierto desde las {0}. Es probable que sea hora de dormir a partir de las {1}.</value></data>
+  <data name="Reminder.Bed.Title" xml:space="preserve"><value>Pronto será hora de dormir para {0}</value></data>
+  <data name="Reminder.Diaper.Body" xml:space="preserve"><value>Último cambio a las {0}.</value></data>
+  <data name="Reminder.Diaper.Title" xml:space="preserve"><value>Revisar el pañal de {0}</value></data>
+  <data name="Reminder.Feed.Body" xml:space="preserve"><value>La última toma empezó a las {0}.</value></data>
+  <data name="Reminder.Feed.Title" xml:space="preserve"><value>¿Hora de dar de comer a {0}?</value></data>
+  <data name="Reminder.Medicine.Body" xml:space="preserve"><value>Toca a las {0}.</value></data>
+  <data name="Reminder.Medicine.BodyDose" xml:space="preserve"><value>{0}, a las {1}.</value></data>
+  <data name="Reminder.Medicine.Given" xml:space="preserve"><value>Dado</value></data>
+  <data name="Reminder.Medicine.Title" xml:space="preserve"><value>{0} para {1}</value></data>
+  <data name="Reminder.Nap.Body" xml:space="preserve"><value>Despierto desde las {0}. Es probable una siesta a partir de las {1}.</value></data>
+  <data name="Reminder.Nap.Title" xml:space="preserve"><value>Pronto será hora de la siesta de {0}</value></data>
+  <data name="Reminder.Timer.Body" xml:space="preserve"><value>Empezó a las {0}. Si ya habéis terminado, abre Mochi para pararlo.</value></data>
+  <data name="Reminder.Timer.Feeding" xml:space="preserve"><value>El temporizador de la toma sigue en marcha</value></data>
+  <data name="Reminder.Timer.Pumping" xml:space="preserve"><value>El temporizador de extracción sigue en marcha</value></data>
+  <data name="Reminders.AddMedicine" xml:space="preserve"><value>Añadir medicina</value></data>
+  <data name="Reminders.AddVitamin" xml:space="preserve"><value>Vitamina D diaria</value></data>
+  <data name="Reminders.BathAt" xml:space="preserve"><value>A las</value></data>
+  <data name="Reminders.BathHint" xml:space="preserve"><value>Contado desde el último baño registrado</value></data>
+  <data name="Reminders.Daily" xml:space="preserve"><value>A diario</value></data>
+  <data name="Reminders.Denied" xml:space="preserve"><value>Las notificaciones de Mochi están desactivadas. Actívalas en los ajustes de Android para recibir recordatorios.</value></data>
+  <data name="Reminders.Diaper" xml:space="preserve"><value>Revisar el pañal</value></data>
+  <data name="Reminders.DiaperHint" xml:space="preserve"><value>Este tiempo después del último cambio</value></data>
+  <data name="Reminders.EveryDay" xml:space="preserve"><value>cada día</value></data>
+  <data name="Reminders.EveryDays" xml:space="preserve"><value>Cada {0} días</value></data>
+  <data name="Reminders.Exact" xml:space="preserve"><value>Puntual al minuto</value></data>
+  <data name="Reminders.ExactAllow" xml:space="preserve"><value>Permitir en ajustes</value></data>
+  <data name="Reminders.ExactHint" xml:space="preserve"><value>Android puede retrasar los recordatorios si el móvil está en reposo. Permite «Alarmas y recordatorios» para Mochi para recibirlos a tiempo.</value></data>
+  <data name="Reminders.Feed" xml:space="preserve"><value>Toma</value></data>
+  <data name="Reminders.FeedAtNight" xml:space="preserve"><value>También de noche</value></data>
+  <data name="Reminders.FeedAtNightHint" xml:space="preserve"><value>Si no, en silencio entre las {0} y las {1}.</value></data>
+  <data name="Reminders.FeedHint" xml:space="preserve"><value>Este tiempo después del inicio de la última toma</value></data>
+  <data name="Reminders.Hours" xml:space="preserve"><value>{0} h</value></data>
+  <data name="Reminders.Intro" xml:space="preserve"><value>Mochi te avisa desde este móvil, incluso sin conexión. Cada padre elige los suyos.</value></data>
+  <data name="Reminders.Medicines" xml:space="preserve"><value>Medicinas y vitaminas</value></data>
+  <data name="Reminders.MedicinesHint" xml:space="preserve"><value>A horas fijas cada día. ¿Ya registrado? Sin aviso.</value></data>
+  <data name="Reminders.Minutes" xml:space="preserve"><value>{0} min antes</value></data>
+  <data name="Reminders.Nap" xml:space="preserve"><value>Ventana de siesta</value></data>
+  <data name="Reminders.NapHint" xml:space="preserve"><value>Antes de la próxima siesta u hora de dormir probable, aprendido de los sueños que registras</value></data>
+  <data name="Reminders.NapLead" xml:space="preserve"><value>Avisarme</value></data>
+  <data name="Reminders.NapPremium" xml:space="preserve"><value>Parte de Premium: aprende el ritmo de tu bebé y te avisa antes de la próxima siesta.</value></data>
+  <data name="Reminders.Off" xml:space="preserve"><value>Desactivado</value></data>
+  <data name="Reminders.Timer" xml:space="preserve"><value>Temporizador olvidado</value></data>
+  <data name="Reminders.TimerHint" xml:space="preserve"><value>Cuando un temporizador de toma o extracción lleva 45 minutos</value></data>
+  <data name="Reminders.Title" xml:space="preserve"><value>Recordatorios</value></data>
+  <data name="Reminders.Until" xml:space="preserve"><value>hasta el {0}</value></data>
+  <data name="Reminders.Weekly" xml:space="preserve"><value>Semanal</value></data>
   <data name="Removal.Body" xml:space="preserve"><value>Ya no eres miembro de la familia que lleva el registro de {0}, así que ese registro se eliminará de este teléfono. Los registros que ya compartiste se quedan en la familia.</value></data>
   <data name="Removal.BodyNoBaby" xml:space="preserve"><value>Ya no eres miembro de esta familia, así que su registro se eliminará de este teléfono. Los registros que ya compartiste se quedan en la familia.</value></data>
   <data name="Removal.Line" xml:space="preserve"><value>{0}, {1} · {2}</value></data>
@@ -286,6 +805,47 @@ Si el enlace no abre Coo, ve a Ajustes → Familia → Unirse a una familia en C
   <data name="Removal.Title" xml:space="preserve"><value>Ya no formas parte de esta familia</value></data>
   <data name="Removal.Unshared.one" xml:space="preserve"><value>{0} registro que añadiste aún no se ha compartido.</value></data>
   <data name="Removal.Unshared.other" xml:space="preserve"><value>{0} registros que añadiste aún no se han compartido.</value></data>
+  <data name="Report.AgeMonths" xml:space="preserve"><value>{0} m</value></data>
+  <data name="Report.Averages" xml:space="preserve"><value>Medias diarias</value></data>
+  <data name="Report.AvgBottle" xml:space="preserve"><value>Biberón: {0} al día.</value></data>
+  <data name="Report.AvgDiapers" xml:space="preserve"><value>Pañales: {0} al día ({1} mojados, {2} sucios).</value></data>
+  <data name="Report.AvgFeeds" xml:space="preserve"><value>Tomas: {0} al día.</value></data>
+  <data name="Report.AvgPumped" xml:space="preserve"><value>Extraído: {0} al día.</value></data>
+  <data name="Report.AvgSleep" xml:space="preserve"><value>Sueño: {0} al día en {1} sueños; el más largo {2}.</value></data>
+  <data name="Report.Born" xml:space="preserve"><value>Nació el {0} · {1}</value></data>
+  <data name="Report.Button" xml:space="preserve"><value>Informe para el médico</value></data>
+  <data name="Report.Col.Age" xml:space="preserve"><value>Edad</value></data>
+  <data name="Report.Col.Bottle" xml:space="preserve"><value>Biberón</value></data>
+  <data name="Report.Col.Breast" xml:space="preserve"><value>Pecho</value></data>
+  <data name="Report.Col.Date" xml:space="preserve"><value>Fecha</value></data>
+  <data name="Report.Col.Diapers" xml:space="preserve"><value>Pañales (moj./suc.)</value></data>
+  <data name="Report.Col.Feeds" xml:space="preserve"><value>Tomas</value></data>
+  <data name="Report.Col.Note" xml:space="preserve"><value>Nota</value></data>
+  <data name="Report.Col.Pumped" xml:space="preserve"><value>Extraído</value></data>
+  <data name="Report.Col.Sleep" xml:space="preserve"><value>Sueño</value></data>
+  <data name="Report.Col.Sleeps" xml:space="preserve"><value>Veces</value></data>
+  <data name="Report.Col.Time" xml:space="preserve"><value>Cuándo</value></data>
+  <data name="Report.Col.What" xml:space="preserve"><value>Qué</value></data>
+  <data name="Report.Daily" xml:space="preserve"><value>Día a día</value></data>
+  <data name="Report.Days" xml:space="preserve"><value>{0} días</value></data>
+  <data name="Report.DaysCounted.one" xml:space="preserve"><value>Media de {0} día con registros.</value></data>
+  <data name="Report.DaysCounted.other" xml:space="preserve"><value>Media de {0} días con registros.</value></data>
+  <data name="Report.Failed" xml:space="preserve"><value>No se pudo crear el informe. Inténtalo de nuevo.</value></data>
+  <data name="Report.Footer" xml:space="preserve"><value>Creado con Mochi el {0} a partir de lo que registró la familia. * Hoy, aún en curso. No es un historial médico.</value></data>
+  <data name="Report.Growth" xml:space="preserve"><value>Crecimiento</value></data>
+  <data name="Report.Health" xml:space="preserve"><value>Salud</value></data>
+  <data name="Report.Hint" xml:space="preserve"><value>Un PDF con medias diarias, cada día, crecimiento y salud, para compartir o imprimir.</value></data>
+  <data name="Report.Language" xml:space="preserve"><value>Idioma</value></data>
+  <data name="Report.Make" xml:space="preserve"><value>Crear PDF</value></data>
+  <data name="Report.Making" xml:space="preserve"><value>Creando…</value></data>
+  <data name="Report.NoBirth" xml:space="preserve"><value>Añade primero la fecha de nacimiento: el informe parte de ella.</value></data>
+  <data name="Report.NoGrowth" xml:space="preserve"><value>No hay medidas registradas.</value></data>
+  <data name="Report.NoHealth" xml:space="preserve"><value>No hay medicamentos, temperaturas, vacunas ni visitas en este periodo.</value></data>
+  <data name="Report.NothingLogged" xml:space="preserve"><value>No hay nada registrado en este periodo.</value></data>
+  <data name="Report.Period" xml:space="preserve"><value>Periodo: {0} – {1}</value></data>
+  <data name="Report.Title" xml:space="preserve"><value>Informe de cuidados: {0}</value></data>
+  <data name="Report.WhoBoys" xml:space="preserve"><value>Percentiles (P) según los estándares de crecimiento de la OMS para niños.</value></data>
+  <data name="Report.WhoGirls" xml:space="preserve"><value>Percentiles (P) según los estándares de crecimiento de la OMS para niñas.</value></data>
   <data name="Section.Today" xml:space="preserve"><value>Hoy</value></data>
   <data name="Settings.About" xml:space="preserve"><value>Acerca de</value></data>
   <data name="Settings.Appearance" xml:space="preserve"><value>Apariencia</value></data>
@@ -296,9 +856,9 @@ Si el enlace no abre Coo, ve a Ajustes → Familia → Unirse a una familia en C
   <data name="Settings.FeedbackBody" xml:space="preserve"><value>
 
 —
-Coo {0} ({1}), Android {2}</value></data>
+Mochi {0} ({1}), Android {2}</value></data>
   <data name="Settings.FeedbackCopied" xml:space="preserve"><value>No hay app de correo. Dirección copiada: {0}</value></data>
-  <data name="Settings.FeedbackSubject" xml:space="preserve"><value>Comentarios sobre Coo</value></data>
+  <data name="Settings.FeedbackSubject" xml:space="preserve"><value>Comentarios sobre Mochi</value></data>
   <data name="Settings.Kinds" xml:space="preserve"><value>Lo que registras</value></data>
   <data name="Settings.KindsHint" xml:space="preserve"><value>Los tipos ocultos conservan sus registros.</value></data>
   <data name="Settings.Language" xml:space="preserve"><value>Idioma</value></data>
@@ -306,46 +866,106 @@ Coo {0} ({1}), Android {2}</value></data>
   <data name="Settings.Licences" xml:space="preserve"><value>Licencias de código abierto</value></data>
   <data name="Settings.Privacy" xml:space="preserve"><value>Política de privacidad</value></data>
   <data name="Settings.QuietFrom" xml:space="preserve"><value>Desde</value></data>
-  <data name="Settings.QuietHint" xml:space="preserve"><value>Colores de noche y avisos más discretos durante estas horas.</value></data>
+  <data name="Settings.QuietHint" xml:space="preserve"><value>Colores de noche durante estas horas.</value></data>
   <data name="Settings.QuietHours" xml:space="preserve"><value>Horas de calma</value></data>
   <data name="Settings.QuietTo" xml:space="preserve"><value>Hasta</value></data>
   <data name="Settings.Theme.Auto" xml:space="preserve"><value>Auto</value></data>
   <data name="Settings.Theme.Day" xml:space="preserve"><value>Día</value></data>
   <data name="Settings.Theme.Night" xml:space="preserve"><value>Noche</value></data>
   <data name="Settings.Units" xml:space="preserve"><value>Unidades</value></data>
-  <data name="Settings.Version" xml:space="preserve"><value>Coo {0} ({1})</value></data>
+  <data name="Settings.Version" xml:space="preserve"><value>Mochi {0} ({1})</value></data>
   <data name="Settings.Volume" xml:space="preserve"><value>Volumen</value></data>
+  <data name="Setup.AddBabyInstead" xml:space="preserve"><value>Añadir un bebé aquí en su lugar</value></data>
   <data name="Setup.Arrived" xml:space="preserve"><value>¿Ya ha nacido el bebé?</value></data>
   <data name="Setup.BirthDate" xml:space="preserve"><value>Fecha de nacimiento</value></data>
   <data name="Setup.BornEarly" xml:space="preserve"><value>¿Nació antes de tiempo? Añade la fecha prevista</value></data>
   <data name="Setup.Continue" xml:space="preserve"><value>Continuar</value></data>
   <data name="Setup.DefaultName" xml:space="preserve"><value>Bebé</value></data>
   <data name="Setup.DueDate" xml:space="preserve"><value>Fecha prevista</value></data>
+  <data name="Setup.Fetching" xml:space="preserve"><value>Has iniciado sesión. Cargando el registro de tu familia…</value></data>
   <data name="Setup.HaveInvitation" xml:space="preserve"><value>¿Tienes una invitación? Introduce un código</value></data>
   <data name="Setup.Hint" xml:space="preserve"><value>Para empezar no necesitas cuenta. Podrás compartir con la familia más adelante.</value></data>
   <data name="Setup.HintSignedIn" xml:space="preserve"><value>Añade a tu bebé para empezar el registro de tu familia.</value></data>
   <data name="Setup.Name" xml:space="preserve"><value>Nombre</value></data>
   <data name="Setup.NotYet" xml:space="preserve"><value>Todavía no</value></data>
-  <data name="Setup.Title" xml:space="preserve"><value>Te damos la bienvenida a Coo</value></data>
+  <data name="Setup.SignIn" xml:space="preserve"><value>¿Ya usas Mochi? Inicia sesión</value></data>
+  <data name="Setup.Title" xml:space="preserve"><value>Te damos la bienvenida a Mochi</value></data>
   <data name="Setup.Yes" xml:space="preserve"><value>Sí</value></data>
+  <data name="Sibling.Asleep" xml:space="preserve"><value>duerme desde hace {0}</value></data>
+  <data name="Sibling.Awake" xml:space="preserve"><value>despierto desde hace {0}</value></data>
+  <data name="Sibling.Choose" xml:space="preserve"><value>Mostrar</value></data>
+  <data name="Sibling.Fed" xml:space="preserve"><value>comió hace {0}</value></data>
+  <data name="Sibling.Feeding" xml:space="preserve"><value>comiendo</value></data>
+  <data name="Sibling.LogAll" xml:space="preserve"><value>Registrar para todos</value></data>
+  <data name="Sibling.LogBoth" xml:space="preserve"><value>Registrar para los dos</value></data>
+  <data name="Sibling.Nothing" xml:space="preserve"><value>nada registrado hoy</value></data>
   <data name="Side.L" xml:space="preserve"><value>I</value></data>
   <data name="Side.Left" xml:space="preserve"><value>izquierdo</value></data>
   <data name="Side.R" xml:space="preserve"><value>D</value></data>
   <data name="Side.Right" xml:space="preserve"><value>derecho</value></data>
-  <data name="Sync.NotAMember" xml:space="preserve"><value>Se ha detenido el uso compartido: esta familia ya no está en el servidor de Coo. Tus registros están a salvo en este teléfono.</value></data>
+  <data name="Solids.Disliked" xml:space="preserve"><value>No le gustó</value></data>
+  <data name="Solids.Liked" xml:space="preserve"><value>Le gustó</value></data>
+  <data name="Solids.None" xml:space="preserve"><value>Nada especial</value></data>
+  <data name="Solids.Reaction" xml:space="preserve"><value>Una reacción</value></data>
+  <data name="Stash.Add" xml:space="preserve"><value>Añadir leche</value></data>
+  <data name="Stash.Container.Container" xml:space="preserve"><value>Recipiente</value></data>
+  <data name="Stash.Container.Bottle" xml:space="preserve"><value>Biberón</value></data>
+  <data name="Stash.Container.Bag" xml:space="preserve"><value>Bolsa</value></data>
+  <data name="Stash.ContainerLabel" xml:space="preserve"><value>Guardada en</value></data>
+  <data name="Stash.AddedFreezer" xml:space="preserve"><value>{2} n.º {0} en el congelador, {1}: escribe {0} en el envase.</value></data>
+  <data name="Stash.AddedFridge" xml:space="preserve"><value>{2} n.º {0} en la nevera, {1}: escribe {0} en el envase.</value></data>
+  <data name="Stash.Amount" xml:space="preserve"><value>Cantidad</value></data>
+  <data name="Stash.AmountNeeded" xml:space="preserve"><value>Indica cuánta leche hay en la bolsa.</value></data>
+  <data name="Stash.Dates" xml:space="preserve"><value>Extraída {0} · usar antes de {1}</value></data>
+  <data name="Stash.Discard" xml:space="preserve"><value>Desechar</value></data>
+  <data name="Stash.Edit" xml:space="preserve"><value>Editar</value></data>
+  <data name="Stash.Empty" xml:space="preserve"><value>Aún no hay leche en la reserva. Añade leche cuando la guardes en la nevera o el congelador.</value></data>
+  <data name="Stash.Expired.one" xml:space="preserve"><value>{0} caducada</value></data>
+  <data name="Stash.Expired.other" xml:space="preserve"><value>{0} caducadas</value></data>
+  <data name="Stash.ExpiredTag" xml:space="preserve"><value>Caducada</value></data>
+  <data name="Stash.Expressed" xml:space="preserve"><value>Extraída</value></data>
+  <data name="Stash.Freeze" xml:space="preserve"><value>Congelar</value></data>
+  <data name="Stash.Freezer" xml:space="preserve"><value>Congelador</value></data>
+  <data name="Stash.Fridge" xml:space="preserve"><value>Nevera</value></data>
+  <data name="Stash.Guidance" xml:space="preserve"><value>La fecha sigue las recomendaciones de los CDC: 4 días en la nevera, unos 6 meses en el congelador, 24 horas una vez descongelada, y la leche descongelada nunca se vuelve a congelar. Desecha la leche que huela agria o un biberón empezado después de 2 horas.</value></data>
+  <data name="Stash.Hint" xml:space="preserve"><value>Bolsas, biberones y recipientes en nevera y congelador, los más antiguos primero, con aviso antes de que caduquen.</value></data>
+  <data name="Stash.LabelHint" xml:space="preserve"><value>Etiqueta (opcional)</value></data>
+  <data name="Stash.Left" xml:space="preserve"><value>Cantidad restante</value></data>
+  <data name="Stash.Number" xml:space="preserve"><value>Número del recipiente</value></data>
+  <data name="Stash.NumberRange" xml:space="preserve"><value>El número va de 1 a {0}, o déjalo vacío.</value></data>
+  <data name="Stash.Open" xml:space="preserve"><value>Reserva de leche</value></data>
+  <data name="Stash.Save" xml:space="preserve"><value>Guardar</value></data>
+  <data name="Stash.SoonTag" xml:space="preserve"><value>Usar pronto</value></data>
+  <data name="Stash.Thaw" xml:space="preserve"><value>Descongelar</value></data>
+  <data name="Stash.Thawed" xml:space="preserve"><value>Descongelada, en la nevera</value></data>
+  <data name="Stash.Use" xml:space="preserve"><value>Usada</value></data>
+  <data name="Stash.UseFirst" xml:space="preserve"><value>Usar primero</value></data>
+  <data name="Stash.UseSoon.one" xml:space="preserve"><value>{0} para usar pronto</value></data>
+  <data name="Stash.UseSoon.other" xml:space="preserve"><value>{0} para usar pronto</value></data>
+  <data name="Stats.More" xml:space="preserve"><value>Más</value></data>
+  <data name="Stats.Title" xml:space="preserve"><value>Estadísticas</value></data>
+  <data name="Stats.Trends" xml:space="preserve"><value>Tendencias</value></data>
+  <data name="Summary.Hint" xml:space="preserve"><value>El Asesor compara esta semana con la anterior: sueño, tomas, pañales y lo que destaque.</value></data>
+  <data name="Summary.Prompt" xml:space="preserve"><value>Escribe un resumen breve de la semana del bebé para una familia cansada: cómo se compara con la semana anterior en sueño, tomas y pañales, lo importante de salud o crecimiento, y un consejo práctico y amable. De cuatro a seis frases, cálidas y sencillas, sin títulos ni listas. Usa solo el registro.</value></data>
+  <data name="Summary.Title" xml:space="preserve"><value>Esta semana, en palabras</value></data>
+  <data name="Summary.Write" xml:space="preserve"><value>Escribir</value></data>
+  <data name="Summary.Writing" xml:space="preserve"><value>Escribiendo…</value></data>
+  <data name="Sync.NotAMember" xml:space="preserve"><value>Se ha detenido el uso compartido: esta familia ya no está en el servidor de Mochi. Tus registros están a salvo en este teléfono.</value></data>
   <data name="Sync.Off" xml:space="preserve"><value>Compartir está desactivado. Tu registro solo está en este teléfono.</value></data>
   <data name="Sync.Paused" xml:space="preserve"><value>Compartir está en pausa. Tus registros están a salvo en este teléfono.</value></data>
   <data name="Sync.Sharing.one" xml:space="preserve"><value>Compartiendo {0} cambio…</value></data>
   <data name="Sync.Sharing.other" xml:space="preserve"><value>Compartiendo {0} cambios…</value></data>
-  <data name="Sync.StoppedNoProgress" xml:space="preserve"><value>Se ha detenido el uso compartido. Tus cambios están a salvo en este teléfono. Coo volverá a intentarlo cuando abras la app de nuevo.</value></data>
+  <data name="Sync.StoppedNoProgress" xml:space="preserve"><value>Se ha detenido el uso compartido. Tus cambios están a salvo en este teléfono. Mochi volverá a intentarlo cuando abras la app de nuevo.</value></data>
   <data name="Sync.TurnOn" xml:space="preserve"><value>Activar compartir</value></data>
   <data name="Sync.UpToDate" xml:space="preserve"><value>Al día · {0}</value></data>
-  <data name="Sync.UpdateApp" xml:space="preserve"><value>Actualiza Coo para seguir compartiendo. Tus cambios están a salvo en este teléfono.</value></data>
+  <data name="Sync.UpdateApp" xml:space="preserve"><value>Actualiza Mochi para seguir compartiendo. Tus cambios están a salvo en este teléfono.</value></data>
   <data name="Sync.Waiting.one" xml:space="preserve"><value>Esperando conexión. {0} cambio está a salvo en este teléfono.</value></data>
   <data name="Sync.Waiting.other" xml:space="preserve"><value>Esperando conexión. {0} cambios están a salvo en este teléfono.</value></data>
   <data name="Sync.WaitingNoChanges" xml:space="preserve"><value>Esperando conexión.</value></data>
+  <data name="Tab.Advisor" xml:space="preserve"><value>Asesor</value></data>
   <data name="Tab.Log" xml:space="preserve"><value>Registro</value></data>
   <data name="Tab.Settings" xml:space="preserve"><value>Ajustes</value></data>
+  <data name="Tab.Stats" xml:space="preserve"><value>Estadísticas</value></data>
   <data name="Tab.Today" xml:space="preserve"><value>Hoy</value></data>
   <data name="Theme.ToDay" xml:space="preserve"><value>Cambiar a colores de día</value></data>
   <data name="Theme.ToNight" xml:space="preserve"><value>Cambiar a colores de noche</value></data>
@@ -353,7 +973,11 @@ Coo {0} ({1}), Android {2}</value></data>
   <data name="Tile.Never" xml:space="preserve"><value>todavía no</value></data>
   <data name="Tile.Running" xml:space="preserve"><value>en curso</value></data>
   <data name="Tile.Woke" xml:space="preserve"><value>despertó {0}</value></data>
+  <data name="Time.Midnight" xml:space="preserve"><value>Medianoche</value></data>
   <data name="Timeline.Empty" xml:space="preserve"><value>Nada registrado hoy</value></data>
+  <data name="Timers.Channel" xml:space="preserve"><value>Temporizadores en marcha</value></data>
+  <data name="Timers.Hidden" xml:space="preserve"><value>Temporizador en marcha</value></data>
+  <data name="Timers.Since" xml:space="preserve"><value>Empezó a las {0}</value></data>
   <data name="Toast.Deleted" xml:space="preserve"><value>Eliminado · {0}</value></data>
   <data name="Toast.DeletedMany.one" xml:space="preserve"><value>Eliminado · {0} registro</value></data>
   <data name="Toast.DeletedMany.other" xml:space="preserve"><value>Eliminado · {0} registros</value></data>
@@ -362,18 +986,43 @@ Coo {0} ({1}), Android {2}</value></data>
   <data name="Toast.Saved" xml:space="preserve"><value>Guardado · {0}</value></data>
   <data name="Toast.Undone" xml:space="preserve"><value>Deshecho</value></data>
   <data name="Today.AdvisorTip" xml:space="preserve"><value>Consejo del día</value></data>
+  <data name="Today.BedDue" xml:space="preserve"><value>Es probable que sea hora de dormir</value></data>
+  <data name="Today.BedLikely" xml:space="preserve"><value>Hora de dormir probable {0}–{1}</value></data>
   <data name="Today.DailyProgress" xml:space="preserve"><value>Progreso diario</value></data>
-  <data name="Today.NapWindow" xml:space="preserve"><value>ventana de vigilia de {0}m</value></data>
-  <data name="Today.NextNap" xml:space="preserve"><value>Próxima siesta ~{0}</value></data>
+  <data name="Today.FedJustNow" xml:space="preserve"><value>Comió hace un momento</value></data>
+  <data name="Today.NapDue" xml:space="preserve"><value>Es probable que tenga sueño ya</value></data>
+  <data name="Today.NapLearning" xml:space="preserve"><value>Registra unos días más para una sugerencia personal.</value></data>
+  <data name="Today.NapLikely" xml:space="preserve"><value>Siesta probable {0}–{1}</value></data>
+  <data name="Today.NapPremium" xml:space="preserve"><value>Horas de siesta personales con Premium</value></data>
+  <data name="Today.NapTypical" xml:space="preserve"><value>Ventana de vigilia típica a los {0}: {1}</value></data>
+  <data name="Today.NapWhyLink" xml:space="preserve"><value>¿Por qué esta hora?</value></data>
   <data name="Today.NextSide" xml:space="preserve"><value>Próximo lado: {0}</value></data>
+  <data name="Log.Now" xml:space="preserve"><value>Ahora</value></data>
+  <data name="Log.Care" xml:space="preserve"><value>Cuidados</value></data>
+  <data name="Log.PreviousDay" xml:space="preserve"><value>Día anterior</value></data>
+  <data name="Log.NextDay" xml:space="preserve"><value>Día siguiente</value></data>
+  <data name="Today.LogSomething" xml:space="preserve"><value>Registrar algo</value></data>
   <data name="Today.NextUp" xml:space="preserve"><value>Próximo</value></data>
   <data name="Today.Paused" xml:space="preserve"><value>Compartir con esta familia está en pausa. Tus registros están a salvo en este teléfono.</value></data>
   <data name="Today.ProgressDiapers" xml:space="preserve"><value>{0} de {1}+ pañales</value></data>
   <data name="Today.ProgressFeeds" xml:space="preserve"><value>{0} de {1} tomas</value></data>
   <data name="Today.ProgressSleep" xml:space="preserve"><value>{0} de {1} de sueño</value></data>
+  <data name="Today.RangeHours" xml:space="preserve"><value>{0}–{1} h</value></data>
+  <data name="Today.RangeMinutes" xml:space="preserve"><value>{0}–{1} min</value></data>
   <data name="Today.RecentActivity" xml:space="preserve"><value>Actividad reciente</value></data>
   <data name="Today.SeeAllInLog" xml:space="preserve"><value>Ver historial en Registro →</value></data>
   <data name="Today.SinceFeed" xml:space="preserve"><value>{0} desde la última toma</value></data>
+  <data name="Today.ViewOnly" xml:space="preserve"><value>Sigues el día de {0}. Los padres y cuidadores lo registran.</value></data>
+  <data name="Totals.BreastOnly" xml:space="preserve"><value>Pecho {0}</value></data>
+  <data name="Totals.BottleOnly" xml:space="preserve"><value>Biberón {0}</value></data>
+  <data name="Totals.FeedSplit" xml:space="preserve"><value>Pecho {0} · biberón {1}</value></data>
+  <data name="Totals.DiaperSplit" xml:space="preserve"><value>Mojados {0} · sucios {1}</value></data>
+  <data name="Totals.LastAndUsuallyByNow" xml:space="preserve"><value>Último {0} · normalmente {1} a esta hora</value></data>
+  <data name="Totals.Longest" xml:space="preserve"><value>El más largo {0}</value></data>
+  <data name="Totals.Sessions" xml:space="preserve"><value>Sesiones {0}</value></data>
+  <data name="Totals.Last" xml:space="preserve"><value>Último {0}</value></data>
+  <data name="Totals.Usually" xml:space="preserve"><value>Normalmente {0}</value></data>
+  <data name="Totals.LastAndUsually" xml:space="preserve"><value>Último {0} · normalmente {1}</value></data>
   <data name="Totals.Diapers.one" xml:space="preserve"><value>pañal</value></data>
   <data name="Totals.Diapers.other" xml:space="preserve"><value>pañales</value></data>
   <data name="Totals.Feeds.one" xml:space="preserve"><value>toma</value></data>
@@ -381,8 +1030,100 @@ Coo {0} ({1}), Android {2}</value></data>
   <data name="Totals.PumpedMl" xml:space="preserve"><value>ml extraídos</value></data>
   <data name="Totals.PumpedOz" xml:space="preserve"><value>oz extraídos</value></data>
   <data name="Totals.Sleep" xml:space="preserve"><value>sueño</value></data>
+  <data name="Totals.UsuallyByNow" xml:space="preserve"><value>Normalmente {0} a esta hora</value></data>
+  <data name="Tour.Advisor.Body" xml:space="preserve"><value>Pregunta sobre sueño, alimentación y desarrollo.
+Las respuestas tienen en cuenta el registro de tu bebé.
+Información general, no consejo médico.</value></data>
+  <data name="Tour.Advisor.Title" xml:space="preserve"><value>Asesor del bebé</value></data>
+  <data name="Tour.Advisor.Where" xml:space="preserve"><value>Asesor</value></data>
+  <data name="Tour.Done" xml:space="preserve"><value>Listo</value></data>
+  <data name="Tour.Family.Body" xml:space="preserve"><value>Inicia sesión e invita a tu pareja, a una niñera o a los abuelos.
+Todos ven el mismo registro en segundos, también sin conexión.</value></data>
+  <data name="Tour.Family.Title" xml:space="preserve"><value>Comparte con tu familia</value></data>
+  <data name="Tour.Family.Where" xml:space="preserve"><value>Ajustes</value></data>
+  <data name="Tour.Faster.Body" xml:space="preserve"><value>Di «120 ml de fórmula a las dos y luego un pañal mojado» y revísalo antes de guardarlo.
+Los widgets y la barra de notificaciones inician, cambian y paran los temporizadores.
+Recordatorios de tomas, pañales y medicinas.</value></data>
+  <data name="Tour.Faster.Title" xml:space="preserve"><value>Registra más rápido</value></data>
+  <data name="Tour.Faster.Where" xml:space="preserve"><value>Hoy · Díselo a Mochi</value></data>
+  <data name="Tour.Learns.Body" xml:space="preserve"><value>Qué pecho ofrecer y cuándo es probable la próxima toma y siesta.
+Calculado con tu propio registro en tu móvil, y mejor tras unos días de uso.
+«¿Por qué esta hora?» explica cada estimación. Las horas de siesta personales son Premium.</value></data>
+  <data name="Tour.Learns.Title" xml:space="preserve"><value>Mochi aprende su ritmo</value></data>
+  <data name="Tour.Learns.Where" xml:space="preserve"><value>Hoy · Próximo</value></data>
+  <data name="Tour.Log.Body" xml:space="preserve"><value>La franja muestra el día: el sueño en lavanda, tomas y pañales como puntos.
+Toca la franja para ampliar unas horas; toca un registro para cambiarlo o borrarlo.
+Las flechas van al día anterior y al siguiente.</value></data>
+  <data name="Tour.Log.Title" xml:space="preserve"><value>Todo el día de un vistazo</value></data>
+  <data name="Tour.Log.Where" xml:space="preserve"><value>Registro</value></data>
+  <data name="Tour.Next" xml:space="preserve"><value>Siguiente consejo</value></data>
+  <data name="Tour.Night.Body" xml:space="preserve"><value>Colores oscuros y botones grandes para una mano.
+Un toque registra Mojado, Sucio, Toma I o D; el pecho que toca lleva un aro.
+En Auto se activa solo por la noche.</value></data>
+  <data name="Tour.Night.Title" xml:space="preserve"><value>Modo noche</value></data>
+  <data name="Tour.Night.Where" xml:space="preserve"><value>La luna, arriba a la derecha</value></data>
+  <data name="Tour.Position" xml:space="preserve"><value>{0} de {1}</value></data>
+  <data name="Tour.Previous" xml:space="preserve"><value>Consejo anterior</value></data>
+  <data name="Tour.Skip" xml:space="preserve"><value>Saltar</value></data>
+  <data name="Tour.Start" xml:space="preserve"><value>Empezar</value></data>
+  <data name="Tour.Stats.Body" xml:space="preserve"><value>Un día medio de 7, 14 o 30 días, y su patrón de sueño día a día.
+Tendencias: días, semanas o meses lado a lado; toca una barra para compararla con la anterior.
+Las curvas de crecimiento están en Más, y el informe para el médico al final.</value></data>
+  <data name="Tour.Stats.Title" xml:space="preserve"><value>Estadísticas y patrones</value></data>
+  <data name="Tour.Stats.Where" xml:space="preserve"><value>Estadísticas</value></data>
+  <data name="Tour.Title" xml:space="preserve"><value>Cómo funciona Mochi</value></data>
+  <data name="Tour.Today.Body" xml:space="preserve"><value>Toma: Izquierdo o Derecho inicia el temporizador de lactancia; Biberón en ml u oz.
+Pañal: Mojado o Sucio. Sueño inicia una siesta y Se despertó la termina.
+Registrar algo añade lo que ya ha pasado, con su hora.</value></data>
+  <data name="Tour.Today.Title" xml:space="preserve"><value>Registra con un toque</value></data>
+  <data name="Tour.Today.Where" xml:space="preserve"><value>Hoy</value></data>
+  <data name="Tour.Welcome.Body" xml:space="preserve"><value>Un registro del bebé para tomas, sueño, pañales y extracción.
+Mochi aprende el ritmo de tu bebé con lo que anotas, en tu propio móvil.
+Funciona sin conexión. No necesitas cuenta para empezar.</value></data>
+  <data name="Tour.Welcome.Title" xml:space="preserve"><value>Te damos la bienvenida a Mochi</value></data>
+  <data name="Trend.Average" xml:space="preserve"><value>media {0}</value></data>
+  <data name="Trend.Bottle" xml:space="preserve"><value>Biberón al día</value></data>
+  <data name="Trend.BreastFeed" xml:space="preserve"><value>Duración de la toma</value></data>
+  <data name="Trend.Chip.Bottle" xml:space="preserve"><value>Biberón</value></data>
+  <data name="Trend.Chip.BreastFeed" xml:space="preserve"><value>Pecho</value></data>
+  <data name="Trend.Chip.Diapers" xml:space="preserve"><value>Pañales</value></data>
+  <data name="Trend.Chip.Feeds" xml:space="preserve"><value>Tomas</value></data>
+  <data name="Trend.Chip.LongestSleep" xml:space="preserve"><value>Más largo</value></data>
+  <data name="Trend.Chip.Pumped" xml:space="preserve"><value>Extraído</value></data>
+  <data name="Trend.Chip.Sleep" xml:space="preserve"><value>Sueño</value></data>
+  <data name="Trend.Days" xml:space="preserve"><value>Días</value></data>
+  <data name="Trend.DaysCounted.one" xml:space="preserve"><value>{0} día registrado</value></data>
+  <data name="Trend.DaysCounted.other" xml:space="preserve"><value>{0} días registrados</value></data>
+  <data name="Trend.Diapers" xml:space="preserve"><value>Pañales al día</value></data>
+  <data name="Trend.Feeds" xml:space="preserve"><value>Tomas al día</value></data>
+  <data name="Trend.Hint" xml:space="preserve"><value>Toca una barra para compararla con la anterior.</value></data>
+  <data name="Trend.LongestSleep" xml:space="preserve"><value>Sueño más largo</value></data>
+  <data name="Trend.Months" xml:space="preserve"><value>Meses</value></data>
+  <data name="Trend.NoChange" xml:space="preserve"><value>Sin cambios</value></data>
+  <data name="Trend.NothingBefore" xml:space="preserve"><value>Nada registrado antes para comparar</value></data>
+  <data name="Trend.NothingLogged" xml:space="preserve"><value>Nada registrado</value></data>
+  <data name="Trend.Pumped" xml:space="preserve"><value>Extraído al día</value></data>
+  <data name="Trend.Sleep" xml:space="preserve"><value>Sueño al día</value></data>
+  <data name="Trend.SoFar" xml:space="preserve"><value>hasta ahora</value></data>
+  <data name="Trend.VsDay" xml:space="preserve"><value>frente al día anterior</value></data>
+  <data name="Trend.VsMonth" xml:space="preserve"><value>frente al mes anterior</value></data>
+  <data name="Trend.VsWeek" xml:space="preserve"><value>frente a la semana anterior</value></data>
+  <data name="Trend.WeekRange" xml:space="preserve"><value>{0} – {1}</value></data>
+  <data name="Trend.Weeks" xml:space="preserve"><value>Semanas</value></data>
+  <data name="Trend.WetDirty" xml:space="preserve"><value>{0} mojados · {1} sucios</value></data>
+  <data name="Unit.Cm" xml:space="preserve"><value>cm</value></data>
+  <data name="Unit.In" xml:space="preserve"><value>in</value></data>
+  <data name="Unit.Kg" xml:space="preserve"><value>kg</value></data>
+  <data name="Unit.Lb" xml:space="preserve"><value>lb</value></data>
   <data name="Unit.Ml" xml:space="preserve"><value>ml</value></data>
   <data name="Unit.Oz" xml:space="preserve"><value>oz</value></data>
+  <data name="Update.Available" xml:space="preserve"><value>Hay una nueva versión de Mochi en Google Play, con cosas nuevas que registrar y correcciones. ¿Actualizar ahora?</value></data>
+  <data name="Update.Button" xml:space="preserve"><value>Actualizar</value></data>
+  <data name="Update.Downloaded" xml:space="preserve"><value>Hay una versión nueva de Mochi lista. Reinicia para instalarla; tarda unos segundos.</value></data>
+  <data name="Update.Forced" xml:space="preserve"><value>Esta versión de Mochi es demasiado antigua para sincronizar tu registro. Actualízala en Google Play.</value></data>
+  <data name="Update.Later" xml:space="preserve"><value>Más tarde</value></data>
+  <data name="Update.Restart" xml:space="preserve"><value>Reiniciar</value></data>
+  <data name="Update.Title" xml:space="preserve"><value>Actualización disponible</value></data>
   <data name="Warn.before-birth" xml:space="preserve"><value>Esto es antes de que naciera {0}.</value></data>
   <data name="Warn.bottle-amount" xml:space="preserve"><value>Está fuera de la cantidad habitual (5–400 ml).</value></data>
   <data name="Warn.breast-long" xml:space="preserve"><value>Es una toma larga (más de 90 minutos).</value></data>
@@ -392,4 +1133,39 @@ Coo {0} ({1}), Android {2}</value></data>
   <data name="Warn.sleep-long" xml:space="preserve"><value>Es un sueño largo (más de 16 horas).</value></data>
   <data name="Who.Other" xml:space="preserve"><value>Otro progenitor</value></data>
   <data name="Who.You" xml:space="preserve"><value>Tú</value></data>
+  <data name="Week.Title" xml:space="preserve"><value>Esta semana</value></data>
+  <data name="Week.LongestLonger" xml:space="preserve"><value>Sueño más largo: {0} más que la semana pasada</value></data>
+  <data name="Week.LongestShorter" xml:space="preserve"><value>Sueño más largo: {0} menos que la semana pasada</value></data>
+  <data name="Week.SleepMore" xml:space="preserve"><value>{0} más de sueño al día que la semana pasada</value></data>
+  <data name="Week.SleepLess" xml:space="preserve"><value>{0} menos de sueño al día que la semana pasada</value></data>
+  <data name="Week.FeedsMore" xml:space="preserve"><value>{0} tomas más al día que la semana pasada</value></data>
+  <data name="Week.FeedsFewer" xml:space="preserve"><value>{0} tomas menos al día que la semana pasada</value></data>
+  <data name="Week.FewWet" xml:space="preserve"><value>Menos de 5 pañales mojados al día esta semana</value></data>
+  <data name="Week.NapsMoving" xml:space="preserve"><value>Pasando de {0} siestas a {1}</value></data>
+  <data name="Week.NapsSettled" xml:space="preserve"><value>Ahora {1} siestas al día ({0} la semana pasada)</value></data>
+  <data name="Why.Awake" xml:space="preserve"><value>Despierto desde las {0}.</value></data>
+  <data name="Why.Disclaimer" xml:space="preserve"><value>Las sugerencias salen de los sueños que registras y de pautas generales. No son consejo médico: consulta a tu pediatra cualquier duda sobre el sueño o el desarrollo.</value></data>
+  <data name="Why.PersonalBed" xml:space="preserve"><value>Antes de dormir, {0} ha estado despierto unos {1} en los últimos {2} días.</value></data>
+  <data name="Why.PersonalNap" xml:space="preserve"><value>Antes de la siesta {3}, {0} ha estado despierto unos {1} en los últimos {2} días.</value></data>
+  <data name="Why.Record" xml:space="preserve"><value>Últimas dos semanas: {1} de {2} ventanas acertadas para {0}.</value></data>
+  <data name="Why.ShortNap" xml:space="preserve"><value>La última siesta fue corta, así que la ventana llega un poco antes.</value></data>
+  <data name="Why.ShortNapOwn" xml:space="preserve"><value>La última siesta fue corta. Tras siestas cortas, {0} suele estar despierta un {1} % menos, así que la ventana llega antes.</value></data>
+  <data name="Why.UsualBedtime" xml:space="preserve"><value>Últimamente la noche de {0} suele empezar hacia las {1}, así que la hora de dormir se acerca a ella.</value></data>
+  <data name="Why.TitleBed" xml:space="preserve"><value>Hora de dormir</value></data>
+  <data name="Why.TitleNap" xml:space="preserve"><value>Próxima siesta</value></data>
+  <data name="Widget.Asleep" xml:space="preserve"><value>Dormido</value></data>
+  <data name="Widget.AsleepSince" xml:space="preserve"><value>Dormido desde las {0}</value></data>
+  <data name="Widget.Awake" xml:space="preserve"><value>Despierto</value></data>
+  <data name="Widget.AwakeSince" xml:space="preserve"><value>Despierto desde las {0}</value></data>
+  <data name="Widget.DiaperAt" xml:space="preserve"><value>Pañal a las {0}</value></data>
+  <data name="Widget.FedAt" xml:space="preserve"><value>Comió a las {0}</value></data>
+  <data name="Widget.FeedingSince" xml:space="preserve"><value>Comiendo desde las {0}</value></data>
+  <data name="Widget.LastFeed" xml:space="preserve"><value>Última toma</value></data>
+  <data name="Widget.Logged" xml:space="preserve"><value>Mochi: {0}</value></data>
+  <data name="Widget.NoDiaper" xml:space="preserve"><value>Aún sin pañales</value></data>
+  <data name="Widget.NoFeed" xml:space="preserve"><value>Aún sin tomas</value></data>
+  <data name="Widget.Open" xml:space="preserve"><value>Abre Mochi para empezar</value></data>
+  <data name="Widget.StopPump" xml:space="preserve"><value>Parar</value></data>
+  <data name="Widget.Switch" xml:space="preserve"><value>Cambiar</value></data>
+  <data name="Widget.Tell" xml:space="preserve"><value>Decirle a Mochi</value></data>
 </root>

@@ -47,6 +47,76 @@ public sealed class FamilyStoreTests
     }
 
     [Fact]
+    public async Task ReplaceAsync_AViewerMembership_IsStoredAndReadBack()
+    {
+        // Arrange: 1.6.0 added viewers, but the table's check still refused them until 0006.
+        await using var db = await TestDatabase.CreateAsync();
+        var store = new FamilyStore(db.Database);
+
+        // Act
+        await store.ReplaceAsync(Me, [new FamilyMembership(Home, Role.Viewer, Now, "Kasia", 3)], CancellationToken.None);
+        var mine = await store.ListAsync(Me, CancellationToken.None);
+
+        // Assert
+        mine.Should().Equal(new FamilyMembership(Home, Role.Viewer, Now, "Kasia", 3));
+    }
+
+    [Fact]
+    public async Task TourState_MarkSeen_IsRememberedAndRepeatable()
+    {
+        // Arrange
+        await using var db = await TestDatabase.CreateAsync();
+        var tour = new TourStateStore(db.Database);
+        var before = await tour.HasSeenAsync(CancellationToken.None);
+
+        // Act
+        await tour.MarkSeenAsync(CancellationToken.None);
+        await tour.MarkSeenAsync(CancellationToken.None);
+
+        // Assert
+        before.Should().BeFalse();
+        (await tour.HasSeenAsync(CancellationToken.None)).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task SaveBabyAsync_WithASex_ReadsItBack()
+    {
+        // Arrange
+        await using var db = await TestDatabase.CreateAsync();
+        var baby = BabyProfile.Create(TestDatabase.Baby, Home, "Maja", [], new DateOnly(2026, 10, 20), null,
+            await db.Device.NextAsync(CancellationToken.None), new DateOnly(2026, 11, 3), BabySex.Girl).Value;
+
+        // Act
+        await db.Households.SaveBabyAsync(baby, CancellationToken.None);
+        var read = await db.Households.ListBabiesAsync(Home, CancellationToken.None);
+
+        // Assert
+        read.Should().ContainSingle().Which.Sex.Should().Be(BabySex.Girl);
+    }
+
+    [Fact]
+    public async Task FocusBabyAsync_TheYoungerTwin_IsListedFirstFromThenOn()
+    {
+        // Arrange: twins, the elder by name first until one is chosen.
+        await using var db = await TestDatabase.CreateAsync();
+        var born = new DateOnly(2026, 10, 20);
+        var lena = BabyProfile.Create(TestDatabase.Baby, Home, "Lena", [], born, null, await db.Device.NextAsync(CancellationToken.None), born).Value;
+        var mia = BabyProfile.Create(new BabyId(Guid.Parse("7a1c0000-0000-7000-8000-0000000000b9")), Home, "Mia", [], born, null,
+            await db.Device.NextAsync(CancellationToken.None), born).Value;
+        await db.Households.SaveBabyAsync(lena, CancellationToken.None);
+        await db.Households.SaveBabyAsync(mia, CancellationToken.None);
+        var before = await db.Households.ListBabiesAsync(Home, CancellationToken.None);
+
+        // Act
+        await db.Households.FocusBabyAsync(mia.Id, CancellationToken.None);
+        var after = await db.Households.ListBabiesAsync(Home, CancellationToken.None);
+
+        // Assert
+        before.Select(b => b.Name).Should().Equal("Lena", "Mia");
+        after.Select(b => b.Name).Should().Equal("Mia", "Lena");
+    }
+
+    [Fact]
     public async Task ReplaceAsync_AnEmptyList_IsKnownAndEmpty()
     {
         // Arrange: after a removal from the only family (§8.4).
@@ -183,11 +253,11 @@ public sealed class FamilyStoreTests
         await db.DiaperAsync(new DateTimeOffset(2026, 10, 1, 9, 0, 0, TimeSpan.FromHours(2)));
         await db.DiaperAsync(new DateTimeOffset(2026, 10, 1, 9, 5, 0, TimeSpan.FromHours(2)));
         await db.Households.SaveSettingsAsync(HouseholdSettings.Create(Home, VolumeUnit.Millilitres, "Europe/Amsterdam", await db.Device.NextAsync(CancellationToken.None)).Value, CancellationToken.None);
-        await db.Households.SaveBabyAsync(BabyProfile.Create(TestDatabase.Baby, Home, "Maja", [], new DateOnly(2026, 8, 20), null,
+        await db.Households.SaveBabyAsync(BabyProfile.Create(TestDatabase.Baby, Home, "Lena", [], new DateOnly(2026, 8, 20), null,
             await db.Device.NextAsync(CancellationToken.None), new DateOnly(2026, 10, 1)).Value, CancellationToken.None);
         await db.ExecuteAsync("INSERT INTO app_state (key, value) VALUES ('active_household', 'h');");
         var tables = new[] { "care_entries", "outbox", "app_state", "sync_cursors", "sync_rejections", "baby_profiles", "household_settings", "duplicate_dismissals" };
-        await db.ExecuteAsync("DROP TABLE family_memberships; PRAGMA user_version = 4;");
+        await db.ExecuteAsync("DROP TABLE family_memberships; ALTER TABLE baby_profiles DROP COLUMN sex; PRAGMA user_version = 4;");
         var before = new List<long>();
         foreach (var table in tables)
             before.Add(await db.ScalarAsync($"SELECT count(*) FROM {table};"));
@@ -221,6 +291,29 @@ public sealed class FamilyStoreTests
 
         // Assert
         joined.Should().BeEquivalentTo([new FamilyMemberName(Me, "Kasia"), new FamilyMemberName(Other, "Andrzej Lech")]);
+    }
+
+    [Fact]
+    public async Task SetMemberNamesAsync_ANannyAndANameStoredBeforeRoles_ReadsBackTheRolesAndAParentForTheOldRow()
+    {
+        // Arrange: the nanny's handover needs each member's role; a row written before roles holds the name only.
+        await using var db = await TestDatabase.CreateAsync();
+        var store = new FamilyStore(db.Database);
+        await store.SetMemberNamesAsync(Home, [new FamilyMemberName(Other, "Anna", Coo.Domain.Households.Role.Caregiver)], CancellationToken.None);
+        var nanny = await store.ListMemberNamesAsync(Home, CancellationToken.None);
+        await using (var connection = await db.Database.OpenAsync(CancellationToken.None))
+        {
+            await connection.ExecuteAsync(
+                "UPDATE app_state SET value = 'Anna' WHERE substr(key, 1, length($p)) = $p;", CancellationToken.None, null,
+                ("$p", FamilyStore.MemberNameKeys(Home)));
+        }
+
+        // Act
+        var old = await store.ListMemberNamesAsync(Home, CancellationToken.None);
+
+        // Assert
+        nanny.Should().ContainSingle().Which.Should().Be(new FamilyMemberName(Other, "Anna", Coo.Domain.Households.Role.Caregiver));
+        old.Should().ContainSingle().Which.Should().Be(new FamilyMemberName(Other, "Anna", Coo.Domain.Households.Role.Parent));
     }
 
     [Fact]

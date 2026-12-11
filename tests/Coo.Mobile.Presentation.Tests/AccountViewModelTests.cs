@@ -32,6 +32,9 @@ public sealed class AccountViewModelTests : IDisposable
     private readonly MemorySessions _sessions = new();
     private readonly ISyncStatus _sync = Substitute.For<ISyncStatus>();
     private readonly IClockFormat _clock = Substitute.For<IClockFormat>();
+    private readonly IHouseholdMoves _moves = Substitute.For<IHouseholdMoves>();
+    private readonly IFamilyRecords _records = Substitute.For<IFamilyRecords>();
+    private readonly ISyncControl _control = Substitute.For<ISyncControl>();
     private readonly Account _account;
 
     public AccountViewModelTests()
@@ -40,7 +43,7 @@ public sealed class AccountViewModelTests : IDisposable
         _sync.Status.Returns(SyncStatus.Initial);
         _account = new Account(_sessions);
         var settings = HouseholdSettings.Create(Household, VolumeUnit.Millilitres, "Europe/Amsterdam", new HlcStamp(1, 0, Device)).Value;
-        var baby = BabyProfile.Create(new BabyId(Guid.Parse("7a1c0000-0000-7000-8000-0000000000b1")), Household, "Maja", [],
+        var baby = BabyProfile.Create(new BabyId(Guid.Parse("7a1c0000-0000-7000-8000-0000000000b1")), Household, "Lena", [],
             new DateOnly(2026, 8, 20), null, new HlcStamp(1, 0, Device), new DateOnly(2026, 10, 2)).Value;
         _households.ListHouseholdsAsync(Arg.Any<CancellationToken>()).Returns([settings]);
         _households.ListBabiesAsync(Household, Arg.Any<CancellationToken>()).Returns([baby]);
@@ -161,7 +164,7 @@ public sealed class AccountViewModelTests : IDisposable
 
         // Assert
         prompt.Message.Should().Be(
-            "This deletes your Coo account and, because you are the only parent, your family's shared log for Maja. The entries on this phone stay here.");
+            "This deletes your Mochi account and, because you are the only parent, your family's shared log for Lena. The entries on this phone stay here.");
         prompt.Accept.Should().Be("Delete account");
         prompt.Cancel.Should().Be("Cancel");
     }
@@ -169,7 +172,7 @@ public sealed class AccountViewModelTests : IDisposable
     [Fact]
     public async Task DeletePromptAsync_JoinPending_DoesNotNameThisPhonesBaby()
     {
-        // Arrange: this phone's Maja is not in the account's household, which is the one that goes.
+        // Arrange: this phone's Lena is not in the account's household, which is the one that goes.
         await _account.SignedInAsync(new StoredSession("a", Expires, "r", Profile, AccountsHousehold, JoinPending: true), CancellationToken.None);
         using var model = Model();
 
@@ -177,20 +180,39 @@ public sealed class AccountViewModelTests : IDisposable
         var prompt = await model.DeletePromptAsync();
 
         // Assert
-        prompt.Message.Should().NotContain("Maja").And.EndWith("The entries on this phone stay here.");
+        prompt.Message.Should().NotContain("Lena").And.EndWith("The entries on this phone stay here.");
     }
 
     [Fact]
-    public void SignOutPrompt_Always_SaysTheLogStays()
+    public async Task SignOutPromptAsync_NothingUnsent_SaysTheFamiliesLogsLeaveThePhone()
     {
         // Arrange
         using var model = Model();
 
         // Act
-        var prompt = model.SignOutPrompt;
+        var prompt = await model.SignOutPromptAsync();
 
         // Assert
-        prompt.Should().Be(new ConfirmPrompt("Sign out", "Sign out on this phone? Your log stays on this phone.", "Sign out", "Cancel"));
+        prompt.Title.Should().Be("Sign out");
+        prompt.Message.Should().Contain("leave this phone").And.Contain("sign in again");
+    }
+
+    [Fact]
+    public async Task SignOutPromptAsync_EntriesNotOnTheServer_SaysHowManyWouldBeLost()
+    {
+        // Arrange: an account family on the phone with two records that never reached the server.
+        await _account.SignedInAsync(new StoredSession("a", Expires, "r", Profile, Household, JoinPending: false), CancellationToken.None);
+        _households.ListHouseholdsAsync(Arg.Any<CancellationToken>()).Returns(
+            [HouseholdSettings.Create(Household, VolumeUnit.Millilitres, "Europe/Amsterdam", new HlcStamp(1, 0, new DeviceId(Guid.Parse("7a1c0000-0000-7000-8000-0000000000d1")))).Value]);
+        _moves.HasEverSyncedAsync(Household, Arg.Any<CancellationToken>()).Returns(true);
+        _records.CountPendingAsync(Arg.Any<IReadOnlyCollection<HouseholdId>>(), Arg.Any<CancellationToken>()).Returns(2);
+        using var model = Model();
+
+        // Act
+        var prompt = await model.SignOutPromptAsync();
+
+        // Assert
+        prompt.Message.Should().StartWith("2 entries have not reached the server yet");
     }
 
     [Fact]
@@ -350,7 +372,12 @@ public sealed class AccountViewModelTests : IDisposable
     private AccountViewModel Model() => new(
         _account,
         new SignIn(_api, _google, _households, _device, _deviceName, _account),
-        new SignOut(_accountApi, _account),
+        new SignOutOfPhone(
+            new SignOut(_accountApi, _account),
+            new Families(_account, Substitute.For<IFamilyStore>(), _accountApi, Substitute.For<IHouseholdApi>(), _sessions, _households, _moves,
+                Substitute.For<ISyncState>(), _records, new ProvisionalSettings(Substitute.For<IVersionClock>(), Substitute.For<IDeviceLocale>(), new Microsoft.Extensions.Time.Testing.FakeTimeProvider())),
+            _records,
+            _control),
         new DeleteAccount(_accountApi, _account),
         new RefreshAccount(_accountApi, _sessions, _account),
         _households,

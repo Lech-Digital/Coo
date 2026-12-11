@@ -1,6 +1,8 @@
 using Coo.Domain.CareLog;
 using Coo.Domain.CareLog.Kinds.Diaper;
 using Coo.Domain.CareLog.Kinds.Feeding;
+using Coo.Domain.CareLog.Kinds.Growth;
+using Coo.Domain.CareLog.Kinds.Health;
 using Coo.Domain.CareLog.Kinds.Pump;
 using Coo.Domain.CareLog.Kinds.Sleep;
 
@@ -48,6 +50,35 @@ internal static class Fixtures
         ["pump/v1/left-only.json"] = new PumpDetails(PumpYield.BySide(Ml(70), null).Value),
         ["pump/v1/both-sides.json"] = new PumpDetails(PumpYield.BySide(Ml(70), Ml(55.5m)).Value),
         ["pump/v1/total.json"] = new PumpDetails(PumpYield.OfTotal(Ml(125))),
+        ["growth/v1/all.json"] = GrowthDetails.Create(5_120, 584, 392).Value,
+        ["growth/v1/weight-only.json"] = GrowthDetails.Create(4_380, null, null).Value,
+        ["medicine/v1/with-dose.json"] = MedicineDetails.Create("Vitamin D", "400 IU").Value,
+        ["medicine/v1/no-dose.json"] = MedicineDetails.Create("Paracetamol", null).Value,
+        ["temperature/v1/fever.json"] = TemperatureDetails.Create(38.4m).Value,
+        ["vaccine/v1/name.json"] = VaccineDetails.Create("MMR").Value,
+        ["bath/v1/bath.json"] = new Coo.Domain.CareLog.Kinds.Bath.BathDetails(),
+        ["tummy/v1/tummy.json"] = new Coo.Domain.CareLog.Kinds.Development.TummyDetails(),
+        ["solids/v1/reaction.json"] = Coo.Domain.CareLog.Kinds.Development.SolidsDetails.Create("Peanut butter", "1 spoon", Coo.Domain.CareLog.Kinds.Development.SolidsReaction.Reaction).Value,
+        ["solids/v1/food-only.json"] = Coo.Domain.CareLog.Kinds.Development.SolidsDetails.Create("Carrot puree", null, Coo.Domain.CareLog.Kinds.Development.SolidsReaction.None).Value,
+        ["milestone/v1/preset.json"] = Coo.Domain.CareLog.Kinds.Development.MilestoneDetails.Create("first-smile", null).Value,
+        ["milestone/v1/custom.json"] = Coo.Domain.CareLog.Kinds.Development.MilestoneDetails.Create("custom", "Clapped hands").Value,
+        ["sleepplan/v1/running.json"] = Coo.Domain.CareLog.Kinds.SleepPlan.SleepPlanDetails.Create(
+            [Coo.Domain.Insights.SleepPlanGoal.EarlierBedtime, Coo.Domain.Insights.SleepPlanGoal.FewerNightWakings],
+            Coo.Domain.Insights.SettlingApproach.Fading, new TimeOnly(7, 0)).Value,
+        ["sleepplan/v1/stopped.json"] = Coo.Domain.CareLog.Kinds.SleepPlan.SleepPlanDetails.Create(
+            [Coo.Domain.Insights.SleepPlanGoal.LongerNaps], Coo.Domain.Insights.SettlingApproach.Rhythm, null,
+            [new Coo.Domain.CareLog.Kinds.SleepPlan.AcceptedAdjustment(new DateOnly(2026, 11, 10), Coo.Domain.Insights.PlanAdjustmentKind.LongerWindows, 15)],
+            new DateOnly(2026, 12, 1)).Value,
+        ["milkbag/v1/frozen.json"] = Coo.Domain.CareLog.Kinds.MilkStash.MilkBagDetails.Create(
+            Volume.FromMillilitres(120).Value, Coo.Domain.CareLog.Kinds.MilkStash.MilkPlace.Freezer, label: "night milk", number: 2).Value,
+        ["milkbag/v1/thawed-used.json"] = Coo.Domain.CareLog.Kinds.MilkStash.MilkBagDetails.Create(
+            Volume.FromMillilitres(90).Value, Coo.Domain.CareLog.Kinds.MilkStash.MilkPlace.Fridge,
+            DateTimeOffset.FromUnixTimeMilliseconds(1793091600000), new DateOnly(2026, 11, 5)).Value,
+        ["milkbag/v1/bottle.json"] = Coo.Domain.CareLog.Kinds.MilkStash.MilkBagDetails.Create(
+            Volume.FromMillilitres(150).Value, Coo.Domain.CareLog.Kinds.MilkStash.MilkPlace.Fridge, number: 3,
+            container: Coo.Domain.CareLog.Kinds.MilkStash.MilkContainer.Bottle).Value,
+        ["visit/v1/with.json"] = VisitDetails.Create("Paediatrician").Value,
+        ["visit/v1/empty.json"] = VisitDetails.Create(null).Value,
     };
 
     public static string Read(string relativePath) => File.ReadAllText(Path.Combine(Directory, relativePath)).Trim();

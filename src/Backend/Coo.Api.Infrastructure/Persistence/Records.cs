@@ -145,6 +145,9 @@ internal sealed class BabyProfileRecord
 
     public DateOnly? DueDate { get; init; }
 
+    /// <summary>"girl" or "boy", for the growth chart; null until chosen.</summary>
+    public string? Sex { get; init; }
+
     public required long VersionWallMs { get; init; }
 
     public required int VersionCounter { get; init; }
@@ -301,6 +304,19 @@ internal sealed class SubscriptionRecord
 }
 
 /// <summary><c>advisor_usages</c>: tracks daily question counts per user for rate limiting (Increment 15c).</summary>
+/// <summary>How many AI-logging parses a household made in a day (ADR 0005 §7). Counts only: no text is stored (§8).</summary>
+internal sealed class AiParseUsageRecord
+{
+    public required Guid HouseholdId { get; init; }
+
+    public required DateOnly Date { get; init; }
+
+    public required int ParseCount { get; set; }
+
+    /// <summary>Transcriptions that day: Tell Coo and the Advisor by voice, which have their own allowance.</summary>
+    public int VoiceCount { get; set; }
+}
+
 internal sealed class AdvisorUsageRecord
 {
     public required Guid UserId { get; init; }
@@ -308,6 +324,12 @@ internal sealed class AdvisorUsageRecord
     public required DateOnly Date { get; init; }
 
     public required int QuestionCount { get; set; }
+
+    /// <summary>Sleep plan texts written today (Spec 019 §4), counted apart from questions.</summary>
+    public int PlanCount { get; set; }
+
+    /// <summary>Answers today from Premium's better model, summed over the month against AdvisorPrompt.PremiumBetterPerMonth.</summary>
+    public int BetterCount { get; set; }
 }
 
 /// <summary><c>baby_avatars</c>: tracks synced avatar/photo per baby across the family household.</summary>

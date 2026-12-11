@@ -1,6 +1,6 @@
-# Coo backend, production stack (Spec 008 §2). It runs beside Coldstart, PurePrep and CoreChoice on the same
-# Hetzner host and reuses Coldstart's Caddy (the `coldstart_default` network) for HTTPS. Caddy proxies
-# api.coo.lechdigital.nl to the CONTAINER name `coo-api`.
+# Coo backend, production stack (Spec 008 §2). It runs beside PurePrep, CoreChoice, Cult of Comfort and Coldstart on the
+# same Hetzner host (lechdigital-prod) behind the edge Caddy of Lech-Digital/lechdigital-infra (the `lechdigital_edge`
+# network). Caddy proxies api.coo.lechdigital.nl to the CONTAINER name `coo-api`.
 #
 # Names are product-prefixed (ADR 0001 §5): Compose publishes service names as DNS aliases on the shared
 # network, and a generic name such as "web" or "db" once hijacked a neighbour's traffic.
@@ -16,7 +16,8 @@ services:
       dockerfile: Dockerfile
       args:
         GIT_SHA: ${GIT_SHA:-unknown}
-    image: coo-api
+    # Tagged with the commit by the deploy workflow (lechdigital-infra); deploy-prod.sh builds :latest.
+    image: coo-api:${IMAGE_TAG:-latest}
     container_name: coo-api
     restart: unless-stopped
     depends_on:
@@ -32,11 +33,26 @@ services:
       Auth__SigningKeys__k1: ${AUTH_SIGNING_KEY_K1:?set AUTH_SIGNING_KEY_K1 in .env}
       # App Links (Spec 011b §4.2): the API refuses to start without a signing-certificate fingerprint.
       AppLinks__Sha256CertFingerprints__0: ${APPLINKS_SHA256_DEBUG:?set APPLINKS_SHA256_DEBUG in .env}
+      # Play App Signing's certificate (Play Console → Setup → App signing): Play-installed builds are signed with it,
+      # so invitation links open in them only once it is here (Increment 18). Empty is skipped.
+      AppLinks__Sha256CertFingerprints__1: ${APPLINKS_SHA256_PLAY:-}
+      # Billing (Spec 012): the Play Developer API service account (JSON, one line) verifies purchases. The API refuses to
+      # start without it (ADR 0004 §5), and compose refuses before replacing the running container. The RTDN token is the
+      # ?token= of the Pub/Sub push URL; without it the webhook is off and the hourly recheck keeps purchases current.
+      GooglePlay__CredentialsJson: ${GOOGLE_PLAY_CREDENTIALS_JSON:?set GOOGLE_PLAY_CREDENTIALS_JSON in .env}
+      Billing__RtdnToken: ${BILLING_RTDN_TOKEN:-}
+      # Accounts whose families get Premium without buying (comma-separated emails): the Play reviewers' test account.
+      Billing__ComplimentaryEmails: ${BILLING_COMPLIMENTARY_EMAILS:-}
+      # App versions (/api/app-version): Latest is the version code live on Google Play (phones below it are offered the
+      # update once a day); Minimum forces it (phones below it get the update screen). Raise Minimum only once that version
+      # is live on Play, or older phones are locked out with nothing to install.
+      AppUpdates__Latest: ${APP_UPDATES_LATEST:-33}
+      AppUpdates__Minimum: ${APP_UPDATES_MINIMUM:-29}
       # Invitation codes (Spec 011b §10.3): the pepper of their stored hashes. The API refuses to start without it.
       Invitations__CodePepper: ${INVITATIONS_CODE_PEPPER:?set INVITATIONS_CODE_PEPPER in .env}
     networks:
       - coo_internal
-      - coldstart_default
+      - lechdigital_edge
     expose:
       - "8080"
     mem_limit: 384m
@@ -100,8 +116,8 @@ networks:
   coo_internal:
     name: coo_internal
     internal: true
-  # Coldstart's Caddy lives on this network; joining it lets Caddy reach coo-api by its container name.
-  coldstart_default:
+  # The edge Caddy lives on this network; joining it lets Caddy reach coo-api by its container name.
+  lechdigital_edge:
     external: true
 
 volumes:

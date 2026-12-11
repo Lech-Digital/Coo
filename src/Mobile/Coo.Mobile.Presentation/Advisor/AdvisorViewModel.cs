@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Coo.Mobile.Application.Advisor;
 using Coo.Mobile.Application.Auth;
 using Coo.Mobile.Application.Households;
+using Coo.Mobile.Presentation.Localization;
 
 namespace Coo.Mobile.Presentation.Advisor;
 
@@ -12,8 +13,93 @@ public partial class AdvisorViewModel(
     IAdvisorThreadStore threadStore,
     ISessionStore sessionStore,
     IHouseholdStore householdStore,
-    TimeProvider timeProvider) : ObservableObject, IDisposable
+    TimeProvider timeProvider,
+    BuildAdvisorContext? buildContext = null,
+    Coo.Mobile.Application.AiLogging.IVoiceRecorder? recorder = null,
+    Coo.Mobile.Application.AiLogging.TranscribeVoice? transcribe = null,
+    Coo.Mobile.Application.Insights.GetWeekNote? weekNote = null) : ObservableObject, IDisposable
 {
+    /// <summary>Questions from her own last two weeks, shown first (owner, 2026-11-06); empty without enough logged days.</summary>
+    private IReadOnlyList<string> _personal = [];
+    /// <summary>Recording a spoken question; it goes to Gemini to be written down, then is asked like a typed one.</summary>
+    [ObservableProperty]
+    private bool _isRecording;
+
+    /// <summary>Why a spoken question did not arrive (a used-up allowance, nothing heard); empty otherwise.</summary>
+    [ObservableProperty]
+    private string _voiceMessage = "";
+
+    public bool CanSpeak => recorder?.IsAvailable == true && transcribe is not null;
+
+    /// <summary>
+    /// The mic: records until let go, a tap, or a pause after speaking; the words become the question and are asked at
+    /// once (owner, 2026-10-24: "we should be able to speak to it"). Consent first: the recording leaves the phone.
+    /// </summary>
+    [RelayCommand]
+    private async Task SpeakAsync()
+    {
+        if (!CanSpeak || IsBusy || IsRecording)
+            return;
+        if (EnsureConsentAsync is { } consent && !await consent())
+            return;
+        VoiceMessage = "";
+        IsRecording = true;
+        Coo.Mobile.Application.AiLogging.VoiceRecording? recording;
+        try
+        {
+            recording = await recorder!.RecordAsync(CancellationToken.None);
+        }
+        finally
+        {
+            IsRecording = false;
+        }
+
+        if (recording is null)
+        {
+            VoiceMessage = Strings.Get("Quick.NotHeard");
+            return;
+        }
+
+        IsBusy = true;
+        Coo.Mobile.Application.AiLogging.VoiceText voice;
+        try
+        {
+            var household = (await householdStore.ListHouseholdsAsync(CancellationToken.None)).FirstOrDefault(h => !h.IsDeleted);
+            var baby = household is null ? null : (await householdStore.ListBabiesAsync(household.Id, CancellationToken.None)).FirstOrDefault(b => !b.IsDeleted);
+            IReadOnlyList<string> hints = baby is null ? [] : [baby.Name, .. baby.Nicknames];
+            voice = await transcribe!.ExecuteAsync(recording, Coo.Mobile.Application.AiLogging.TranscribeVoice.ForAdvisor, Strings.Language, hints, CancellationToken.None);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+
+        if (voice.ErrorCode is { } error)
+        {
+            VoiceMessage = error switch
+            {
+                "ai.voice-free-limit" => Strings.Format("Quick.Error.voice-free-limit", voice.Limit ?? 5),
+                "ai.voice-daily-limit" => Strings.Format("Quick.Error.voice-daily-limit", voice.Limit ?? 60),
+                "ai.signed-out" => Strings.Get("Quick.Error.signed-out"),
+                _ => Strings.Get("Quick.VoiceFailed"),
+            };
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(voice.Text))
+        {
+            VoiceMessage = Strings.Get("Quick.NotHeard");
+            return;
+        }
+
+        Question = voice.Text;
+        await AskAsync();
+    }
+
+    /// <summary>Let go, or a tap while recording: the question is what was said so far.</summary>
+    [RelayCommand]
+    private void FinishSpeaking() => recorder?.Finish();
+
     private CancellationTokenSource? _cts;
     private string? _activeRequestId;
     private string[] _allQuestionsPool = [];
@@ -35,13 +121,13 @@ public partial class AdvisorViewModel(
     private string? _currentThreadId;
 
     [ObservableProperty]
-    private string _currentThreadTitle = "New Conversation";
+    private string _currentThreadTitle = Strings.Get("Advisor.NewConversation");
 
     [ObservableProperty]
     private bool _isHistoryOpen;
 
     [ObservableProperty]
-    private string _developmentTitle = "Typical Development";
+    private string _developmentTitle = Strings.Get("Advisor.GuideTitle");
 
     [ObservableProperty]
     private string _developmentSummary = "• Smiling & cooing\n• Tracking objects with eyes\n• Holding head up during tummy time";
@@ -83,17 +169,16 @@ public partial class AdvisorViewModel(
             if (baby?.BirthDate is { } birthDate)
             {
                 var today = DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime);
-                var daysOld = Math.Max(0, today.DayNumber - birthDate.DayNumber);
+                // Corrected age for a baby born early: her development follows the due date, not the birth date.
+                var daysOld = baby.IsBorn ? Coo.Domain.Households.BabyAge.On(baby, today).CorrectedDays : Math.Max(0, today.DayNumber - birthDate.DayNumber);
+                _personal = weekNote is not null && baby.IsBorn
+                    ? await PersonalAsync(householdId.Value, baby, daysOld, TimeZoneInfo.FindSystemTimeZoneById(household?.TimeZoneId ?? TimeZoneInfo.Local.Id))
+                    : [];
 
                 var stage = AdvisorKnowledgeBase.GetStage(daysOld);
                 DevelopmentTitle = stage.StageBadge;
                 DevelopmentSummary = stage.Summary;
-                DevelopmentFullGuide =
-                    $"🏃 Movement & Physical Skills\n{stage.MotorSkills}\n\n" +
-                    $"🧠 Cognitive & Senses\n{stage.CognitiveSensory}\n\n" +
-                    $"💬 Communication & Social\n{stage.SocialSpeech}\n\n" +
-                    $"💤 Rhythm, Sleep & Feeding\n{stage.RhythmSleep}\n\n" +
-                    $"💡 Pediatric Tip\n{stage.PediatricTip}";
+                DevelopmentFullGuide = AdvisorKnowledgeBase.FullGuide(stage);
 
                 _allQuestionsPool = AdvisorKnowledgeBase.GetQuestionPool(daysOld);
                 LoadQuestionBatch();
@@ -102,9 +187,9 @@ public partial class AdvisorViewModel(
         }
 
         // Fallback if no baby or birth date is configured
-        DevelopmentTitle = "Development & Milestone Guide";
-        DevelopmentSummary = "Track your baby's physical, sensory, and social milestones and ask any pediatric questions.";
-        DevelopmentFullGuide = "Explore age-appropriate insights on feeding, safe sleep rhythms, tummy time exercises, and growth milestones.";
+        DevelopmentTitle = Strings.Get("Advisor.GuideTitle");
+        DevelopmentSummary = Strings.Get("Advisor.GuideSummary");
+        DevelopmentFullGuide = "";
         _allQuestionsPool = AdvisorKnowledgeBase.GetFallbackQuestions();
         LoadQuestionBatch();
     }
@@ -114,11 +199,29 @@ public partial class AdvisorViewModel(
         SuggestedQuestions.Clear();
         if (_allQuestionsPool.Length == 0) return;
 
-        var count = Math.Min(5, _allQuestionsPool.Length);
+        foreach (var question in _personal)
+            SuggestedQuestions.Add(question);
+        var count = Math.Min(5 - _personal.Count, _allQuestionsPool.Length);
         for (var i = 0; i < count; i++)
         {
             var idx = (_poolRotationIndex + i) % _allQuestionsPool.Length;
             SuggestedQuestions.Add(_allQuestionsPool[idx]);
+        }
+    }
+
+    /// <summary>This week against the week before, from her log; at most two questions.</summary>
+    private async Task<IReadOnlyList<string>> PersonalAsync(
+        Coo.Domain.Common.HouseholdId household, Coo.Domain.Households.BabyProfile baby, int correctedDays, TimeZoneInfo zone)
+    {
+        try
+        {
+            var note = await weekNote!.ExecuteAsync(household, baby, zone, timeProvider.GetLocalNow(), CancellationToken.None);
+            return note is null ? [] : AdvisorKnowledgeBase.PersonalQuestions(baby.Name, correctedDays, note.Comparison, note.Naps);
+        }
+        catch (Exception)
+        {
+            // A question list is never worth an error: the age's questions are enough.
+            return [];
         }
     }
 
@@ -218,17 +321,25 @@ public partial class AdvisorViewModel(
 
         IsBusy = false;
         CurrentThreadId = null;
-        CurrentThreadTitle = "New Conversation";
+        CurrentThreadTitle = Strings.Get("Advisor.NewConversation");
         Messages.Clear();
         HasStartedChat = false;
         IsHistoryOpen = false;
         Question = string.Empty;
     }
 
+    /// <summary>
+    /// Asks, once, for consent to send the question and a log summary to Google's Gemini (GDPR Art. 9(2)(a): health
+    /// data about a child, to a third party). Set by the page; true when given.
+    /// </summary>
+    public Func<Task<bool>>? EnsureConsentAsync { get; set; }
+
     [RelayCommand]
     private async Task AskAsync()
     {
         if (string.IsNullOrWhiteSpace(Question) || IsBusy) return;
+        if (EnsureConsentAsync is { } consent && !await consent())
+            return;
 
         var text = Question.Trim();
         Question = string.Empty;
@@ -285,30 +396,33 @@ public partial class AdvisorViewModel(
         try
         {
             var session = await sessionStore.GetAsync(token);
-            if (session == null)
+            // The family on screen, as on Today and Log: a member of someone else's family asks about that baby
+            // (owner's finding: it asked about his own empty family and was told nothing had been logged).
+            var household = (await householdStore.ListHouseholdsAsync(token)).FirstOrDefault(h => !h.IsDeleted);
+            var householdId = household?.Id ?? session?.AccountHousehold;
+            var baby = householdId is { } h ? (await householdStore.ListBabiesAsync(h, token)).FirstOrDefault(b => !b.IsDeleted) : null;
+            if (session == null || householdId is null || baby is null)
             {
                 if (_activeRequestId == requestId && CurrentThreadId == threadId && !token.IsCancellationRequested)
-                {
-                    Messages.Add(new AdvisorMessageItem { Text = "You must be signed in to ask questions.", IsUser = false, Timestamp = timeProvider.GetUtcNow() });
-                }
+                    Messages.Add(new AdvisorMessageItem { Text = Strings.Get("Advisor.SignIn"), IsUser = false, IsError = true, Timestamp = timeProvider.GetUtcNow() });
                 return;
             }
 
-            var babies = await householdStore.ListBabiesAsync(session.AccountHousehold, token);
-            var babyId = babies.FirstOrDefault(b => !b.IsDeleted)?.Id.Value ?? session.AccountHousehold.Value;
-
             var history = Messages.Take(Messages.Count - 1)
-                .Where(m => !m.Text.StartsWith("Error ", StringComparison.Ordinal))
+                .Where(m => !m.IsError)
                 .Select(m => new AdvisorMessageHistory { Text = m.Text, IsUser = m.IsUser })
                 .ToList();
 
+            var zone = household is null ? TimeZoneInfo.Local : TimeZoneInfo.FindSystemTimeZoneById(household.TimeZoneId);
             var request = new AskAdvisorRequest
             {
-                HouseholdId = session.AccountHousehold.Value,
-                BabyId = babyId,
+                HouseholdId = householdId.Value.Value,
+                BabyId = baby.Id.Value,
                 Question = text,
-                TimeZoneId = TimeZoneInfo.Local.Id,
-                History = history
+                TimeZoneId = zone.Id,
+                History = history,
+                Language = Strings.Language,
+                Context = buildContext is null ? null : await buildContext.ExecuteAsync(householdId.Value, baby.Id, zone, timeProvider.GetUtcNow(), token),
             };
 
             var response = await api.AskAsync(request, token);
@@ -317,7 +431,7 @@ public partial class AdvisorViewModel(
             if (token.IsCancellationRequested || _activeRequestId != requestId)
             {
                 // Optionally save response to background thread
-                if (response?.Answer != null)
+                if (response?.Answer != null && response.ErrorCode is null)
                 {
                     currentThread.Messages.Add(new AdvisorMessageItem { Text = response.Answer, IsUser = false, Timestamp = timeProvider.GetUtcNow() });
                     currentThread.LastUpdatedAt = timeProvider.GetUtcNow();
@@ -328,13 +442,15 @@ public partial class AdvisorViewModel(
 
             if (CurrentThreadId == threadId)
             {
-                var answerText = response?.Answer ?? "Sorry, no answer could be retrieved.";
+                var failed = response?.ErrorCode is not null || string.IsNullOrWhiteSpace(response?.Answer);
+                var answerText = failed ? ErrorText(response?.ErrorCode, response?.Limit) : response!.Answer!;
                 var nowMsg = timeProvider.GetUtcNow();
                 var assistantMsg = new AdvisorMessageItem
                 {
                     Id = Guid.CreateVersion7(nowMsg).ToString("N"),
                     Text = answerText,
                     IsUser = false,
+                    IsError = failed,
                     Timestamp = nowMsg
                 };
                 Messages.Add(assistantMsg);
@@ -353,10 +469,12 @@ public partial class AdvisorViewModel(
         {
             if (!token.IsCancellationRequested && _activeRequestId == requestId && CurrentThreadId == threadId)
             {
+                System.Diagnostics.Debug.WriteLine($"Advisor request failed: {ex}");
                 Messages.Add(new AdvisorMessageItem
                 {
-                    Text = $"Error connecting to Advisor API: {ex.Message}",
+                    Text = Strings.Get("Advisor.Error.offline"),
                     IsUser = false,
+                    IsError = true,
                     Timestamp = timeProvider.GetUtcNow()
                 });
             }
@@ -370,4 +488,11 @@ public partial class AdvisorViewModel(
             }
         }
     }
+
+    internal static string ErrorText(string? code, int? limit) => code switch
+    {
+        "advisor.daily-limit" => Strings.Format("Advisor.Error.daily-limit", limit ?? 20),
+        "advisor.free-limit" => Strings.Format("Advisor.Error.free-limit", limit ?? 3),
+        _ => Strings.Get("Advisor.Error.unavailable"),
+    };
 }

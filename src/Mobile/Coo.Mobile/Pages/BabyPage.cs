@@ -36,12 +36,48 @@ public sealed class BabyPage : ContentPage
         base.OnAppearing();
         await _model.LoadAsync();
         _pickerSheet = new AvatarPickerSheet(_model);
+        var loadingIndicator = new ActivityIndicator
+        {
+            IsRunning = true,
+            Color = Color.FromArgb("#70C1B3"),
+            WidthRequest = 48,
+            HeightRequest = 48,
+            HorizontalOptions = LayoutOptions.Center,
+        };
+        var loadingText = Ui.Text("Creating Magic AI Avatar…", "Body", "Ink");
+        loadingText.HorizontalOptions = LayoutOptions.Center;
+        var loadingSubtext = Ui.Text("Analyzing photo and illustrating baby features", "Label", "Ink2");
+        loadingSubtext.HorizontalOptions = LayoutOptions.Center;
+
+        var loadingCard = new Card(new VerticalStackLayout
+        {
+            Spacing = 12,
+            Padding = new Thickness(24, 20),
+            HorizontalOptions = LayoutOptions.Center,
+            VerticalOptions = LayoutOptions.Center,
+            Children = { loadingIndicator, loadingText, loadingSubtext }
+        });
+        loadingCard.HorizontalOptions = LayoutOptions.Center;
+        loadingCard.VerticalOptions = LayoutOptions.Center;
+
+        var loadingOverlay = new Grid
+        {
+            BackgroundColor = Color.FromRgba(0, 0, 0, 0.4),
+            HorizontalOptions = LayoutOptions.Fill,
+            VerticalOptions = LayoutOptions.Fill,
+            InputTransparent = false,
+            Children = { loadingCard }
+        };
+        loadingOverlay.SetBinding(VisualElement.IsVisibleProperty, new Binding(nameof(BabyProfileViewModel.IsGeneratingAvatar), source: _model));
+
         var pageRoot = new Grid
         {
             Children =
             {
+                new Backdrop(),
                 new ScrollView { Content = Build() },
                 _pickerSheet,
+                loadingOverlay,
             }
         };
         Content = pageRoot;
@@ -51,7 +87,9 @@ public sealed class BabyPage : ContentPage
     {
         var avatarHero = BuildAvatarHero();
         var name = TextEntry(nameof(BabyProfileViewModel.Name), Strings.Get("Setup.Name"));
-        var nicknames = TextEntry(nameof(BabyProfileViewModel.Nicknames), Strings.Get("Baby.NicknamesHint"));
+
+        var girl = new Button { Text = Strings.Get("Baby.Girl"), Command = _model.ChooseSexCommand, CommandParameter = Coo.Domain.Households.BabySex.Girl };
+        var boy = new Button { Text = Strings.Get("Baby.Boy"), Command = _model.ChooseSexCommand, CommandParameter = Coo.Domain.Households.BabySex.Boy };
 
         var birthLabel = Ui.Text(Strings.Get("Setup.BirthDate"), "Label");
         var birth = DatePicker(nameof(BabyProfileViewModel.BirthDate), max: _model.Today);
@@ -69,13 +107,15 @@ public sealed class BabyPage : ContentPage
 
         void Sync()
         {
+            girl.SetDynamicResource(VisualElement.StyleProperty, _model.Sex == Coo.Domain.Households.BabySex.Girl ? "PrimaryButton" : "GhostButton");
+            boy.SetDynamicResource(VisualElement.StyleProperty, _model.Sex == Coo.Domain.Households.BabySex.Boy ? "PrimaryButton" : "GhostButton");
             birthLabel.IsVisible = birth.IsVisible = bornEarly.IsVisible = _model.IsBorn;
             dueLabel.IsVisible = due.IsVisible = !_model.IsBorn || _model.HasDueDate;
         }
 
         _model.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is nameof(BabyProfileViewModel.HasDueDate) or nameof(BabyProfileViewModel.IsBorn))
+            if (e.PropertyName is nameof(BabyProfileViewModel.HasDueDate) or nameof(BabyProfileViewModel.IsBorn) or nameof(BabyProfileViewModel.Sex))
                 Sync();
             if (e.PropertyName is nameof(BabyProfileViewModel.AvatarRef))
                 RebuildAvatarHero(avatarHero);
@@ -92,8 +132,9 @@ public sealed class BabyPage : ContentPage
                 avatarHero,
                 Ui.Text(Strings.Get("Setup.Name"), "Label").Tap(l => l.Margin = new Thickness(0, 8, 0, 0)),
                 name,
-                Ui.Text(Strings.Get("Baby.Nicknames"), "Label"),
-                nicknames,
+                Ui.Text(Strings.Get("Baby.Sex"), "Label"),
+                new HorizontalStackLayout { Spacing = 8, Children = { girl, boy } },
+                Ui.Text(Strings.Get("Baby.SexHint"), "Meta", "Ink2"),
                 birthLabel,
                 birth,
                 bornEarly,
@@ -156,61 +197,43 @@ public sealed class BabyPage : ContentPage
         container.Content = stack;
     }
 
+    /// <summary>The avatar's choices in Coo's dialog: a preset, a photo, adjusting it, the AI illustration, or none.</summary>
     private async Task ShowAvatarOptionsAsync()
     {
         var isPremium = _model.IsPremium;
-        var magicAiOption = isPremium ? "✨ Generate Magic AI Avatar (Premium)" : "✨ Generate Magic AI Avatar (Upgrade to Premium)";
         var hasLocalPhoto = _model.AvatarRef != null && _model.AvatarRef.StartsWith("file:", StringComparison.OrdinalIgnoreCase);
-
-        var options = new List<string>
+        var actions = new List<(string Label, Func<Task> Run)>
         {
-            "🐻 Choose Preset Avatar",
-            "📷 Take Photo",
-            "🖼️ Choose from Gallery",
+            (Strings.Get("Avatar.Preset"), ShowPresetSelectorAsync),
+            (Strings.Get("Photo.Take"), TakePhotoAsync),
+            (Strings.Get("Photo.Choose"), PickPhotoAsync),
         };
         if (hasLocalPhoto)
-            options.Add("✂️ Adjust Current Photo");
-        options.Add(magicAiOption);
-
-        var action = await DisplayActionSheetAsync(
-            "Baby Avatar",
-            "Cancel",
-            _model.AvatarRef != null ? "Remove Avatar (Use Monogram)" : null,
-            options.ToArray());
-
-        if (action == "🐻 Choose Preset Avatar")
         {
-            await ShowPresetSelectorAsync();
-        }
-        else if (action == "📷 Take Photo")
-        {
-            await TakePhotoAsync();
-        }
-        else if (action == "🖼️ Choose from Gallery")
-        {
-            await PickPhotoAsync();
-        }
-        else if (action == "✂️ Adjust Current Photo" && hasLocalPhoto)
-        {
-            var path = _model.AvatarRef!["file:".Length..];
-            if (File.Exists(path))
+            actions.Add((Strings.Get("Avatar.Adjust"), async () =>
             {
-                await Navigation.PushAsync(new AdjustAvatarPage(path, _model));
-            }
+                var path = _model.AvatarRef!["file:".Length..];
+                if (File.Exists(path))
+                    await Navigation.PushAsync(new AdjustAvatarPage(path, _model));
+            }));
         }
-        else if (action == magicAiOption)
+
+        actions.Add((Strings.Get(isPremium ? "Avatar.Magic" : "Avatar.MagicPremium"), async () =>
         {
             if (!isPremium)
             {
-                await DisplayAlertAsync("Coo Premium", "Magic AI Avatars are exclusively available for Coo Premium subscribers.", "OK");
+                await Components.CooDialog.AlertAsync(this, "Mochi Premium", Strings.Get("Avatar.PremiumOnly"));
                 return;
             }
+
             await GenerateMagicAvatarAsync();
-        }
-        else if (action == "Remove Avatar (Use Monogram)")
-        {
-            await _model.ClearAvatarCommand.ExecuteAsync(null);
-        }
+        }));
+        if (_model.AvatarRef != null)
+            actions.Add((Strings.Get("Avatar.Remove"), () => _model.ClearAvatarCommand.ExecuteAsync(null)));
+
+        var chosen = await Components.CooDialog.ChooseAsync(this, Strings.Get("Avatar.Title"), [.. actions.Select(a => a.Label)]);
+        if (chosen >= 0)
+            await actions[chosen].Run();
     }
 
     private async Task ShowPresetSelectorAsync()
@@ -227,6 +250,8 @@ public sealed class BabyPage : ContentPage
         {
             if (MediaPicker.Default.IsCaptureSupported)
             {
+                if (!await Components.CooDialog.PrimeAsync<Permissions.Camera>(this, "Permission.CameraTitle", "Permission.CameraBody"))
+                    return;
                 var photo = await MediaPicker.Default.CapturePhotoAsync();
                 if (photo != null)
                 {
@@ -242,12 +267,14 @@ public sealed class BabyPage : ContentPage
             }
             else
             {
-                await DisplayAlertAsync("Camera", "Camera capture is not supported on this device.", "OK");
+                await Components.CooDialog.AlertAsync(this, Strings.Get("Avatar.Title"), Strings.Get("Avatar.NoCamera"));
             }
         }
-        catch (Exception ex)
+#pragma warning disable CA1031 // The camera refusing says so in Coo's words; it never takes the page down.
+        catch (Exception)
+#pragma warning restore CA1031
         {
-            await DisplayAlertAsync("Error", $"Could not capture photo: {ex.Message}", "OK");
+            await Components.CooDialog.AlertAsync(this, Strings.Get("Avatar.Title"), Strings.Get("Error.Generic"));
         }
     }
 
@@ -269,9 +296,11 @@ public sealed class BabyPage : ContentPage
                 await Navigation.PushAsync(new AdjustAvatarPage(targetPath, _model));
             }
         }
-        catch (Exception ex)
+#pragma warning disable CA1031 // As above.
+        catch (Exception)
+#pragma warning restore CA1031
         {
-            await DisplayAlertAsync("Error", $"Could not select photo: {ex.Message}", "OK");
+            await Components.CooDialog.AlertAsync(this, Strings.Get("Avatar.Title"), Strings.Get("Error.Generic"));
         }
     }
 
@@ -279,22 +308,16 @@ public sealed class BabyPage : ContentPage
     {
         try
         {
-            var sourceChoice = await DisplayActionSheetAsync(
-                "Select Baby Photo for AI Avatar",
-                "Cancel",
-                null,
-                "📷 Take Photo",
-                "🖼️ Choose from Gallery");
-
-            if (sourceChoice == "Cancel" || string.IsNullOrEmpty(sourceChoice))
+            var sourceChoice = await Components.CooDialog.ChooseAsync(this, Strings.Get("Avatar.MagicSource"), [Strings.Get("Photo.Take"), Strings.Get("Photo.Choose")]);
+            if (sourceChoice < 0)
                 return;
 
             FileResult? photo = null;
-            if (sourceChoice == "📷 Take Photo")
+            if (sourceChoice == 0)
             {
                 if (!MediaPicker.Default.IsCaptureSupported)
                 {
-                    await DisplayAlertAsync("Camera", "Camera capture is not supported on this device.", "OK");
+                    await Components.CooDialog.AlertAsync(this, Strings.Get("Avatar.Title"), Strings.Get("Avatar.NoCamera"));
                     return;
                 }
                 photo = await MediaPicker.Default.CapturePhotoAsync();
@@ -308,30 +331,110 @@ public sealed class BabyPage : ContentPage
             if (photo == null)
                 return;
 
-            using var memStream = new MemoryStream();
-            await using (var stream = await photo.OpenReadAsync())
+            _model.IsGeneratingAvatar = true;
+            string base64;
+            try
             {
-                await stream.CopyToAsync(memStream);
+                base64 = await PrepareImageForAiAsync(photo);
             }
-            var base64 = Convert.ToBase64String(memStream.ToArray());
+            catch
+            {
+                _model.IsGeneratingAvatar = false;
+                throw;
+            }
 
             var id = Guid.CreateVersion7(_model.Time.GetUtcNow()).ToString("N");
             var targetPath = Path.Combine(FileSystem.AppDataDirectory, $"ai_avatar_{id}.png");
             var success = await _model.GenerateAiAvatarAsync(base64, targetPath);
             if (!success)
             {
-                var errorMsg = !string.IsNullOrEmpty(_model.Error) ? _model.Error : "Could not generate avatar from this photo.";
-                await DisplayAlertAsync("AI Avatar", errorMsg, "OK");
+                var errorMsg = !string.IsNullOrEmpty(_model.Error) ? _model.Error : Strings.Get("Avatar.Failed");
+                await Components.CooDialog.AlertAsync(this, Strings.Get("Avatar.Title"), errorMsg);
             }
             else
             {
-                await DisplayAlertAsync("Magic AI Avatar", "Your baby's custom illustrated avatar has been generated and set!", "OK");
+                await Components.CooDialog.AlertAsync(this, Strings.Get("Avatar.Title"), Strings.Get("Avatar.Done"));
             }
         }
-        catch (Exception ex)
+#pragma warning disable CA1031 // As above.
+        catch (Exception)
+#pragma warning restore CA1031
         {
-            await DisplayAlertAsync("Error", $"Could not generate avatar: {ex.Message}", "OK");
+            await Components.CooDialog.AlertAsync(this, Strings.Get("Avatar.Title"), Strings.Get("Avatar.Failed"));
         }
+    }
+
+    private Task<string> PrepareImageForAiAsync(FileResult photo)
+    {
+        return Task.Run(async () =>
+        {
+            var id = Guid.CreateVersion7(_model.Time.GetUtcNow()).ToString("N");
+            var tempPath = Path.Combine(FileSystem.CacheDirectory, $"temp_ai_{id}.jpg");
+            try
+            {
+                await using (var inStream = await photo.OpenReadAsync())
+                await using (var outStream = File.Create(tempPath))
+                {
+                    await inStream.CopyToAsync(outStream);
+                }
+
+                // 1. Read EXIF orientation
+                var exif = new Android.Media.ExifInterface(tempPath);
+                var orientation = exif.GetAttributeInt(Android.Media.ExifInterface.TagOrientation, (int)Android.Media.Orientation.Normal);
+                int degrees = orientation switch
+                {
+                    (int)Android.Media.Orientation.Rotate90 => 90,
+                    (int)Android.Media.Orientation.Rotate180 => 180,
+                    (int)Android.Media.Orientation.Rotate270 => 270,
+                    _ => 0
+                };
+
+                // 2. Decode bitmap
+                var original = Android.Graphics.BitmapFactory.DecodeFile(tempPath)
+                    ?? throw new InvalidOperationException("Could not decode selected photo.");
+
+                Android.Graphics.Bitmap oriented;
+                if (degrees != 0)
+                {
+                    var matrix = new Android.Graphics.Matrix();
+                    matrix.PostRotate(degrees);
+                    oriented = Android.Graphics.Bitmap.CreateBitmap(original, 0, 0, original.Width, original.Height, matrix, true)!;
+                    if (oriented != original) original.Recycle();
+                }
+                else
+                {
+                    oriented = original;
+                }
+
+                // 3. Downscale to max 768px on longest edge
+                int maxDim = 768;
+                int w = oriented.Width;
+                int h = oriented.Height;
+                if (w > maxDim || h > maxDim)
+                {
+                    float ratio = Math.Min((float)maxDim / w, (float)maxDim / h);
+                    int targetW = (int)(w * ratio);
+                    int targetH = (int)(h * ratio);
+                    var scaled = Android.Graphics.Bitmap.CreateScaledBitmap(oriented, targetW, targetH, true)!;
+                    if (scaled != oriented) oriented.Recycle();
+                    oriented = scaled;
+                }
+
+                // 4. Compress to clean JPEG quality 85
+                using var ms = new MemoryStream();
+                oriented.Compress(Android.Graphics.Bitmap.CompressFormat.Jpeg!, 85, ms);
+                oriented.Recycle();
+
+                return Convert.ToBase64String(ms.ToArray());
+            }
+            finally
+            {
+                if (File.Exists(tempPath))
+                {
+                    try { File.Delete(tempPath); } catch { }
+                }
+            }
+        });
     }
 
     private static View TextEntry(string property, string placeholder)
@@ -345,7 +448,8 @@ public sealed class BabyPage : ContentPage
 
     private static View DatePicker(string property, DateTime max)
     {
-        var picker = new DatePicker { MaximumDate = max, FontFamily = "FigtreeRegular", FontSize = 17, Format = "D" };
+        // "17 Sep 2026": the long format ("Thursday, September 17, 2026") was cut off with large text (2026-11-05).
+        var picker = new DatePicker { MaximumDate = max, FontFamily = "FigtreeRegular", FontSize = 17, Format = "d MMM yyyy" };
         picker.SetBinding(Microsoft.Maui.Controls.DatePicker.DateProperty, property);
         picker.SetDynamicResource(Microsoft.Maui.Controls.DatePicker.TextColorProperty, "Ink");
         return Ui.Rounded(picker, "Surface", 12, new Thickness(16, 4), "Line");

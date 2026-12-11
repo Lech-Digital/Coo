@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Coo.Domain.CareLog.Kinds.Feeding;
 using Coo.Domain.Common;
 using Coo.Mobile.Components;
 using Coo.Mobile.Presentation.Localization;
@@ -20,7 +21,15 @@ internal sealed record SectionHost(
     Action OpenEarlier,
     TodayViewModel Today,
     Action SwitchToLog,
-    Action SwitchToAdvisor);
+    Action SwitchToAdvisor,
+    Action OpenVoice,
+    Action OpenHealth,
+    Action<NextUpSection> OpenSleepWhy,
+    Action OpenPremium,
+    Action? OpenSleepPlan = null,
+    Action? ChooseBaby = null,
+    Action? OpenMilkStash = null,
+    Action<string>? ShareText = null);
 
 /// <summary>
 /// A view that redraws when its source changes, coalesced to one redraw per change burst. Off screen it only notes the
@@ -118,18 +127,23 @@ internal static class SectionViews
     public static View Create(IHomeSection section, SectionHost host) => section switch
     {
         BabyHeaderSection s => Live(s, () => Header(s, host)),
+        SiblingsSection s => Live(s, () => Siblings(s, host)),
+        HandoverSection s => Live(s, () => Handover(s, host)),
+        LastNightSection s => Live(s, () => LastNight(s)),
         DueDateSection s => Live(s, () => DueDate(s)),
         StatusHeroSection s => Live(s, () => Hero(s), nameof(StatusHeroSection.Eyebrow), nameof(StatusHeroSection.Value), nameof(StatusHeroSection.Context)),
         RunningSection s => Live(s, () => RunningCards(s.Items, night: false, host)),
         AttentionSection s => Live(s, () => Attention(s, host)),
         LogTilesSection s => Live(s, () => Tiles(s, host)),
         NextUpSection s => Live(s, () => NextUp(s, host)),
+        WeekSection s => Live(s, () => Week(s)),
         DailyProgressSection s => Live(s, () => DailyProgress(s)),
         AdvisorTipSection s => Live(s, () => AdvisorTip(s, host)),
         RecentActivitySection s => Live(s, () => RecentActivity(s, host)),
         TimelineSection s => Live(s, () => Timeline(s, host)),
         NightSection s => Live(s, () => Night(s, host), nameof(NightSection.Title)),
         PausedSection s => Live(s, () => Paused(s)),
+        ViewOnlySection s => Live(s, () => ViewOnly(s)),
         _ => new ContentView(),
     };
 
@@ -162,21 +176,102 @@ internal static class SectionViews
         return view;
     }
 
+    /// <summary>
+    /// The top bar (<see cref="PageFrame.Bar"/>) and the page title: "Today", with "Lena · 7 weeks · Thursday 5 November"
+    /// under it and her picture beside it when she has one. With twins or siblings the title chooses the baby.
+    /// </summary>
     private static View Header(BabyHeaderSection s, SectionHost host)
     {
-        var mark = CooBrand.CreateMark(s.IsPremium, host.Today.IsNight, longPress: host.OpenDebug, fontSize: 24);
-        var avatar = CooAvatar.Create(s.AvatarRef, s.Initial, 38);
-        var chip = Ui.Rounded(new HorizontalStackLayout
-        {
-            Spacing = 8,
-            Children = { avatar, Ui.Text($"{s.BabyName} · {s.Age}", "BodyStrong").Tap(l => l.VerticalOptions = LayoutOptions.Center) },
-        }, "Surface", 999, new Thickness(5, 5, 14, 5), "Line");
+        var bar = PageFrame.Bar(CooBrand.CreateMark(s.IsPremium, host.Today.IsNight, longPress: host.OpenDebug, fontSize: PageFrame.WordmarkSize), ThemeSwitch(host));
+        var line = s.BabyName.Length == 0 ? s.Date : $"{s.BabyName} · {s.Age} · {s.Date}{(s.HasSiblings ? " ▾" : "")}";
+        var avatar = s.AvatarRef is { Length: > 0 } avatarRef ? CooAvatar.Create(avatarRef, s.Initial, 48) : null;
+        var title = PageFrame.Title(Strings.Get("Section.Today"), line, avatar);
+        title.Margin = new Thickness(PageFrame.Side, 0, PageFrame.Side, 4);
+        if (s.HasSiblings && host.ChooseBaby is { } choose)
+            title.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(choose) });
+        return new VerticalStackLayout { Children = { bar, title } };
+    }
 
-        var grid = new Grid { ColumnDefinitions = [new(GridLength.Star), new(GridLength.Auto), new(GridLength.Auto)], ColumnSpacing = 4, Padding = new Thickness(24, 16, 24, 8) };
-        grid.Add(mark, 0);
-        grid.Add(ThemeSwitch(host), 1);
-        grid.Add(chip, 2);
-        return grid;
+    private static View LastNight(LastNightSection s)
+    {
+        if (s.First.Length == 0)
+            return new ContentView();
+        var look = EventAppearance.For("sleep");
+        var stack = new VerticalStackLayout { Spacing = 4 };
+        var title = new HorizontalStackLayout { Spacing = 8 };
+        title.Add(new Icon(IconGeometry.Sleep, look.Ink, 18) { VerticalOptions = LayoutOptions.Center });
+        title.Add(Ui.Text(Strings.Get("Night.Title"), "BodyStrong", look.Ink).Tap(l => l.VerticalOptions = LayoutOptions.Center));
+        stack.Add(title);
+        stack.Add(Ui.Text(s.First, "Body"));
+        if (s.Second.Length > 0)
+            stack.Add(Ui.Text(s.Second, "Meta", "Ink2"));
+        return Ui.Rounded(stack, look.Tint, 18, new Thickness(16, 12)).Tap(v => v.Margin = new Thickness(24, 12, 24, 0));
+    }
+
+    /// <summary>
+    /// "While you were away" and the nanny's handover: who looked after the baby and when, what happened as chips, and
+    /// Got it / Seen (a parent) or Share (the caregiver). The away card is outlined in the accent (owner, 2026-11-05).
+    /// </summary>
+    private static View Handover(HandoverSection s, SectionHost host)
+    {
+        if (s.Cards.Count == 0)
+            return new ContentView();
+        var stack = new VerticalStackLayout { Spacing = 10, Margin = new Thickness(PageFrame.Side, 8, PageFrame.Side, 0) };
+        foreach (var card in s.Cards)
+        {
+            var body = new VerticalStackLayout { Spacing = 10 };
+            var head = new VerticalStackLayout { Spacing = 1 };
+            head.Add(Ui.Text(card.Title, "BodyStrong").Tap(l => l.FontSize = 16));
+            head.Add(Ui.Text(card.Span, "Meta", "Ink2"));
+            body.Add(head);
+            var chips = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap };
+            foreach (var line in card.Lines)
+                chips.Add(Ui.Rounded(Ui.Text(line, "Meta", "AccentInk").Tap(l => l.FontFamily = "FigtreeSemiBold"), "AccentSoft", 15, new Thickness(10, 6)).Tap(c => c.Margin = new Thickness(0, 0, 6, 6)));
+            body.Add(chips);
+            var (person, last, text) = (card.Person, card.Last, card.ShareText);
+            var label = Strings.Get(card.IsMine ? "Handover.Share" : card.IsAway ? "Away.GotIt" : "Handover.Seen");
+            Func<Task> act = card.IsMine
+                ? () => { host.ShareText?.Invoke(text); return Task.CompletedTask; }
+                : card.IsAway ? host.Today.DismissAwayAsync : () => host.Today.MarkHandoverSeenAsync(person, last);
+            var button = card.IsAway ? PageFrame.Primary(label, act) : PageFrame.Secondary(label, act);
+            body.Add(button);
+            var frame = Ui.Rounded(body, "Glass", 22, new Thickness(16), card.IsAway ? "Accent" : "GlassLine");
+            if (card.IsAway)
+                frame.StrokeThickness = 1.5;
+            stack.Add(frame);
+        }
+
+        return stack;
+    }
+
+    private static View Siblings(SiblingsSection s, SectionHost host)
+    {
+        if (s.Siblings.Count == 0)
+            return new ContentView();
+        var stack = new VerticalStackLayout { Spacing = 8, Margin = new Thickness(24, 4, 24, 0) };
+        foreach (var sibling in s.Siblings)
+        {
+            var row = Ui.Rounded(new HorizontalStackLayout
+            {
+                Spacing = 6,
+                Children = { Ui.Text(sibling.Name, "BodyStrong"), Ui.Text("· " + sibling.Line, "Body", "Ink2") },
+            }, "Surface", 14, new Thickness(14, 10), "Line");
+            var id = sibling.Id;
+            row.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(async () => await host.Today.FocusAsync(id)) });
+            SemanticProperties.SetDescription(row, $"{Strings.Get("Sibling.Choose")} {sibling.Name}: {sibling.Line}");
+            stack.Add(row);
+        }
+
+        // "Log for both": diapers, bottles and sleeps go to each of them, until turned off.
+        if (s.LogForAllLabel.Length > 0)
+        {
+            var toggle = new Button { Text = (s.LogForAll ? "✓ " : "") + s.LogForAllLabel, HorizontalOptions = LayoutOptions.Start };
+            toggle.SetDynamicResource(VisualElement.StyleProperty, s.LogForAll ? "PrimaryButton" : "GhostButton");
+            toggle.Clicked += async (_, _) => await host.Today.ToggleLogForAllAsync();
+            stack.Add(toggle);
+        }
+
+        return stack;
     }
 
     private static View DueDate(DueDateSection s)
@@ -204,17 +299,46 @@ internal static class SectionViews
         return Ui.Rounded(Ui.Text(s.Text, "Body"), "Surface", 12, new Thickness(16, 12), "Line").Tap(v => v.Margin = new Thickness(24, 8, 24, 0));
     }
 
-    private static View Hero(StatusHeroSection s) => new VerticalStackLayout
+    /// <summary>
+    /// The status card: Mochi (ears up awake, ears down asleep), "AWAKE FOR", the time and since when. While a sleep runs
+    /// its timer card is the status card instead (one card, not two: owner, 2026-11-05). "No sleep logged yet" is a
+    /// plain line. Eyebrow, value and context are bound in place, so the clock ticking never rebuilds it.
+    /// </summary>
+    private static View Hero(StatusHeroSection s)
     {
-        Padding = new Thickness(24, 20, 24, 4),
-        Spacing = 6,
-        Children =
+        if (s.ShownByTimer)
+            return new ContentView();
+        var value = Bound(s, nameof(StatusHeroSection.Value), s.Eyebrow.Length == 0 ? "Section" : "Hero");
+        if (s.Eyebrow.Length > 0)
+            value.FontSize = 42;
+        if (s.Mood == MochiMood.None)
+            return value.Tap(v => v.Margin = new Thickness(PageFrame.Side, 12, PageFrame.Side, 0));
+
+        var mochi = new Image
         {
-            Bound(s, nameof(StatusHeroSection.Eyebrow), "Label", upper: true),
-            Bound(s, nameof(StatusHeroSection.Value), s.Eyebrow.Length == 0 ? "Section" : "Hero"),
-            Bound(s, nameof(StatusHeroSection.Context), "Body"),
-        },
-    };
+            Source = s.Mood == MochiMood.Asleep ? "mochi_asleep.png" : "mochi_awake.png",
+            WidthRequest = 56,
+            HeightRequest = 56,
+            VerticalOptions = LayoutOptions.Center,
+            Aspect = Aspect.AspectFit,
+        };
+        AutomationProperties.SetIsInAccessibleTree(mochi, false); // decoration: the eyebrow already says awake or asleep
+        var text = new VerticalStackLayout
+        {
+            Spacing = 0,
+            VerticalOptions = LayoutOptions.Center,
+            Children =
+            {
+                Bound(s, nameof(StatusHeroSection.Eyebrow), "Label", upper: true),
+                value,
+                Bound(s, nameof(StatusHeroSection.Context), "Meta"),
+            },
+        };
+        var grid = new Grid { ColumnSpacing = 14, ColumnDefinitions = [new(GridLength.Auto), new(GridLength.Star)] };
+        grid.Add(mochi, 0);
+        grid.Add(text, 1);
+        return new Card(grid).Tap(c => c.Margin = new Thickness(PageFrame.Side, 12, PageFrame.Side, 0));
+    }
 
     internal static View RunningCards(IReadOnlyList<RunningItem> items, bool night, SectionHost host)
     {
@@ -225,19 +349,125 @@ internal static class SectionViews
             var dot = new Ellipse { WidthRequest = 8, HeightRequest = 8, VerticalOptions = LayoutOptions.Center };
             dot.SetDynamicResource(Shape.FillProperty, look.Mark + "Brush");
             var actions = new Grid { ColumnSpacing = 12 };
-            for (var i = 0; i < item.Actions.Count; i++)
+            void RebuildActions()
             {
-                actions.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-                var a = item.Actions[i];
-                var button = new Button { Text = a.Label, Command = a.Command };
-                button.SetDynamicResource(VisualElement.StyleProperty, (night, a.IsPrimary) switch
+                actions.Children.Clear();
+                actions.ColumnDefinitions.Clear();
+                for (var i = 0; i < item.Actions.Count; i++)
                 {
-                    (true, true) => "NightPrimaryButton",
-                    (true, false) => "NightGhostButton",
-                    (false, true) => "PrimaryButton",
-                    _ => "GhostButton",
-                });
-                actions.Add(button, i);
+                    actions.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+                    var a = item.Actions[i];
+                    var button = new Button { Text = a.Label, Command = a.Command };
+                    button.SetDynamicResource(VisualElement.StyleProperty, (night, a.IsPrimary) switch
+                    {
+                        (true, true) => "NightPrimaryButton",
+                        (true, false) => "NightGhostButton",
+                        (false, true) => "PrimaryButton",
+                        _ => "GhostButton",
+                    });
+
+                    // Three to a row leaves about 100 dp each: the pill's padding left "Switch & resume" no room (owner's
+                    // finding). Less padding, and a long label wraps instead of being cut.
+                    if (item.Actions.Count > 2)
+                    {
+                        button.Padding = new Thickness(8, 6);
+                        button.FontSize = night ? 15 : 14;
+                    }
+
+                    actions.Add(button, i);
+                }
+            }
+
+            RebuildActions();
+            item.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(RunningItem.Actions))
+                    RebuildActions();
+            };
+
+            View? sideIndicator = null;
+            if (item.IsBreastFeed)
+            {
+                var leftDot = new Ellipse { WidthRequest = 6, HeightRequest = 6, VerticalOptions = LayoutOptions.Center };
+                leftDot.SetDynamicResource(Shape.FillProperty, "FeedMarkBrush");
+                var leftText = Ui.Text($"{Strings.Get("Feed.Left")} {item.LeftDuration}", "BodyStrong");
+                var leftContent = new HorizontalStackLayout { Spacing = 6, VerticalOptions = LayoutOptions.Center, HorizontalOptions = LayoutOptions.Center, Children = { leftDot, leftText } };
+                var leftBorder = new Border
+                {
+                    StrokeShape = new RoundRectangle { CornerRadius = 14 },
+                    Padding = new Thickness(12, 6),
+                    Content = leftContent,
+                };
+
+                var rightDot = new Ellipse { WidthRequest = 6, HeightRequest = 6, VerticalOptions = LayoutOptions.Center };
+                rightDot.SetDynamicResource(Shape.FillProperty, "FeedMarkBrush");
+                var rightText = Ui.Text($"{Strings.Get("Feed.Right")} {item.RightDuration}", "BodyStrong");
+                var rightContent = new HorizontalStackLayout { Spacing = 6, VerticalOptions = LayoutOptions.Center, HorizontalOptions = LayoutOptions.Center, Children = { rightDot, rightText } };
+                var rightBorder = new Border
+                {
+                    StrokeShape = new RoundRectangle { CornerRadius = 14 },
+                    Padding = new Thickness(12, 6),
+                    Content = rightContent,
+                };
+
+                void UpdateSidePills()
+                {
+                    leftText.Text = $"{Strings.Get("Feed.Left")} {item.LeftDuration}";
+                    rightText.Text = $"{Strings.Get("Feed.Right")} {item.RightDuration}";
+
+                    var isLeftActive = item.ActiveSide == BreastSide.Left;
+                    var isRightActive = item.ActiveSide == BreastSide.Right;
+
+                    leftDot.IsVisible = isLeftActive;
+                    rightDot.IsVisible = isRightActive;
+
+                    if (isLeftActive)
+                    {
+                        leftBorder.SetDynamicResource(VisualElement.BackgroundColorProperty, "FeedTint");
+                        leftBorder.SetDynamicResource(Border.StrokeProperty, "FeedMarkBrush");
+                        leftBorder.StrokeThickness = 1.5;
+                        leftText.SetDynamicResource(Label.TextColorProperty, "FeedInk");
+                        leftText.FontFamily = "FigtreeSemiBold";
+                    }
+                    else
+                    {
+                        leftBorder.SetDynamicResource(VisualElement.BackgroundColorProperty, "Surface");
+                        leftBorder.SetDynamicResource(Border.StrokeProperty, "LineBrush");
+                        leftBorder.StrokeThickness = 1;
+                        leftText.SetDynamicResource(Label.TextColorProperty, "Ink2");
+                        leftText.FontFamily = "FigtreeMedium";
+                    }
+
+                    if (isRightActive)
+                    {
+                        rightBorder.SetDynamicResource(VisualElement.BackgroundColorProperty, "FeedTint");
+                        rightBorder.SetDynamicResource(Border.StrokeProperty, "FeedMarkBrush");
+                        rightBorder.StrokeThickness = 1.5;
+                        rightText.SetDynamicResource(Label.TextColorProperty, "FeedInk");
+                        rightText.FontFamily = "FigtreeSemiBold";
+                    }
+                    else
+                    {
+                        rightBorder.SetDynamicResource(VisualElement.BackgroundColorProperty, "Surface");
+                        rightBorder.SetDynamicResource(Border.StrokeProperty, "LineBrush");
+                        rightBorder.StrokeThickness = 1;
+                        rightText.SetDynamicResource(Label.TextColorProperty, "Ink2");
+                        rightText.FontFamily = "FigtreeMedium";
+                    }
+                }
+
+                UpdateSidePills();
+
+                item.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName is nameof(RunningItem.ActiveSide) or nameof(RunningItem.IsPaused)
+                        or nameof(RunningItem.LeftDuration) or nameof(RunningItem.RightDuration))
+                    {
+                        UpdateSidePills();
+                    }
+                };
+
+                sideIndicator = new HorizontalStackLayout { Spacing = 8, Children = { leftBorder, rightBorder }, Margin = new Thickness(0, 2, 0, 4) };
             }
 
             var body = new VerticalStackLayout
@@ -246,13 +476,44 @@ internal static class SectionViews
                 Children =
                 {
                     new HorizontalStackLayout { Spacing = 8, Children = { dot, Bound(item, nameof(RunningItem.Title), "Label", upper: true) } },
-                    Bound(item, nameof(RunningItem.Digits), night ? "Timer" : "Window"),
-                    Bound(item, nameof(RunningItem.Started), "Meta"),
-                    actions,
+                    // The same weight by day and night (design review, 2026-11-06); at night the digits share the card
+                    // with Mochi and carry their unit ("8:42 min"), so 48 sp, not the full-width timer size.
+                    Bound(item, nameof(RunningItem.Digits), "Window").Tap(l =>
+                    {
+                        if (night)
+                            l.FontSize = 48;
+                        l.MaxLines = 1;
+                        l.LineBreakMode = LineBreakMode.NoWrap;
+                    }),
                 },
             };
+            if (sideIndicator is not null)
+                body.Add(sideIndicator);
+            body.Add(Bound(item, nameof(RunningItem.Started), "Meta"));
+            body.Add(actions);
+            // A running sleep is the status card (owner, 2026-11-05): the sleeping Mochi beside its timer.
+            View content = body;
+            if (item.KindCode == "sleep")
+            {
+                var mochi = new Image { Source = "mochi_asleep.png", WidthRequest = night ? 52 : 56, HeightRequest = night ? 52 : 56, VerticalOptions = LayoutOptions.Start, Aspect = Aspect.AspectFit };
+                AutomationProperties.SetIsInAccessibleTree(mochi, false);
+                body.Remove(actions);
+                var withMochi = new Grid
+                {
+                    ColumnDefinitions = [new(GridLength.Auto), new(GridLength.Star)],
+                    RowDefinitions = [new(GridLength.Auto), new(GridLength.Auto)],
+                    ColumnSpacing = 14,
+                    RowSpacing = 12,
+                };
+                withMochi.Add(mochi, 0, 0);
+                withMochi.Add(body, 1, 0);
+                withMochi.Add(actions, 0, 1);
+                Grid.SetColumnSpan(actions, 2);
+                content = withMochi;
+            }
+
             // A tap on the card opens the entry, so a timer started late can have its start moved back (Spec 007 §2).
-            View card = night ? body : new Card(body);
+            View card = new Card(content);
             var id = item.Id;
             card.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() => host.OpenEntry(id)) });
             stack.Add(card);
@@ -273,68 +534,154 @@ internal static class SectionViews
         return row;
     }
 
+    /// <summary>
+    /// The four shortcuts (each logs or starts its kind; four in a row, two by two when narrow), then two equal buttons:
+    /// Tell Mochi, and Log something, which holds everything else (owner, 2026-11-05: Health and Earlier… are gone).
+    /// </summary>
     private static View Tiles(LogTilesSection s, SectionHost host)
     {
-        var grid = new Grid { ColumnSpacing = 8, Padding = new Thickness(24, 16, 24, 0) };
-        for (var i = 0; i < s.Tiles.Count; i++)
+        var grid = AdaptiveColumns.Create(
+            [.. s.Tiles.Select(t => (View)new LogTile(t.KindCode, t.Name, t.LastAt, t.Command, fill: true))],
+            minWidth: 70, padding: new Thickness(PageFrame.Side, 12, PageFrame.Side, 0));
+
+        View Pill(string icon, string text, string background, string ink, string? line, Action tap, string? iconInk = null)
         {
-            grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-            var t = s.Tiles[i];
-            grid.Add(new LogTile(t.KindCode, t.Name, t.LastAt, t.Command, fill: true), i);
+            var row = new HorizontalStackLayout { Spacing = 8, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
+            row.Add(new Icon(icon, iconInk ?? ink, 18) { VerticalOptions = LayoutOptions.Center });
+            row.Add(Ui.Text(text, "BodyStrong", ink).Tap(l => { l.FontSize = 15; l.VerticalOptions = LayoutOptions.Center; l.LineBreakMode = LineBreakMode.TailTruncation; }));
+            var pill = Ui.Rounded(row, background, 24, new Thickness(12, 0), line);
+            pill.HeightRequest = 48;
+            pill.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(tap) });
+            SemanticProperties.SetDescription(pill, text);
+            return pill;
         }
 
-        // "Earlier…" (Spec 007 §4): log something that already happened, of any kind.
-        var earlier = Ui.Text(Strings.Get("Edit.Earlier"), "Label", "Ink2");
-        earlier.Padding = new Thickness(0, 12);
-        earlier.HorizontalOptions = LayoutOptions.End;
-        earlier.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(host.OpenEarlier) });
-        return new VerticalStackLayout { Children = { grid, new ContentView { Padding = new Thickness(24, 0), Content = earlier } } };
+        // Side by side when both words fit half the width; one under the other with large text or a long language
+        // ("Log something" was cut at 1.3×, 2026-11-05).
+        var (voice, more) = (Strings.Get("Quick.Title"), Strings.Get("Today.LogSomething"));
+        var display = DeviceDisplay.MainDisplayInfo;
+        var half = (display.Width / Math.Max(1, display.Density) - 2 * PageFrame.Side - 8) / 2;
+        static double Need(string text) => 18 + 8 + 24 + (text.Length * 15 * 0.56 * TextScale.Factor);
+        var stacked = Need(voice) > half || Need(more) > half;
+        var actions = new Grid
+        {
+            ColumnDefinitions = stacked ? [new(GridLength.Star)] : [new(GridLength.Star), new(GridLength.Star)],
+            RowDefinitions = stacked ? [new(GridLength.Auto), new(GridLength.Auto)] : [new(GridLength.Auto)],
+            ColumnSpacing = 8,
+            RowSpacing = 8,
+            Padding = new Thickness(PageFrame.Side, 10, PageFrame.Side, 0),
+        };
+        // Outlined like "Log something", the mic in the accent: the running card's button is the only heavy one on the
+        // screen (owner and design review, 2026-11-06).
+        actions.Add(Pill(IconGeometry.Mic, voice, "Glass", "Ink", "GlassLine", host.OpenVoice, iconInk: "Accent"), 0, 0);
+        actions.Add(Pill(IconGeometry.Plus, more, "Glass", "Ink", "GlassLine", host.OpenEarlier), stacked ? 0 : 1, stacked ? 1 : 0);
+        return new VerticalStackLayout { Children = { grid, actions } };
     }
 
+    /// <summary>
+    /// "NEXT UP": the side to offer and the time since the last feed, the next nap (its why, or Premium, one tap away),
+    /// the sleep plan's day and the milk stash, one row each with its kind's icon.
+    /// </summary>
     private static View NextUp(NextUpSection s, SectionHost host)
     {
         if (!s.HasContent)
             return new ContentView();
 
-        var stack = new VerticalStackLayout { Spacing = 8 };
-        stack.Add(Ui.Text(Strings.Get("Today.NextUp").ToUpper(Strings.Culture), "Label", "Ink2"));
+        var stack = new VerticalStackLayout { Spacing = 10 };
+        stack.Add(PageFrame.SectionLabel(Strings.Get("Today.NextUp")));
 
-        var row = new HorizontalStackLayout { Spacing = 10, VerticalOptions = LayoutOptions.Center };
-
-        if (!string.IsNullOrEmpty(s.NextSide))
+        View Row(string icon, string iconInk, string text, string? value, string textKey = "Ink", Action? tap = null)
         {
-            var sidePill = Ui.Rounded(
-                Ui.Text(s.NextSide, "BodyStrong", "FeedInk"),
+            var row = new Grid { ColumnDefinitions = [new(GridLength.Auto), new(GridLength.Star), new(GridLength.Auto)], ColumnSpacing = 10 };
+            row.Add(new Icon(icon, iconInk, 18) { VerticalOptions = LayoutOptions.Center }, 0);
+            row.Add(Ui.Text(text, "Body", textKey).Tap(l => l.VerticalOptions = LayoutOptions.Center), 1);
+            if (!string.IsNullOrEmpty(value))
+                row.Add(Ui.Text(value, "BodyStrong").Tap(l => { l.VerticalOptions = LayoutOptions.Center; l.HorizontalTextAlignment = TextAlignment.End; }), 2);
+            else if (tap is not null)
+                row.Add(new Icon(IconGeometry.ChevronRight, "Ink2", 16) { VerticalOptions = LayoutOptions.Center }, 2);
+            if (tap is not null)
+                row.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(tap) });
+            return row;
+        }
+
+        if (!string.IsNullOrEmpty(s.NextSide) || !string.IsNullOrEmpty(s.SinceFeed))
+            stack.Add(Row(IconGeometry.Feed, "FeedInk", s.NextSide.Length > 0 ? s.NextSide : s.SinceFeed, s.NextSide.Length > 0 ? s.SinceFeed : null));
+        if (!string.IsNullOrEmpty(s.StartNextSide) && s.StartNextSideCommand is { } startNext)
+        {
+            // One tap starts the next side (UX review, 2026-11-06): a feed-coloured pill under its line.
+            var start = Ui.Rounded(
+                new HorizontalStackLayout
+                {
+                    Spacing = 6,
+                    Children =
+                    {
+                        new Icon(IconGeometry.Feed, "FeedInk", 16) { VerticalOptions = LayoutOptions.Center },
+                        Ui.Text(s.StartNextSide, "BodyStrong", "FeedInk").Tap(l => l.VerticalOptions = LayoutOptions.Center),
+                    },
+                },
                 "FeedTint",
                 999,
-                new Thickness(12, 6));
-            row.Add(sidePill);
+                new Thickness(14, 9));
+            start.HorizontalOptions = LayoutOptions.Start;
+            start.Margin = new Thickness(28, 0, 0, 2);
+            start.GestureRecognizers.Add(new TapGestureRecognizer { Command = startNext });
+            SemanticProperties.SetDescription(start, s.StartNextSide);
+            stack.Add(start);
         }
-
-        if (!string.IsNullOrEmpty(s.SinceFeed))
-        {
-            var elapsedLabel = Ui.Text(s.SinceFeed, "Body", "Ink2");
-            elapsedLabel.VerticalOptions = LayoutOptions.Center;
-            row.Add(elapsedLabel);
-        }
-
-        if (row.Children.Count > 0)
-            stack.Add(row);
+        if (!string.IsNullOrEmpty(s.NextFeed))
+            stack.Add(Row(IconGeometry.Feed, "FeedInk", s.NextFeed, null));
 
         if (!string.IsNullOrEmpty(s.NextNap))
         {
-            var napRow = new HorizontalStackLayout { Spacing = 8, VerticalOptions = LayoutOptions.Center };
-            var napIcon = new Icon(IconGeometry.Sleep, "SleepInk", 18) { VerticalOptions = LayoutOptions.Center };
-            var napText = Ui.Text($"{s.NextNap} · {s.NapWindow}", "Body", "Ink2");
-            napText.VerticalOptions = LayoutOptions.Center;
-            napRow.Add(napIcon);
-            napRow.Add(napText);
+            // The next sleep (ADR 0008 §7): its window, and one tap to why (Premium) or to Premium.
+            var nap = new VerticalStackLayout { Spacing = 1 };
+            nap.Add(Ui.Text(s.NextNap, s.NapIsPersonal ? "BodyStrong" : "Body", s.NapIsPersonal ? "Ink" : "Ink2"));
+            if (!string.IsNullOrEmpty(s.NapWindow))
+                nap.Add(Ui.Text(s.NapWindow, "Meta", s.NapIsPersonal || s.NapUpsell ? "AccentInk" : "Ink2"));
+            var napRow = new Grid { ColumnDefinitions = [new(GridLength.Auto), new(GridLength.Star)], ColumnSpacing = 10 };
+            napRow.Add(new Icon(IconGeometry.Sleep, "SleepInk", 18) { VerticalOptions = LayoutOptions.Start, Margin = new Thickness(0, 2, 0, 0) }, 0);
+            napRow.Add(nap, 1);
+            if (s.NapIsPersonal)
+                napRow.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() => host.OpenSleepWhy(s)) });
+            else if (s.NapUpsell)
+                napRow.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(host.OpenPremium) });
             stack.Add(napRow);
         }
 
-        var card = new Card(stack);
-        card.Margin = new Thickness(24, 12, 24, 0);
-        return card;
+        if (!string.IsNullOrEmpty(s.PlanLine))
+            stack.Add(Row(IconGeometry.Sleep, "SleepInk", s.PlanLine, null, "AccentInk", host.OpenSleepPlan));
+        if (!string.IsNullOrEmpty(s.StashLine))
+            stack.Add(Row(IconGeometry.Pump, "PumpInk", s.StashLine, null, "AccentInk", host.OpenMilkStash));
+
+        return new Card(stack).Tap(c => c.Margin = new Thickness(PageFrame.Side, 12, PageFrame.Side, 0));
+    }
+
+    /// <summary>"This week": what changed against last week, a line each with its kind's icon; nothing when nothing did.</summary>
+    private static View Week(WeekSection s)
+    {
+        if (s.Lines.Count == 0)
+            return new ContentView();
+        var stack = new VerticalStackLayout { Spacing = 10 };
+        stack.Add(PageFrame.SectionLabel(Strings.Get("Week.Title")));
+        foreach (var line in s.Lines)
+        {
+            var look = EventAppearance.For(line.KindCode);
+            var row = new Grid { ColumnDefinitions = [new(GridLength.Auto), new(GridLength.Star)], ColumnSpacing = 10 };
+            row.Add(new Icon(look.Icon, look.Ink, 18) { VerticalOptions = LayoutOptions.Center }, 0);
+            row.Add(Ui.Text(line.Text, "Body").Tap(l => l.VerticalOptions = LayoutOptions.Center), 1);
+            stack.Add(row);
+        }
+
+        return new Card(stack).Tap(c => c.Margin = new Thickness(PageFrame.Side, 12, PageFrame.Side, 0));
+    }
+
+    private static View ViewOnly(ViewOnlySection s)
+    {
+        if (string.IsNullOrEmpty(s.Text))
+            return new ContentView();
+        var note = Ui.Rounded(Ui.Text(s.Text, "Body", "Ink2"), "Surface", 16, new Thickness(16, 12), "Line");
+        note.Margin = new Thickness(24, 12, 24, 0);
+        return note;
     }
 
     private static View DailyProgress(DailyProgressSection s)
@@ -466,8 +813,8 @@ internal static class SectionViews
         {
             foreach (var item in s.Items)
             {
-                var id = item.Id;
-                stack.Add(new TimelineRow(item.Time, item.KindCode, item.Title, item.Who, () => host.OpenEntry(id)));
+                if (item.Id is { } id)
+                    stack.Add(new TimelineRow(item.Time, item.KindCode, item.Title, item.Who, () => host.OpenEntry(id)));
             }
 
             var link = Ui.Text(Strings.Get("Today.SeeAllInLog"), "BodyStrong", "AccentInk");
@@ -488,8 +835,8 @@ internal static class SectionViews
             stack.Add(Ui.Text(Strings.Get("Timeline.Empty"), "Body", "Ink2").Tap(l => l.Margin = new Thickness(0, 8)));
         foreach (var row in s.Items)
         {
-            var id = row.Id;
-            stack.Add(new TimelineRow(row.Time, row.KindCode, row.Title, row.Who, () => host.OpenEntry(id)));
+            if (row.Id is { } id)
+                stack.Add(new TimelineRow(row.Time, row.KindCode, row.Title, row.Who, () => host.OpenEntry(id)));
         }
 
         return stack;
@@ -497,21 +844,9 @@ internal static class SectionViews
 
     private static View Night(NightSection s, SectionHost host)
     {
-        var mark = CooBrand.CreateMark(s.IsPremium, host.Today.IsNight, longPress: host.OpenDebug, fontSize: 24);
-        var avatar = CooAvatar.Create(s.AvatarRef, s.Initial, 38);
+        var top = PageFrame.Bar(CooBrand.CreateMark(s.IsPremium, host.Today.IsNight, longPress: host.OpenDebug, fontSize: PageFrame.WordmarkSize), ThemeSwitch(host));
 
-        var chip = Ui.Rounded(new HorizontalStackLayout
-        {
-            Spacing = 8,
-            Children = { avatar, Ui.Text($"{s.BabyName} · {s.Age}", "BodyStrong").Tap(l => l.VerticalOptions = LayoutOptions.Center) },
-        }, "Surface", 999, new Thickness(5, 5, 14, 5), "Line");
-
-        var top = new Grid { ColumnDefinitions = [new(GridLength.Star), new(GridLength.Auto), new(GridLength.Auto)], ColumnSpacing = 4, Padding = new Thickness(24, 16, 24, 8) };
-        top.Add(mark, 0);
-        top.Add(ThemeSwitch(host), 1);
-        top.Add(chip, 2);
-
-        var stack = new VerticalStackLayout { Spacing = 20 };
+        var stack = new VerticalStackLayout { Spacing = 16 };
         stack.Add(top);
         // The first timer in big night digits; any other (the sleep during a dream feed) as a compact card below.
         if (s.Timers.Count > 0)
@@ -519,35 +854,49 @@ internal static class SectionViews
         if (s.Timers.Count > 1)
             stack.Add(RunningCards([.. s.Timers.Skip(1)], night: false, host));
 
-        var facts = new VerticalStackLayout { Spacing = 14, Padding = new Thickness(24, 8) };
+        // The last of each, as a grouped list on glass.
+        var factRows = new List<View>();
         foreach (var fact in s.Facts)
         {
             var dot = new Ellipse { WidthRequest = 8, HeightRequest = 8, VerticalOptions = LayoutOptions.Center };
             dot.SetDynamicResource(Shape.FillProperty, EventAppearance.For(fact.KindCode).Mark + "Brush");
-            var row = new Grid { ColumnDefinitions = [new(GridLength.Auto), new(GridLength.Star), new(GridLength.Auto)], ColumnSpacing = 10 };
+            // The label keeps its line and the value wraps on the right: "Last feed" broke over two lines beside a
+            // long "9:52 AM · left 8 m · right 13 m" with large text (2026-11-05).
+            var row = new Grid { ColumnDefinitions = [new(GridLength.Auto), new(GridLength.Auto), new(GridLength.Star)], ColumnSpacing = 10, Padding = new Thickness(16, 12) };
             row.Add(dot, 0);
-            row.Add(Ui.Text(fact.Label, "Body", "Ink2"), 1);
-            row.Add(Ui.Text(fact.Value, "BodyStrong"), 2);
-            facts.Add(row);
+            row.Add(Ui.Text(fact.Label, "Body", "Ink2").Tap(l => l.LineBreakMode = LineBreakMode.NoWrap), 1);
+            row.Add(Ui.Text(fact.Value, "BodyStrong").Tap(l => l.HorizontalTextAlignment = TextAlignment.End), 2);
+            factRows.Add(row);
         }
 
-        stack.Add(facts);
+        if (factRows.Count > 0)
+            stack.Add(new ContentView { Padding = new Thickness(PageFrame.Side, 0), Content = PageFrame.Group(factRows) });
 
         var quick = new Grid { ColumnSpacing = 10, RowSpacing = 10, Padding = new Thickness(24, 0, 24, 24) };
         quick.ColumnDefinitions = [new(GridLength.Star), new(GridLength.Star), new(GridLength.Star)];
-        for (var i = 0; i < s.Quick.Count; i++)
+        // "Woke up" is already on the sleep's own card: no second one under the quick buttons.
+        var sleeping = s.Timers.Any(t => t.KindCode == "sleep");
+        var buttons = s.Quick.Where(q => !(sleeping && q.KindCode == "sleep")).ToList();
+        for (var i = 0; i < buttons.Count; i++)
         {
             if (i % 3 == 0)
                 quick.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            var q = s.Quick[i];
+            var q = buttons[i];
             var look = EventAppearance.For(q.KindCode);
             var button = new Button { Text = q.Label, Command = q.Command, CornerRadius = 20, MinimumHeightRequest = 68, FontFamily = "FigtreeSemiBold", FontSize = 16 };
             button.SetDynamicResource(VisualElement.BackgroundColorProperty, look.Tint);
             button.SetDynamicResource(Button.TextColorProperty, look.Ink);
+            if (q.Suggested)
+            {
+                // The next breast side, ringed in the feed colour.
+                button.BorderWidth = 2;
+                button.SetDynamicResource(Button.BorderColorProperty, look.Mark);
+            }
+
             quick.Add(button, i % 3, i / 3);
 
             // A last button alone on its row (sleep, Spec 009 §3.8) takes the whole row: a bigger target at 3 AM.
-            if (i == s.Quick.Count - 1 && i % 3 == 0)
+            if (i == buttons.Count - 1 && i % 3 == 0)
                 Grid.SetColumnSpan(button, 3);
         }
 

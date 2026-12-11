@@ -84,6 +84,19 @@ public sealed class JoinFamily(
 {
     public static readonly TimeSpan PendingLifetime = TimeSpan.FromHours(72);
 
+    /// <summary>
+    /// The last code this process received, kept after "Not now" too, so "Enter a code" shows it filled in. Memory only: the
+    /// stored pending invitation stays the one that counts.
+    /// </summary>
+    private static InvitationCode? _recent;
+
+    /// <summary>Signed out: the next account on this phone is not offered this account's code.</summary>
+    internal static void ForgetSuggestedCode() => _recent = null;
+
+    /// <summary>The code to fill in on "Enter a code": the pending invitation's, or the last one received while Coo ran.</summary>
+    public async Task<InvitationCode?> SuggestedCodeAsync(CancellationToken cancellationToken) =>
+        (await families.GetPendingInvitationAsync(cancellationToken))?.Code ?? _recent;
+
     /// <summary>A typed code, a pasted link, or an App Link's URL. False, with nothing stored and no request, when it holds no code.</summary>
     public async Task<bool> ReceiveAsync(string? text, CancellationToken cancellationToken)
     {
@@ -91,6 +104,7 @@ public sealed class JoinFamily(
         if (code.IsFailure)
             return false;
         await families.SetPendingInvitationAsync(new PendingInvitation(code.Value, time.GetUtcNow()), cancellationToken);
+        _recent = code.Value;
         return true;
     }
 
@@ -166,7 +180,7 @@ public sealed class JoinFamily(
         if (account.Generation != generation)
             return new JoinPreview(PreviewStatus.Unavailable);
         await families.SetPendingInvitationAsync(null, cancellationToken);
-        await ShowAsync(preview.Household, cancellationToken);
+        await ShowMemberFamilyAsync(preview.Household, cancellationToken);
         return new JoinPreview(PreviewStatus.AlreadyMember, preview);
     }
 
@@ -227,9 +241,12 @@ public sealed class JoinFamily(
         if (accepted.Outcome == AcceptOutcome.AlreadyMember)
         {
             await families.SetPendingInvitationAsync(null, cancellationToken);
-            await ShowAsync(accepted.Household, cancellationToken);
+            await ShowMemberFamilyAsync(accepted.Household, cancellationToken);
             return new JoinAccept(AcceptStatus.AlreadyMember);
         }
+
+        // The code is used: "Enter a code" no longer suggests it (it came back filled in after the join).
+        _recent = null;
 
         // She is a member now: the join is stored whatever the token says, so nobody is a member without the choice (§5.3).
         // The marker goes in before the pending invitation goes, so the cycle's mid-join guard never lapses in between.
@@ -274,9 +291,12 @@ public sealed class JoinFamily(
         var synced = await moves.HasEverSyncedAsync(source, cancellationToken);
         var session = await sessions.GetAsync(cancellationToken);
         // The session's own family is always the account's, even when the stored list is stale or not refreshed yet.
+        // Owned only: a family she is a parent, nanny or viewer in is someone else's, and is never offered (owner's test,
+        // 2026-11-03: a nanny joining a second family was asked to bring the first family's 40 entries over).
+        var membership = session is null ? null
+            : (await families.ListAsync(session.Profile.UserId, cancellationToken) ?? []).FirstOrDefault(m => m.Household == source);
         var accountFamily = session is not null
-            && (session.AccountHousehold == source
-                || (await families.ListAsync(session.Profile.UserId, cancellationToken) ?? []).Any(m => m.Household == source));
+            && (membership is { Role: Role.Owner } || (membership is null && session.AccountHousehold == source));
 
         // Rulings 2 and 3: the joined family itself, or a family of another account, is never offered; nor a pair already
         // copied (§6.2).
@@ -289,9 +309,9 @@ public sealed class JoinFamily(
         var choice = await bring.PrepareAsync(source, marker.Joined, cancellationToken);
         if (choice.Local.EntryCount == 0 && (choice.Local.Babies.Count == 0 || choice.Family.Count > 0))
         {
-            // Nothing to bring; an empty, never-synced account family is still left (§6, §6.1).
-            if (!synced)
-                await bring.LeaveEmptyAdoptedAsync(source, cancellationToken);
+            // Nothing to bring: an account family with no entries goes, synced or not, with a baby or without (§6.1, owner
+            // 2026-11-03); the joined family has the baby already.
+            await bring.LeaveEmptyAdoptedAsync(source, cancellationToken);
             await FinishAsync(marker.Joined, generation, cancellationToken);
             return new JoinChoice(ChoiceStatus.NothingAsked, marker.InviterName);
         }
@@ -358,6 +378,29 @@ public sealed class JoinFamily(
         if (account.State is JoinPending)
             await account.TryCompleteJoinAsync(generation, cancellationToken);
         sync.RequestSync();
+    }
+
+    /// <summary>
+    /// Already a member (often the inviter's own account, signed in on a new phone): the family is fetched when its log is not on
+    /// the phone yet, then shown, so OK lands in it instead of the first-launch step (owner's finding on the Pixel 10).
+    /// </summary>
+    private async Task ShowMemberFamilyAsync(HouseholdId household, CancellationToken cancellationToken)
+    {
+        if (!(await households.ListHouseholdsAsync(cancellationToken)).Any(h => h.Id == household && !h.IsDeleted))
+        {
+            try
+            {
+                await list.RefreshAsync(cancellationToken);
+                await sync.SyncNowAsync(cancellationToken);
+            }
+#pragma warning disable CA1031 // Offline or not consented yet: the cycle pulls it later, and the pages follow when it does.
+            catch (Exception)
+#pragma warning restore CA1031
+            {
+            }
+        }
+
+        await ShowAsync(household, cancellationToken);
     }
 
     /// <summary>The family is shown, if its log is on the phone (it has settings), and the pages are told.</summary>

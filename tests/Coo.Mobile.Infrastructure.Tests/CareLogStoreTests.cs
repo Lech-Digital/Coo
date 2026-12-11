@@ -211,6 +211,26 @@ public sealed class CareLogStoreTests
     }
 
     [Fact]
+    public async Task FindVersionAsync_LiveDeletedAndUnknown_ReturnsTheVersionAndWhetherItIsATombstone()
+    {
+        // Arrange: ADR 0009 §2, a watch state is compared with the stored version, tombstones included.
+        await using var db = await TestDatabase.CreateAsync();
+        var (live, gone) = (await db.DiaperAsync(T0), await db.DiaperAsync(T0.AddMinutes(1)));
+        var deletedAt = await Next(db);
+        await db.Store.DeleteAsync(gone.Id, deletedAt, CancellationToken.None);
+
+        // Act
+        var liveVersion = await db.Store.FindVersionAsync(live.Id, CancellationToken.None);
+        var goneVersion = await db.Store.FindVersionAsync(gone.Id, CancellationToken.None);
+        var unknown = await db.Store.FindVersionAsync(new Coo.Domain.Common.EntryId(Guid.Parse("019a4f2e-8c00-7000-8000-0000000000ff")), CancellationToken.None);
+
+        // Assert
+        liveVersion.Should().Be((live.Version, false));
+        goneVersion.Should().Be((deletedAt, true));
+        unknown.Should().BeNull();
+    }
+
+    [Fact]
     public async Task WriteAll_SaveTombstoneAndRestore_WritesEachWithItsOutboxRow()
     {
         // Arrange
@@ -341,7 +361,27 @@ public sealed class CareLogStoreTests
         watch.Stop();
 
         // Assert
-        watch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(2));
+        // Two seconds on a phone-class machine; GitHub's shared runners are slower and took 2.2 s (2026-11-04).
+        var budget = Environment.GetEnvironmentVariable("CI") == "true" ? TimeSpan.FromSeconds(5) : TimeSpan.FromSeconds(2);
+        watch.Elapsed.Should().BeLessThan(budget);
+    }
+
+    [Fact]
+    public async Task ListKindAsync_SleepPlansAmongOtherEntries_ReturnsOnlyThePlansNewestFirst()
+    {
+        // Arrange: a plan from last year and one from today, with a diaper in between.
+        await using var db = await TestDatabase.CreateAsync();
+        var plan = Coo.Domain.CareLog.Kinds.SleepPlan.SleepPlanDetails.Create(
+            [Coo.Domain.Insights.SleepPlanGoal.LongerNaps], Coo.Domain.Insights.SettlingApproach.Fading, null).Value;
+        var old = await Create(db, EntrySubject.Baby(TestDatabase.Baby), plan, EntryTiming.Point(T0.AddYears(-1)));
+        await db.DiaperAsync(T0.AddDays(-1));
+        var current = await Create(db, EntrySubject.Baby(TestDatabase.Baby), plan, EntryTiming.Point(T0));
+
+        // Act
+        var plans = await db.Store.ListKindAsync(TestDatabase.Household, Coo.Domain.CareLog.Kinds.SleepPlan.SleepPlanKind.Instance.Code, CancellationToken.None);
+
+        // Assert
+        plans.Select(p => p.Id).Should().Equal(current.Id, old.Id);
     }
 
     private static async Task<CareEntry> Create(TestDatabase db, EntrySubject subject, EntryDetails details, EntryTiming? timing)

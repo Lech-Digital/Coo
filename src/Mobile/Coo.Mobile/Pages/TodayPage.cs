@@ -27,6 +27,17 @@ public sealed class TodayPage : ContentPage
     public TodayPage(TodayViewModel model, UndoService undo, LanguageController language, IServiceProvider services)
     {
         _model = model;
+
+        // A running timer goes in the notification bar: asked once, the first time one starts, never again after "Not now".
+        _model.PrimeNotificationsAsync = async () =>
+        {
+            if (await Permissions.CheckStatusAsync<Permissions.PostNotifications>() == PermissionStatus.Granted)
+                return true;
+            if (Preferences.Default.Get(TimerNotifyAskedKey, false))
+                return false;
+            Preferences.Default.Set(TimerNotifyAskedKey, true);
+            return await Components.CooDialog.PrimeAsync<Permissions.PostNotifications>(this, "Permission.NotifyTitle", "Permission.NotifyBody");
+        };
         _undo = undo;
         _language = language;
         _services = services;
@@ -48,6 +59,7 @@ public sealed class TodayPage : ContentPage
 
 
         var root = new Grid();
+        root.Add(new Backdrop());
         root.Add(new ScrollView { Content = _sections });
         root.Add(new UndoToastView(undo));
         root.Add(_sheet);
@@ -63,6 +75,7 @@ public sealed class TodayPage : ContentPage
         _model.Sections.CollectionChanged += OnSectionsChanged;
         _model.PropertyChanged += OnModelChanged;
         _language.Changed += OnLanguageChanged;
+        await _model.NoteActiveAsync();
         await _model.RefreshAsync();
 
         // The section views update themselves; they are rebuilt only when the sections or the language changed.
@@ -72,6 +85,10 @@ public sealed class TodayPage : ContentPage
         _tick.Interval = TimeSpan.FromSeconds(1);
         _tick.Tick += OnTick;
         _tick.Start();
+
+        VoiceShortcut.Requested += OnVoiceShortcut;
+        if (VoiceShortcut.TryTake())
+            await OpenVoiceAsync(listen: true);
     }
 
     protected override void OnDisappearing()
@@ -81,6 +98,7 @@ public sealed class TodayPage : ContentPage
         _model.Sections.CollectionChanged -= OnSectionsChanged;
         _model.PropertyChanged -= OnModelChanged;
         _language.Changed -= OnLanguageChanged;
+        VoiceShortcut.Requested -= OnVoiceShortcut;
         if (_tick is not null)
         {
             _tick.Stop();
@@ -144,10 +162,29 @@ public sealed class TodayPage : ContentPage
             LiveView.Release(old as IVisualTreeElement);
         _sections.Children.Clear();
         foreach (var section in _model.Sections)
-            _sections.Add(SectionViews.Create(section, new SectionHost(OpenDebug, OpenEntry, OpenAttention, OpenEarlier, _model, SwitchToLog, SwitchToAdvisor)));
+            _sections.Add(SectionViews.Create(section, new SectionHost(OpenDebug, OpenEntry, OpenAttention, OpenEarlier, _model, SwitchToLog, SwitchToAdvisor, OpenVoice, OpenHealth, OpenSleepWhy, OpenPremium, OpenSleepPlan, ChooseBaby, OpenMilkStash, ShareText)));
         _built = [.. _model.Sections];
         _builtLanguage = Strings.Language;
     }
+
+    /// <summary>Twins and siblings: which baby this phone shows.</summary>
+    private void ChooseBaby() => Dispatcher.Dispatch(async () =>
+    {
+        var siblings = _model.Siblings;
+        if (_model.Baby is null || siblings.Count == 0)
+            return;
+        var choice = await CooDialog.ChooseAsync(this, Strings.Get("Sibling.Choose"), [.. siblings.Select(b => b.Name)]);
+        if (choice >= 0 && choice < siblings.Count)
+            await _model.FocusAsync(siblings[choice].Id);
+    });
+
+    /// <summary>The caregiver's handover, out through Android's share sheet (a message to the parent).</summary>
+    private void ShareText(string text) => Dispatcher.Dispatch(async () =>
+        await Share.Default.RequestAsync(new ShareTextRequest { Text = text, Title = Strings.Get("Handover.Share") }));
+
+    private void OpenMilkStash() => Dispatcher.Dispatch(async () => await Navigation.PushAsync(_services.GetRequiredService<MilkStashPage>()));
+
+    private void OpenSleepPlan() => Dispatcher.Dispatch(async () => await Navigation.PushAsync(_services.GetRequiredService<SleepPlanPage>()));
 
     private void SwitchToLog() => Dispatcher.Dispatch(async () => await Shell.Current.GoToAsync("//log"));
 
@@ -155,42 +192,365 @@ public sealed class TodayPage : ContentPage
 
     private async void OpenEntry(EntryId id)
     {
-        var page = _services.GetRequiredService<EditPage>();
-        await page.OpenAsync(id);
-        await Navigation.PushAsync(page);
+        await Navigation.PushAsync(await EditPage.ForEntryAsync(_services, id));
     }
 
     private async void OpenAttention() => await Navigation.PushAsync(_services.GetRequiredService<AttentionPage>());
 
-    /// <summary>"Earlier…" below the tiles: which kind, then the form (Spec 007 §4).</summary>
-    private async void OpenEarlier()
+    private const string QuickLogConsentKey = "ai.logging.consent.v2";
+    private const string TimerNotifyAskedKey = "timers.notify.asked";
+    private Components.QuickLogView? _voice;
+
+    /// <summary>
+    /// "Tell Coo" (ADR 0005): asks once for consent to send the words to Gemini, then opens the sheet listening, so one
+    /// tap is enough to start talking. The sheet closes itself after Save or Cancel.
+    /// </summary>
+    public async void OpenVoice() => await OpenVoiceAsync(listen: true);
+
+    internal async Task OpenVoiceAsync(bool listen)
     {
-        _pageSheet = true;
-        // Hidden kinds offer no "Earlier…" choice (Spec 009 §3.2).
-        var rows = new (string Kind, View Button)[]
+        if (!Preferences.Default.Get(QuickLogConsentKey, false))
         {
-            ("feeding", EarlierButton("feeding", "Kind.Feed")),
-            ("feeding", EarlierButton("feeding", "Feed.Bottle", bottle: true)),
-            ("diaper", EarlierButton("diaper", "Kind.Diaper")),
-            ("sleep", EarlierButton("sleep", "Kind.Sleep")),
-            ("pump", EarlierButton("pump", "Kind.Pump")),
-        }.Where(b => _model.IsShown(b.Kind)).Select(b => b.Button).Chunk(2).Select(pair => (View)Row(pair)).ToArray();
-        await _sheet.ShowAsync(Panel(Strings.Get("Edit.Earlier"), rows));
+            var agreed = await Components.CooDialog.ConfirmAsync(this, Strings.Get("Quick.ConsentTitle"), Strings.Get("Quick.ConsentBody"), Strings.Get("Advisor.ConsentAgree"), Strings.Get("Advisor.ConsentLater"));
+            if (!agreed)
+                return;
+            Preferences.Default.Set(QuickLogConsentKey, true);
+        }
+
+        var model = _services.GetRequiredService<Coo.Mobile.Presentation.QuickLog.QuickLogViewModel>();
+        await model.OpenAsync();
+        model.Finished -= OnVoiceFinished;
+        model.Finished += OnVoiceFinished;
+        _voice?.Detach();
+        _voice = new Components.QuickLogView(model);
+        _pageSheet = true;
+        await _sheet.ShowAsync(_voice);
+        if (listen && model.CanListen && model.PendingNotes.Count == 0
+            && await Components.CooDialog.PrimeAsync<Permissions.Microphone>(this, "Permission.MicTitle", "Permission.MicBody"))
+            model.ListenCommand.Execute(null);
     }
 
-    private Button EarlierButton(string kindCode, string key, bool bottle = false)
+    // The "Tell Coo" shortcut while Today is on screen; when it is not, App brings Today forward and OnAppearing takes it.
+    private void OnVoiceShortcut(object? sender, EventArgs e) => Dispatcher.Dispatch(async () =>
     {
-        var button = Big(Strings.Get(key), new Command(async () => await OpenNewAsync(kindCode, bottle)), kindCode, kindCode);
-        return button;
+        if (VoiceShortcut.TryTake())
+            await OpenVoiceAsync(listen: true);
+    });
+
+    private void OnVoiceFinished(object? sender, EventArgs e) => Dispatcher.Dispatch(async () =>
+    {
+        _pageSheet = false;
+        await _sheet.HideAsync();
+        await _model.RefreshAsync();
+    });
+
+    private bool _logEarlier;
+
+    /// <summary>
+    /// "Log something" (owner, 2026-11-05): one sheet for every kind, replacing "+ Health" and "Earlier…". Now logs as the
+    /// tiles do (the feed, bottle and diaper sheets; sleep, pumping and tummy time start their timers; the rest open
+    /// their form at the current time); Earlier… opens each form, where the time comes first. Care kinds a family hides
+    /// are left out (Spec 009 §3.2). The growth chart is not something to log: it lives in Stats.
+    /// </summary>
+    private async void OpenEarlier()
+    {
+        _logEarlier = false;
+        await ShowLogSomethingAsync();
+    }
+
+    private async Task ShowLogSomethingAsync()
+    {
+        _pageSheet = true;
+        async Task Close()
+        {
+            _pageSheet = false;
+            await _sheet.HideAsync();
+        }
+
+        async Task Sheet(HomeSheet sheet)
+        {
+            await Close();
+            _model.RequestSheet(sheet);
+        }
+
+        async Task Start(Func<Task> start)
+        {
+            await Close();
+            await start();
+        }
+
+        var care = new (string Kind, string Key, string? Icon, Func<Task> Now, Func<Task> Earlier)[]
+        {
+            ("feeding", "Kind.Feed", Coo.Mobile.Presentation.Theme.IconGeometry.SideLeft, () => Sheet(HomeSheet.Feed), () => OpenNewAsync("feeding", false)),
+            ("feeding", "Feed.Bottle", Coo.Mobile.Presentation.Theme.IconGeometry.Feed, () => Sheet(HomeSheet.Bottle), () => OpenNewAsync("feeding", true)),
+            ("solids", "Kind.Solids", null, () => OpenNewAsync("solids", false), () => OpenNewAsync("solids", false)),
+            ("diaper", "Kind.Diaper", null, () => Sheet(HomeSheet.Diaper), () => OpenNewAsync("diaper", false)),
+            ("sleep", "Kind.Sleep", null, () => Start(_model.StartSleepAsync), () => OpenNewAsync("sleep", false)),
+            ("pump", "Kind.Pump", null, () => Start(_model.StartPumpAsync), () => OpenNewAsync("pump", false)),
+            ("bath", "Kind.Bath", null, () => OpenNewAsync("bath", false), () => OpenNewAsync("bath", false)),
+            ("tummy", "Kind.Tummy", null, () => Start(_model.StartTummyAsync), () => OpenNewAsync("tummy", false)),
+            ("milestone", "Kind.Milestone", null, () => OpenNewAsync("milestone", false), () => OpenNewAsync("milestone", false)),
+        };
+        var health = new (string Kind, string Key, string? Icon, Func<Task> Open)[]
+        {
+            ("growth", "Kind.Growth", null, () => OpenNewAsync("growth", false)),
+            ("medicine", "Kind.Medicine", null, () => OpenNewAsync("medicine", false)),
+            ("temperature", "Kind.Temperature", null, () => OpenNewAsync("temperature", false)),
+            ("vaccine", "Kind.Vaccine", null, () => OpenNewAsync("vaccine", false)),
+            ("visit", "Kind.Visit", null, () => OpenNewAsync("visit", false)),
+            ("growth", "Health.Photo", Coo.Mobile.Presentation.Theme.IconGeometry.Camera, () => { OpenPhoto(); return Task.CompletedTask; }),
+        };
+
+        var when = PageFrame.Segmented([Strings.Get("Log.Now"), Strings.Get("Edit.Earlier")], _logEarlier ? 1 : 0, async index =>
+        {
+            _logEarlier = index == 1;
+            await ShowLogSomethingAsync();
+        });
+        var careGrid = KindGrid(care.Where(c => _model.IsShown(c.Kind)).Select(c => (c.Kind, c.Key, c.Icon, _logEarlier ? c.Earlier : c.Now)));
+        var healthGrid = KindGrid(health.Select(h => (h.Kind, h.Key, h.Icon, h.Open)));
+        await _sheet.ShowAsync(Panel(
+            Strings.Get("Today.LogSomething"),
+            when,
+            PageFrame.SectionLabel(Strings.Get("Log.Care")),
+            careGrid,
+            PageFrame.SectionLabel(Strings.Get("Health.Short")),
+            healthGrid));
+    }
+
+    /// <summary>Three to a row: the kind's icon on its tint, and its name.</summary>
+    private static Grid KindGrid(IEnumerable<(string Kind, string Key, string? Icon, Func<Task> Open)> kinds)
+    {
+        var grid = new Grid { ColumnSpacing = 8, RowSpacing = 8, ColumnDefinitions = [new(GridLength.Star), new(GridLength.Star), new(GridLength.Star)] };
+        var i = 0;
+        foreach (var (kind, key, icon, open) in kinds)
+        {
+            var look = Coo.Mobile.Presentation.Theme.EventAppearance.For(kind);
+            var badge = Ui.Rounded(new Icon(icon ?? look.Icon, look.Ink, 18) { HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center }, look.Tint, 10, new Thickness(7));
+            badge.HorizontalOptions = LayoutOptions.Center;
+            var name = Ui.Text(Strings.Get(key), "Meta").Tap(l =>
+            {
+                l.FontFamily = "FigtreeMedium";
+                l.FontSize = 13;
+                l.HorizontalTextAlignment = TextAlignment.Center;
+                l.LineBreakMode = LineBreakMode.TailTruncation;
+                l.SetDynamicResource(Label.TextColorProperty, "Ink");
+            });
+            var cell = Ui.Rounded(new VerticalStackLayout { Spacing = 6, VerticalOptions = LayoutOptions.Center, Children = { badge, name } }, "Surface", 16, new Thickness(6, 10), "Line");
+            cell.MinimumHeightRequest = 76;
+            cell.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(async () => await open()) });
+            SemanticProperties.SetDescription(cell, Strings.Get(key));
+            if (i % 3 == 0)
+                grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            grid.Add(cell, i % 3, i / 3);
+            i++;
+        }
+
+        return grid;
+    }
+
+    /// <summary>Why this sleep window (ADR 0008 §8): the explanation, one tap from Today, with the note that it is not advice.</summary>
+    private async void OpenSleepWhy(NextUpSection section)
+    {
+        _pageSheet = true;
+        var lines = section.NapWhy.Select((line, i) => (View)Ui.Text(line, i == section.NapWhy.Count - 1 ? "Meta" : "Body", "Ink2")).ToList();
+        lines.Insert(0, Ui.Text(section.NextNap, "BodyStrong"));
+        await _sheet.ShowAsync(Panel(section.NapWhyTitle, [.. lines]));
+    }
+
+    private async void OpenPremium() => await Navigation.PushAsync(_services.GetRequiredService<PremiumPage>());
+
+    /// <summary>"Health": the growth chart, then a measurement, medicine, temperature, vaccine or visit, each a form set to now.</summary>
+    private async void OpenHealth()
+    {
+        _pageSheet = true;
+        var chart = EarlierItem("growth", "Growth.Chart", "Growth.ChartSubtitle", icon: Coo.Mobile.Presentation.Theme.IconGeometry.Chart);
+        chart.GestureRecognizers.Clear();
+        chart.GestureRecognizers.Add(new TapGestureRecognizer
+        {
+            Command = new Command(async () =>
+            {
+                _pageSheet = false;
+                await _sheet.HideAsync();
+                await Navigation.PushAsync(_services.GetRequiredService<GrowthPage>());
+            }),
+        });
+        var photo = EarlierItem("growth", "Health.Photo", "Health.PhotoSubtitle", icon: Coo.Mobile.Presentation.Theme.IconGeometry.Camera);
+        photo.GestureRecognizers.Clear();
+        photo.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(OpenPhoto) });
+        View[] items =
+        [
+            chart,
+            photo,
+            EarlierItem("growth", "Kind.Growth", "Health.GrowthSubtitle"),
+            EarlierItem("medicine", "Kind.Medicine", "Health.MedicineSubtitle"),
+            EarlierItem("temperature", "Kind.Temperature", "Health.TemperatureSubtitle"),
+            EarlierItem("vaccine", "Kind.Vaccine", "Health.VaccineSubtitle"),
+            EarlierItem("visit", "Kind.Visit", "Health.VisitSubtitle"),
+        ];
+        await _sheet.ShowAsync(Panel(Strings.Get("Health.Title"), items));
+    }
+
+    /// <summary>
+    /// "From a photo": what Coo reads and where the photo goes, said before it is taken (the names on a record cannot be
+    /// hidden first), then the camera or the gallery.
+    /// </summary>
+    private async void OpenPhoto()
+    {
+        _pageSheet = true;
+        var take = new Button { Text = Strings.Get("Photo.Take") };
+        take.SetDynamicResource(VisualElement.StyleProperty, "PrimaryButton");
+        take.Clicked += async (_, _) => await ReadPhotoAsync(camera: true);
+        var choose = new Button { Text = Strings.Get("Photo.Choose") };
+        choose.SetDynamicResource(VisualElement.StyleProperty, "GhostButton");
+        choose.Clicked += async (_, _) => await ReadPhotoAsync(camera: false);
+        await _sheet.ShowAsync(Panel(
+            Strings.Get("Photo.Title"),
+            Ui.Text(Strings.Get("Photo.Explain"), "Body", "Ink2"),
+            Row(take, choose),
+            Ui.Text(Strings.Get("Photo.Privacy"), "Meta", "Ink2")));
+    }
+
+    private async Task ReadPhotoAsync(bool camera)
+    {
+        if (camera && !await Components.CooDialog.PrimeAsync<Permissions.Camera>(this, "Permission.CameraTitle", "Permission.CameraBody"))
+            return;
+        FileResult? photo;
+        try
+        {
+            photo = camera
+                ? await MediaPicker.Default.CapturePhotoAsync()
+                : (await MediaPicker.Default.PickPhotosAsync(new MediaPickerOptions { SelectionLimit = 1 }))?.FirstOrDefault();
+        }
+        catch (Exception e) when (e is PermissionException or FeatureNotSupportedException or InvalidOperationException)
+        {
+            photo = null;
+        }
+
+        if (photo is null)
+            return;
+
+        byte[] jpeg;
+        await using (var stream = await photo.OpenReadAsync())
+            jpeg = await Task.Run(() => Scaled(stream));
+
+        var model = _services.GetRequiredService<Coo.Mobile.Presentation.QuickLog.QuickLogViewModel>();
+        await model.OpenAsync();
+        model.Finished -= OnVoiceFinished;
+        model.Finished += OnVoiceFinished;
+        _voice?.Detach();
+        _voice = new Components.QuickLogView(model);
+        _pageSheet = true;
+        await _sheet.ShowAsync(_voice);
+        await model.ReadPhotoAsync(jpeg);
+    }
+
+    /// <summary>At most 1600 pixels on the long side, as a JPEG: sharp enough to read handwriting, a few hundred kilobytes.</summary>
+    private static byte[] Scaled(Stream stream)
+    {
+        var image = Microsoft.Maui.Graphics.Platform.PlatformImage.FromStream(stream);
+        var scaled = image.Width > 1600 || image.Height > 1600 ? image.Downsize(1600, disposeOriginal: true) : image;
+        return scaled.AsBytes(Microsoft.Maui.Graphics.ImageFormat.Jpeg, 0.85f);
+    }
+
+    /// <param name="subtitle">The line under the title, when it is not a fixed string (<paramref name="subtitleKey"/>).</param>
+    /// <param name="onTap">What a tap does instead of opening the form: tummy time starts its timer.</param>
+    private View EarlierItem(string kindCode, string key, string subtitleKey, bool bottle = false, string? icon = null, string? subtitle = null, Func<Task>? onTap = null)
+    {
+        var look = Coo.Mobile.Presentation.Theme.EventAppearance.For(kindCode);
+        var iconPath = icon ?? kindCode switch
+        {
+            "feeding" when bottle => Coo.Mobile.Presentation.Theme.IconGeometry.Feed,
+            "feeding" => Coo.Mobile.Presentation.Theme.IconGeometry.SideLeft,
+            "diaper" => Coo.Mobile.Presentation.Theme.IconGeometry.Diaper,
+            "sleep" => Coo.Mobile.Presentation.Theme.IconGeometry.Sleep,
+            "pump" => Coo.Mobile.Presentation.Theme.IconGeometry.Pump,
+            _ => look.Icon,
+        };
+
+        var iconContainer = new Border
+        {
+            WidthRequest = 44,
+            HeightRequest = 44,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 22 },
+            StrokeThickness = 0,
+            HorizontalOptions = LayoutOptions.Start,
+            VerticalOptions = LayoutOptions.Center,
+            Content = new Icon(iconPath, look.Ink, 22).Tap(i =>
+            {
+                i.HorizontalOptions = LayoutOptions.Center;
+                i.VerticalOptions = LayoutOptions.Center;
+            }),
+        };
+        iconContainer.SetDynamicResource(VisualElement.BackgroundColorProperty, look.Tint);
+
+        var titleLabel = Ui.Text(Strings.Get(key), "BodyStrong");
+        var subtitleText = subtitle ?? Strings.Get(subtitleKey);
+        var subtitleLabel = Ui.Text(string.IsNullOrEmpty(subtitleText) ? "" : subtitleText, "Meta", "Ink2");
+
+        var textStack = new VerticalStackLayout
+        {
+            Spacing = 2,
+            VerticalOptions = LayoutOptions.Center,
+            Children = { titleLabel, subtitleLabel },
+        };
+
+        var chevron = new Icon(Coo.Mobile.Presentation.Theme.IconGeometry.ChevronRight, "Ink2", 18).Tap(c =>
+        {
+            c.HorizontalOptions = LayoutOptions.End;
+            c.VerticalOptions = LayoutOptions.Center;
+        });
+
+        var rowGrid = new Grid
+        {
+            ColumnDefinitions =
+            [
+                new ColumnDefinition(GridLength.Auto),
+                new ColumnDefinition(GridLength.Star),
+                new ColumnDefinition(GridLength.Auto),
+            ],
+            ColumnSpacing = 14,
+            Padding = new Thickness(14, 12),
+        };
+        rowGrid.Add(iconContainer, 0);
+        rowGrid.Add(textStack, 1);
+        rowGrid.Add(chevron, 2);
+
+        var border = new Border
+        {
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 16 },
+            StrokeThickness = 1,
+            Content = rowGrid,
+            Margin = new Thickness(0, 4),
+        };
+        border.SetDynamicResource(VisualElement.BackgroundColorProperty, "Surface");
+        border.SetDynamicResource(Border.StrokeProperty, "LineBrush");
+
+        var tap = new TapGestureRecognizer();
+        tap.Tapped += async (_, _) => await (onTap?.Invoke() ?? OpenNewAsync(kindCode, bottle));
+        border.GestureRecognizers.Add(tap);
+
+        return border;
     }
 
     private View EarlierLink(string kindCode, bool bottle = false)
     {
-        var link = Ui.Text(Strings.Get("Edit.Earlier"), "Label", "Ink2");
-        link.Padding = new Thickness(0, 8);
-        link.HorizontalOptions = LayoutOptions.End;
-        link.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(async () => await OpenNewAsync(kindCode, bottle)) });
-        return link;
+        var button = new Button
+        {
+            Text = $"🕒 {Strings.Get("Edit.Earlier")}",
+            HeightRequest = 36,
+            Padding = new Thickness(16, 0),
+            CornerRadius = 18,
+            FontFamily = "FigtreeMedium",
+            FontSize = 13,
+            HorizontalOptions = LayoutOptions.End,
+            Margin = new Thickness(0, 6, 0, 0),
+        };
+        button.SetDynamicResource(VisualElement.BackgroundColorProperty, "Surface");
+        button.SetDynamicResource(Button.TextColorProperty, "Ink2");
+        button.SetDynamicResource(Button.BorderColorProperty, "Line");
+        button.BorderWidth = 1;
+        button.Clicked += async (_, _) => await OpenNewAsync(kindCode, bottle);
+        return button;
     }
 
     private async Task OpenNewAsync(string kindCode, bool bottle)
@@ -229,44 +589,126 @@ public sealed class TodayPage : ContentPage
             await _sheet.ShowAsync(content);
     }
 
-    private View FeedSheet() => Panel(
-        Strings.Get("Kind.Feed"),
-        Row(
-            Big(Strings.Get("Feed.Left"), _model.StartBreastCommand, BreastSide.Left, "feeding"),
-            Big(Strings.Get("Feed.Right"), _model.StartBreastCommand, BreastSide.Right, "feeding")),
-        Ui.Text(Strings.Get("Feed.BreastHint"), "Meta"),
-        Ghost(Strings.Get("Feed.Bottle"), _model.OpenBottleCommand),
-        EarlierLink("feeding"));
+    /// <summary>
+    /// Feed: the two sides first, the one to offer next marked; then the bottle; the last feed above them, so the sheet
+    /// answers "which side, and how long ago" without going back to Today.
+    /// </summary>
+    private View FeedSheet()
+    {
+        var children = new List<View>();
+        if (_model.LastFeedLine is { Length: > 0 } last)
+            children.Add(Ui.Text(last, "Meta", "Ink2"));
+        children.Add(Row(SideButton(BreastSide.Left), SideButton(BreastSide.Right)));
+        children.Add(Ui.Text(Strings.Get("Feed.BreastHint"), "Meta", "Ink2"));
+        children.Add(WideRow(Coo.Mobile.Presentation.Theme.IconGeometry.Feed, Strings.Get("Feed.Bottle"), _model.OpenBottleCommand, "feeding"));
+        children.Add(EarlierLink("feeding"));
+        return Panel(Strings.Get("Kind.Feed"), [.. children]);
+    }
 
+    /// <summary>A side to start a timer on, in the feed colours; the suggested one outlined and labelled "Next".</summary>
+    private View SideButton(BreastSide side)
+    {
+        var look = Coo.Mobile.Presentation.Theme.EventAppearance.For("feeding");
+        var suggested = _model.SuggestedSide == side;
+        var stack = new VerticalStackLayout { Spacing = 2, VerticalOptions = LayoutOptions.Center };
+        stack.Add(Ui.Text(Strings.Get(side == BreastSide.Left ? "Feed.Left" : "Feed.Right"), "BodyStrong", look.Ink).Tap(l => l.HorizontalOptions = LayoutOptions.Center));
+        if (suggested)
+            stack.Add(Ui.Text(Strings.Get("Feed.Next"), "Meta", look.Ink).Tap(l => l.HorizontalOptions = LayoutOptions.Center));
+        var card = Ui.Rounded(stack, look.Tint, 20, new Thickness(12, 14), suggested ? look.Ink : null);
+        card.MinimumHeightRequest = 72;
+        card.StrokeThickness = suggested ? 2 : 0;
+        card.GestureRecognizers.Add(new TapGestureRecognizer { Command = _model.StartBreastCommand, CommandParameter = side });
+        SemanticProperties.SetDescription(card, suggested ? $"{Strings.Get(side == BreastSide.Left ? "Feed.Left" : "Feed.Right")}, {Strings.Get("Feed.Next")}" : Strings.Get(side == BreastSide.Left ? "Feed.Left" : "Feed.Right"));
+        return card;
+    }
+
+    /// <summary>A full-width row with the kind's icon, a label and a chevron: a second choice under the big buttons.</summary>
+    private static View WideRow(string icon, string text, System.Windows.Input.ICommand command, string kindCode)
+    {
+        var look = Coo.Mobile.Presentation.Theme.EventAppearance.For(kindCode);
+        var grid = new Grid { ColumnDefinitions = [new(GridLength.Auto), new(GridLength.Star), new(GridLength.Auto)], ColumnSpacing = 12 };
+        grid.Add(Ui.Rounded(new Icon(icon, look.Ink, 18), look.Tint, 10, new Thickness(6)).Tap(b => b.VerticalOptions = LayoutOptions.Center), 0);
+        grid.Add(Ui.Text(text, "BodyStrong").Tap(l => l.VerticalOptions = LayoutOptions.Center), 1);
+        grid.Add(new Icon(Coo.Mobile.Presentation.Theme.IconGeometry.ChevronRight, "Ink2", 18).Tap(i => i.VerticalOptions = LayoutOptions.Center), 2);
+        var row = Ui.Rounded(grid, "Surface", 16, new Thickness(14, 10), "Line");
+        row.GestureRecognizers.Add(new TapGestureRecognizer { Command = command });
+        SemanticProperties.SetDescription(row, text);
+        return row;
+    }
+
+    /// <summary>Wet or dirty. No "both": a dirty diaper is usually wet too, and nobody can tell (owner, 2026-11-03).</summary>
     private View DiaperSheet() => Panel(
         Strings.Get("Kind.Diaper"),
         Row(
             Big(Strings.Get("Diaper.Wet"), _model.LogDiaperCommand, DiaperContents.Wet, "diaper"),
-            Big(Strings.Get("Diaper.Dirty"), _model.LogDiaperCommand, DiaperContents.Dirty, "diaper"),
-            Big(Strings.Get("Diaper.Mixed"), _model.LogDiaperCommand, DiaperContents.Mixed, "diaper")),
+            Big(Strings.Get("Diaper.Dirty"), _model.LogDiaperCommand, DiaperContents.Dirty, "diaper")),
         EarlierLink("diaper"));
 
+    /// <summary>
+    /// Bottle: which milk, how much (one tap on an amount near the last bottle, or − and +), log. The last bottle is
+    /// named above, so "same as last time" needs no memory.
+    /// </summary>
     private View BottleSheet()
     {
-        var milk = new HorizontalStackLayout { Spacing = 8 };
-        foreach (var (choice, key) in new[] { (BottleMilk.Formula, "Milk.Formula"), (BottleMilk.Breast, "Milk.Breast"), (BottleMilk.Both, "Milk.Both") })
+        var children = new List<View>();
+        if (_model.LastBottleLine is { Length: > 0 } last)
+            children.Add(Ui.Text(last, "Meta", "Ink2"));
+
+        var milk = new Grid { ColumnSpacing = 8 };
+        var choices = new[] { (BottleMilk.Formula, "Milk.Formula"), (BottleMilk.Breast, "Milk.Breast"), (BottleMilk.Both, "Milk.Both") };
+        for (var i = 0; i < choices.Length; i++)
         {
-            var button = new Button { Text = Strings.Get(key) };
+            var (choice, key) = choices[i];
+            var button = new Button { Text = Strings.Get(key), Padding = new Thickness(4, 0) };
             button.SetDynamicResource(VisualElement.StyleProperty, _model.Milk == choice ? "PrimaryButton" : "GhostButton");
+            button.Padding = new Thickness(4, 0);
             button.Clicked += async (_, _) =>
             {
                 _model.Milk = choice;
                 await _sheet.ShowAsync(BottleSheet());
             };
-            milk.Add(button);
+            milk.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+            milk.Add(button, i);
         }
 
-        var children = new List<View> { milk, Stepper(() => _model.BottleAmount, _model.ChangeAmountCommand, _model.Milk == BottleMilk.Both ? Strings.Get("Milk.Breast") : null) };
-        if (_model.Milk == BottleMilk.Both)
+        children.Add(milk);
+        children.Add(Stepper(() => _model.BottleAmount, _model.ChangeAmountCommand, _model.Milk == BottleMilk.Both ? Strings.Get("Milk.Breast") : null));
+        if (_model.Milk != BottleMilk.Both)
+            children.Add(QuickAmounts());
+        else
             children.Add(Stepper(() => _model.SecondAmount, _model.ChangeSecondAmountCommand, Strings.Get("Milk.Formula")));
         children.Add(Primary(Strings.Get("Action.LogBottle"), _model.LogBottleCommand));
         children.Add(EarlierLink("feeding", bottle: true));
         return Panel(Strings.Get("Feed.Bottle"), [.. children]);
+    }
+
+    /// <summary>Amounts one tap away, the chosen one filled.</summary>
+    private View QuickAmounts()
+    {
+        var look = Coo.Mobile.Presentation.Theme.EventAppearance.For("feeding");
+        var grid = new Grid { ColumnSpacing = 8 };
+        var amounts = _model.QuickAmounts;
+        for (var i = 0; i < amounts.Count; i++)
+        {
+            var amount = amounts[i];
+            var chosen = amount == _model.BottleAmount;
+            var chip = Ui.Rounded(
+                Ui.Text($"{amount:0.#}", chosen ? "BodyStrong" : "Body", look.Ink).Tap(l => l.HorizontalOptions = LayoutOptions.Center),
+                chosen ? look.Tint : "Surface", 999, new Thickness(4, 8), chosen ? look.Ink : "Line");
+            chip.GestureRecognizers.Add(new TapGestureRecognizer
+            {
+                Command = new Command(async () =>
+                {
+                    _model.SetAmountCommand.Execute(amount);
+                    await _sheet.ShowAsync(BottleSheet());
+                }),
+            });
+            SemanticProperties.SetDescription(chip, $"{amount:0.#} {_model.UnitLabel}");
+            grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+            grid.Add(chip, i);
+        }
+
+        return grid;
     }
 
     private View PumpSheet()
@@ -280,11 +722,52 @@ public sealed class TodayPage : ContentPage
             return Ui.Rounded(entry, "Surface", 12, new Thickness(16, 4), "Line");
         }
 
-        return Panel(
-            Strings.Get("Pump.HowMuch"),
+        var views = new List<View>
+        {
             Amount(Strings.Get("Feed.Left"), nameof(TodayViewModel.PumpLeft)),
             Amount(Strings.Get("Feed.Right"), nameof(TodayViewModel.PumpRight)),
-            Row(Ghost(Strings.Get("Action.Skip"), _model.SavePumpYieldCommand, true), Primary(Strings.Get("Action.Save"), _model.SavePumpYieldCommand, false)));
+        };
+
+        // Into the milk stash at once: a bag with its number, to write on the container.
+        if (_model.CanStash)
+        {
+            views.Add(Ui.Text(Strings.Get("Pump.Stash"), "Meta", "Ink2"));
+            var choices = new (string Code, string Key)[] { ("none", "Pump.NotStored"), ("fridge", "Stash.Fridge"), ("freezer", "Stash.Freezer") };
+            var buttons = new List<Button>();
+            void Restyle()
+            {
+                for (var i = 0; i < choices.Length; i++)
+                {
+                    var chosen = choices[i].Code switch
+                    {
+                        "fridge" => _model.StashPlace == Coo.Domain.CareLog.Kinds.MilkStash.MilkPlace.Fridge,
+                        "freezer" => _model.StashPlace == Coo.Domain.CareLog.Kinds.MilkStash.MilkPlace.Freezer,
+                        _ => _model.StashPlace is null,
+                    };
+                    buttons[i].SetDynamicResource(StyleProperty, chosen ? "PrimaryButton" : "GhostButton");
+                }
+            }
+
+            var row = new Grid { ColumnSpacing = 8 };
+            foreach (var (code, key) in choices)
+            {
+                var button = new Button { Text = Strings.Get(key), Padding = new Thickness(4, 0) };
+                button.Clicked += (_, _) =>
+                {
+                    _model.ChooseStashCommand.Execute(code);
+                    Restyle();
+                };
+                row.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+                row.Add(button, buttons.Count);
+                buttons.Add(button);
+            }
+
+            Restyle();
+            views.Add(row);
+        }
+
+        views.Add(Row(Ghost(Strings.Get("Action.Skip"), _model.SavePumpYieldCommand, true), Primary(Strings.Get("Action.Save"), _model.SavePumpYieldCommand, false)));
+        return Panel(Strings.Get("Pump.HowMuch"), [.. views]);
     }
 
     /// <summary>"Zosia is asleep · since 20:05": woke up, or still asleep (Spec 006 §5a). Tap outside cancels.</summary>
@@ -296,7 +779,7 @@ public sealed class TodayPage : ContentPage
 
     private View BirthSheet()
     {
-        var picker = new DatePicker { MaximumDate = _model.Today, Date = _model.BirthDate, FontSize = 17, FontFamily = "FigtreeRegular", Format = "D" };
+        var picker = new DatePicker { MaximumDate = _model.Today, Date = _model.BirthDate, FontSize = 17, FontFamily = "FigtreeRegular", Format = "d MMM yyyy" };
         picker.SetDynamicResource(DatePicker.TextColorProperty, "Ink");
         picker.DateSelected += (_, e) => _model.BirthDate = e.NewDate ?? _model.Today;
         return Panel(Strings.Get("Due.Arrived"), Ui.Text(Strings.Get("Setup.BirthDate"), "Label"), Ui.Rounded(picker, "Surface", 12, new Thickness(16, 4), "Line"), Primary(Strings.Get("Action.Save"), _model.SaveBirthCommand));
@@ -311,10 +794,13 @@ public sealed class TodayPage : ContentPage
         {
             var b = new Button { Text = sign == "+" ? "+" : "−", WidthRequest = 64, FontSize = 24 };
             b.SetDynamicResource(VisualElement.StyleProperty, "GhostButton");
-            b.Clicked += (_, _) =>
+            b.Clicked += async (_, _) =>
             {
                 change.Execute(sign);
                 number.Text = $"{value():0.#} {_model.UnitLabel}";
+                // The quick amounts show which one is chosen: the bottle sheet is drawn again.
+                if (_model.Sheet == HomeSheet.Bottle && _model.Milk != BottleMilk.Both)
+                    await _sheet.ShowAsync(BottleSheet());
             };
             return b;
         }

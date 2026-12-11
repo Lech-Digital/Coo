@@ -23,9 +23,9 @@ public sealed class FamilyPage : ContentPage
     public FamilyPage(FamilyPageViewModel model, UndoService undo)
     {
         (_model, _undo) = (model, undo);
-        SetDynamicResource(BackgroundColorProperty, "Ground");
         Shell.SetNavBarIsVisible(this, false);
         var root = new Grid();
+        root.Add(new Backdrop());
         root.Add(new ScrollView { Content = _body });
         root.Add(new UndoToastView(undo));
         Content = root;
@@ -189,7 +189,11 @@ public sealed class FamilyPage : ContentPage
         }
 
         if (_model.ShowsInvite)
-            stack.Add(Styled(Strings.Get("Family.Invite"), "PrimaryButton", () => _model.InviteCommand.ExecuteAsync(null)));
+            stack.Add(Styled(Strings.Get("Family.InviteSomeone"), "PrimaryButton", async () =>
+            {
+                if (await InviteRole.AskAsync(this) is { } role)
+                    await _model.InviteCommand.ExecuteAsync(role);
+            }));
         if (_model.ShowsLeave)
             stack.Add(Styled(Strings.Get("Family.Leave"), "GhostButton", () => ConfirmAsync(_model.LeavePromptAsync, () => _model.LeaveCommand.ExecuteAsync(null))));
 
@@ -208,7 +212,7 @@ public sealed class FamilyPage : ContentPage
         try
         {
             var asked = await prompt();
-            if (await DisplayAlertAsync(asked.Title, asked.Message, asked.Accept, asked.Cancel))
+            if (await Components.CooDialog.ConfirmAsync(this, asked.Title, asked.Message, asked.Accept, asked.Cancel))
                 await action();
         }
         finally

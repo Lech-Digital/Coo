@@ -145,13 +145,13 @@ public sealed class FamilySectionTests : IDisposable
         await SignInAsync();
         OnPhone(Home);
         _store.ListAsync(Me, Arg.Any<CancellationToken>()).Returns([new FamilyMembership(Home, Role.Owner, Now, "Kasia", 1)]);
-        _api.CreateInvitationAsync(Home, Arg.Any<CancellationToken>()).Returns(new CreatedInvitation(Guid.Parse("7a1c0000-0000-7000-8000-0000000000e1"),
+        _api.CreateInvitationAsync(Home, Arg.Any<Role>(), Arg.Any<CancellationToken>()).Returns(new CreatedInvitation(Guid.Parse("7a1c0000-0000-7000-8000-0000000000e1"),
             InvitationCode.Parse("ABCDEFGH").Value, new Uri("https://api.coo.lechdigital.nl/i/ABCDEFGH"), Now.AddHours(72)));
         var section = Section();
         await section.RefreshAsync();
 
         // Act
-        await section.InviteCommand.ExecuteAsync(null);
+        await section.InviteCommand.ExecuteAsync(Role.Parent);
 
         // Assert
         await _launcher.Received(1).ShareTextAsync(Arg.Is<string>(t => t.Contains("https://api.coo.lechdigital.nl/i/ABCDEFGH") && t.Contains("ABCD-EFGH")), "Invite a parent");
@@ -169,10 +169,10 @@ public sealed class FamilySectionTests : IDisposable
         var section = Section();
 
         // Act
-        await section.InviteCommand.ExecuteAsync(null);
+        await section.InviteCommand.ExecuteAsync(Role.Parent);
 
         // Assert
-        await _api.DidNotReceiveWithAnyArgs().CreateInvitationAsync(default, default);
+        await _api.DidNotReceiveWithAnyArgs().CreateInvitationAsync(default, default, default);
         await _launcher.DidNotReceiveWithAnyArgs().ShareTextAsync(default!, default!);
     }
 
@@ -187,10 +187,10 @@ public sealed class FamilySectionTests : IDisposable
         var section = Section();
 
         // Act
-        await section.InviteCommand.ExecuteAsync(null);
+        await section.InviteCommand.ExecuteAsync(Role.Parent);
 
         // Assert
-        await _api.DidNotReceiveWithAnyArgs().CreateInvitationAsync(default, default);
+        await _api.DidNotReceiveWithAnyArgs().CreateInvitationAsync(default, default, default);
         await _launcher.DidNotReceiveWithAnyArgs().ShareTextAsync(default!, default!);
     }
 
@@ -201,12 +201,12 @@ public sealed class FamilySectionTests : IDisposable
         await SignInAsync();
         OnPhone(Home);
         _store.ListAsync(Me, Arg.Any<CancellationToken>()).Returns([new FamilyMembership(Home, Role.Owner, Now, "Kasia", 1)]);
-        _api.CreateInvitationAsync(Home, Arg.Any<CancellationToken>()).Returns(Task.FromException<CreatedInvitation>(new HouseholdUnavailableException("offline")));
+        _api.CreateInvitationAsync(Home, Arg.Any<Role>(), Arg.Any<CancellationToken>()).Returns(Task.FromException<CreatedInvitation>(new HouseholdUnavailableException("offline")));
         var section = Section();
         await section.RefreshAsync();
 
         // Act
-        await section.InviteCommand.ExecuteAsync(null);
+        await section.InviteCommand.ExecuteAsync(Role.Parent);
 
         // Assert
         section.Toast.Should().Be("That didn't work. Check your connection and try again.");
@@ -221,7 +221,7 @@ public sealed class FamilySectionTests : IDisposable
         var section = Section();
 
         // Act
-        await section.SwitchCommand.ExecuteAsync(new FamilyChoice(Home, "Maja · Your family"));
+        await section.SwitchCommand.ExecuteAsync(new FamilyChoice(Home, "Lena · Your family"));
 
         // Assert
         await _moves.Received(1).ActivateAsync(Home, Arg.Any<CancellationToken>());
@@ -235,14 +235,14 @@ public sealed class FamilySectionTests : IDisposable
         await SignInAsync();
         OnPhone(Home);
         _store.ListAsync(Me, Arg.Any<CancellationToken>()).Returns([new FamilyMembership(Home, Role.Owner, Now, "Kasia", 1)]);
-        _api.CreateInvitationAsync(Home, Arg.Any<CancellationToken>()).Returns(new CreatedInvitation(Guid.Parse("7a1c0000-0000-7000-8000-0000000000e1"),
+        _api.CreateInvitationAsync(Home, Arg.Any<Role>(), Arg.Any<CancellationToken>()).Returns(new CreatedInvitation(Guid.Parse("7a1c0000-0000-7000-8000-0000000000e1"),
             InvitationCode.Parse("ABCDEFGH").Value, new Uri("https://api.coo.lechdigital.nl/i/ABCDEFGH"), Now.AddHours(72)));
         var section = Section();
         await section.RefreshAsync();
         _households.ListHouseholdsAsync(Arg.Any<CancellationToken>()).Returns(Task.FromException<IReadOnlyList<HouseholdSettings>>(new IOException("db")));
 
         // Act
-        Func<Task> act = async () => await section.InviteCommand.ExecuteAsync(null);
+        Func<Task> act = async () => await section.InviteCommand.ExecuteAsync(Role.Parent);
 
         // Assert
         await act.Should().NotThrowAsync();
@@ -258,7 +258,7 @@ public sealed class FamilySectionTests : IDisposable
         var section = Section();
 
         // Act
-        Func<Task> act = async () => await section.SwitchCommand.ExecuteAsync(new FamilyChoice(Home, "Maja · Your family"));
+        Func<Task> act = async () => await section.SwitchCommand.ExecuteAsync(new FamilyChoice(Home, "Lena · Your family"));
 
         // Assert
         await act.Should().NotThrowAsync();
@@ -276,10 +276,10 @@ public sealed class FamilySectionTests : IDisposable
         var section = Section();
 
         // Act
-        await section.InviteCommand.ExecuteAsync(null);
+        await section.InviteCommand.ExecuteAsync(Role.Parent);
 
         // Assert
-        await _api.DidNotReceiveWithAnyArgs().CreateInvitationAsync(default, default);
+        await _api.DidNotReceiveWithAnyArgs().CreateInvitationAsync(default, default, default);
         await _launcher.DidNotReceiveWithAnyArgs().ShareTextAsync(default!, default!);
     }
 }

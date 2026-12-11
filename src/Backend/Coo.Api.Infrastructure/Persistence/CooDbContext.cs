@@ -40,6 +40,8 @@ internal sealed class CooDbContext(DbContextOptions<CooDbContext> options) : Ide
 
     public DbSet<AdvisorUsageRecord> AdvisorUsages => Set<AdvisorUsageRecord>();
 
+    public DbSet<AiParseUsageRecord> AiParseUsages => Set<AiParseUsageRecord>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -157,7 +159,7 @@ internal sealed class CooDbContext(DbContextOptions<CooDbContext> options) : Ide
 
         modelBuilder.Entity<MembershipRecord>(e =>
         {
-            e.ToTable("memberships", t => t.HasCheckConstraint("ck_memberships_role", "role IN ('owner', 'parent', 'caregiver')"));
+            e.ToTable("memberships", t => t.HasCheckConstraint("ck_memberships_role", "role IN ('owner', 'parent', 'caregiver', 'viewer')"));
             e.HasKey(m => new { m.HouseholdId, m.UserId });
             e.Property(m => m.HouseholdId).HasColumnName("household_id");
             e.Property(m => m.UserId).HasColumnName("user_id");
@@ -185,6 +187,7 @@ internal sealed class CooDbContext(DbContextOptions<CooDbContext> options) : Ide
             {
                 t.HasCheckConstraint("ck_baby_profiles_date", "birth_date IS NOT NULL OR due_date IS NOT NULL");
                 t.HasCheckConstraint("ck_baby_profiles_seq", "seq >= 1");
+                t.HasCheckConstraint("ck_baby_profiles_sex", "sex IS NULL OR sex IN ('girl', 'boy')");
             });
             e.HasKey(b => b.Id);
             e.Property(b => b.Id).HasColumnName("id").ValueGeneratedNever();
@@ -193,6 +196,7 @@ internal sealed class CooDbContext(DbContextOptions<CooDbContext> options) : Ide
             e.Property(b => b.Nicknames).HasColumnName("nicknames");
             e.Property(b => b.BirthDate).HasColumnName("birth_date");
             e.Property(b => b.DueDate).HasColumnName("due_date");
+            e.Property(b => b.Sex).HasColumnName("sex");
             SyncColumns(e);
             e.HasOne<HouseholdRecord>().WithMany().HasForeignKey(b => b.HouseholdId)
                 .HasConstraintName("fk_baby_profiles_households").OnDelete(DeleteBehavior.Cascade);
@@ -283,7 +287,7 @@ internal sealed class CooDbContext(DbContextOptions<CooDbContext> options) : Ide
 
         modelBuilder.Entity<InvitationRecord>(e =>
         {
-            e.ToTable("invitations", t => t.HasCheckConstraint("ck_invitations_role", "role IN ('parent', 'caregiver')"));
+            e.ToTable("invitations", t => t.HasCheckConstraint("ck_invitations_role", "role IN ('parent', 'caregiver', 'viewer')"));
             e.HasKey(i => i.Id);
             e.Property(i => i.Id).HasColumnName("id").ValueGeneratedNever();
             e.Property(i => i.HouseholdId).HasColumnName("household_id");
@@ -325,6 +329,18 @@ internal sealed class CooDbContext(DbContextOptions<CooDbContext> options) : Ide
             e.HasIndex(s => s.HouseholdId).HasDatabaseName("ix_subscriptions_household_id");
         });
 
+        modelBuilder.Entity<AiParseUsageRecord>(e =>
+        {
+            e.ToTable("ai_parse_usages");
+            e.HasKey(a => new { a.HouseholdId, a.Date });
+            e.Property(a => a.HouseholdId).HasColumnName("household_id");
+            e.Property(a => a.Date).HasColumnName("date");
+            e.Property(a => a.ParseCount).HasColumnName("parse_count");
+            e.Property(a => a.VoiceCount).HasColumnName("voice_count").HasDefaultValue(0);
+            // Goes with its household, like everything a household owns.
+            e.HasOne<HouseholdRecord>().WithMany().HasForeignKey(a => a.HouseholdId)
+                .HasConstraintName("fk_ai_parse_usages_households").OnDelete(DeleteBehavior.Cascade);
+        });
         modelBuilder.Entity<AdvisorUsageRecord>(e =>
         {
             e.ToTable("advisor_usages");
@@ -332,6 +348,8 @@ internal sealed class CooDbContext(DbContextOptions<CooDbContext> options) : Ide
             e.Property(a => a.UserId).HasColumnName("user_id");
             e.Property(a => a.Date).HasColumnName("date");
             e.Property(a => a.QuestionCount).HasColumnName("question_count");
+            e.Property(a => a.PlanCount).HasColumnName("plan_count").HasDefaultValue(0);
+            e.Property(a => a.BetterCount).HasColumnName("better_count").HasDefaultValue(0);
             e.HasOne<CooUser>().WithMany().HasForeignKey(a => a.UserId)
                 .HasConstraintName("fk_advisor_usages_users").OnDelete(DeleteBehavior.Cascade);
         });

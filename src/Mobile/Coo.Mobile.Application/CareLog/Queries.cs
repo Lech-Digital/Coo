@@ -8,7 +8,11 @@ using Coo.Domain.Households;
 
 namespace Coo.Mobile.Application.CareLog;
 
-/// <summary>What Today shows for one baby (Spec 006 §4). Read-only and quarantined entries appear in the timeline only.</summary>
+/// <summary>
+/// What Today shows for one baby (Spec 006 §4). Read-only and quarantined entries appear in the timeline only.
+/// <see cref="SleepSoFar"/> is today's sleep cut at midnight, as the Log counts it: last night's part after midnight in,
+/// tonight's part after midnight out.
+/// </summary>
 public sealed record TodaySummary(
     IReadOnlyList<CareEntry> Running,
     CareEntry? LastFeed,
@@ -17,7 +21,12 @@ public sealed record TodaySummary(
     CareEntry? LastPump,
     DateTimeOffset? AwakeSince,
     IReadOnlyList<StoredEntry> TodayEntries,
-    LocalDay Today);
+    LocalDay Today,
+    TimeSpan? SleepSoFar = null,
+    CareEntry? LastBath = null,
+    IReadOnlyList<CareEntry>? Medicines = null,
+    TimeSpan? TummyToday = null,
+    CareEntry? LastBottle = null);
 
 /// <summary>
 /// One mark on the day chart, as fractions of the day (Spec 006 §7, Spec 009b §2): a sleep block, or a feed, diaper or
@@ -35,6 +44,9 @@ public sealed class GetToday(ICareLogStore store)
 {
     /// <summary>How far back "last feed" and friends look.</summary>
     public static readonly TimeSpan LookBack = TimeSpan.FromDays(7);
+
+    /// <summary>How far back the medicines given are listed, for the medicine reminders: a dose already given is not asked for.</summary>
+    public static readonly TimeSpan MedicineLookBack = TimeSpan.FromDays(2);
 
     public async Task<TodaySummary> ExecuteAsync(
         HouseholdId household, BabyId baby, TimeZoneInfo zone, DateTimeOffset now, CancellationToken cancellationToken)
@@ -55,7 +67,19 @@ public sealed class GetToday(ICareLogStore store)
             Latest<PumpDetails>(live),
             awakeSince,
             mine.Where(e => today.Contains(e.Start)).ToList(),
-            today);
+            today,
+            TimeSpan.FromTicks(live
+                .Where(e => e.Details is SleepDetails)
+                .Select(e => e.Timing is SessionTiming s ? today.Overlap(s.Range.Start, s.Range.End ?? now) : TimeSpan.Zero)
+                .Sum(t => t.Ticks)),
+            Latest<Coo.Domain.CareLog.Kinds.Bath.BathDetails>(live),
+            live.Where(e => e.Details is Coo.Domain.CareLog.Kinds.Health.MedicineDetails && e.Timing.OccurredAt >= now - MedicineLookBack)
+                .OrderBy(e => e.Timing.OccurredAt).ToList(),
+            TimeSpan.FromTicks(live
+                .Where(e => e.Details is Coo.Domain.CareLog.Kinds.Development.TummyDetails)
+                .Select(e => e.Timing is SessionTiming s ? today.Overlap(s.Range.Start, s.Range.End ?? now) : TimeSpan.Zero)
+                .Sum(t => t.Ticks)),
+            live.Where(e => e.Details is BottleFeed).MaxBy(e => e.Timing.OccurredAt));
     }
 
     internal static bool IsAbout(CareEntry entry, BabyId baby) =>
@@ -111,7 +135,7 @@ public sealed class GetDay(ICareLogStore store)
                     sleep += day.Overlap(start, end);
                     ribbon.Add(new RibbonMark(entry.KindCode.Value, day.Fraction(start), day.Fraction(end), IsBlock: true, entry.Id));
                     break;
-                case FeedingDetails when day.Contains(start):
+                case FeedingDetails:
                     feeds++;
                     ribbon.Add(new RibbonMark(entry.KindCode.Value, day.Fraction(start), day.Fraction(end), IsBlock: false, entry.Id));
                     break;
@@ -127,5 +151,18 @@ public sealed class GetDay(ICareLogStore store)
         }
 
         return new DaySummary(day, inDay.OrderByDescending(e => e.Start).ToList(), new DayTotals(feeds, diapers, sleep, pumped), ribbon);
+    }
+}
+
+/// <summary>A medicine that is a vitamin or supplement, by its name in any of Coo's languages ("Vitamin D", "witamina D3", "D-Fluoretten").</summary>
+public static class Vitamins
+{
+    private static readonly string[] Words = ["vitamin", "vit ", "vit.", "witamin", "vitamine", "vitamina", "d3", "d-vit", "fluoretten", "devit", "iron", "eisen", "fer ", "żelazo", "ijzer", "hierro", "ferro", "probiotic", "probiotyk"];
+
+    public static bool IsVitamin(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        var lower = " " + name.ToLowerInvariant() + " ";
+        return Words.Any(w => lower.Contains(w, StringComparison.Ordinal));
     }
 }

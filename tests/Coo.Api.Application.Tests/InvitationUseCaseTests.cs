@@ -29,11 +29,24 @@ public sealed class InvitationUseCaseTests
     }
 
     [Theory]
-    [InlineData("caregiver")]
+    [InlineData("caregiver", Role.Caregiver)]
+    [InlineData("viewer", Role.Viewer)]
+    public async Task ExecuteAsync_CaregiverOrViewer_CreatesAnInvitationForThatRole(string role, Role expected)
+    {
+        // Act
+        var created = await _kit.Create().ExecuteAsync(Owner, Family, role, CancellationToken.None);
+
+        // Assert
+        created.IsSuccess.Should().BeTrue();
+        _kit.Store.Invitations.Should().ContainSingle().Which.Invitation.Role.Should().Be(expected);
+    }
+
+    [Theory]
     [InlineData("owner")]
+    [InlineData("admin")]
     [InlineData("")]
     [InlineData(null)]
-    public async Task ExecuteAsync_AnyRoleButParent_IsRoleUnsupported(string? role)
+    public async Task ExecuteAsync_OwnerOrUnknownRole_IsRoleUnsupported(string? role)
     {
         // Act
         var created = await _kit.Create().ExecuteAsync(Owner, Family, role, CancellationToken.None);
@@ -195,14 +208,14 @@ public sealed class InvitationUseCaseTests
     public async Task ExecuteAsync_PreviewAValidCode_NamesTheInviterAndTheBabies()
     {
         // Arrange
-        _kit.Store.Babies[Family] = ["Maja"];
+        _kit.Store.Babies[Family] = ["Lena"];
         var code = await InviteAsync();
 
         // Act
         var preview = await _kit.Preview().ExecuteAsync(Partner, code.ToLowerInvariant(), CancellationToken.None);
 
         // Assert
-        preview.Value.Should().BeEquivalentTo(new InvitationPreview(Family, "Andrzej", ["Maja"], Role.Parent, Start.AddHours(72), AlreadyMember: false));
+        preview.Value.Should().BeEquivalentTo(new InvitationPreview(Family, "Andrzej", ["Lena"], Role.Parent, Start.AddHours(72), AlreadyMember: false));
     }
 
     [Theory]

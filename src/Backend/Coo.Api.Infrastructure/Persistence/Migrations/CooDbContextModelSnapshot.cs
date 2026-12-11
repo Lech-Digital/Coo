@@ -33,6 +33,18 @@ namespace Coo.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("date")
                         .HasColumnName("date");
 
+                    b.Property<int>("BetterCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("better_count");
+
+                    b.Property<int>("PlanCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("plan_count");
+
                     b.Property<int>("QuestionCount")
                         .HasColumnType("integer")
                         .HasColumnName("question_count");
@@ -40,6 +52,31 @@ namespace Coo.Api.Infrastructure.Persistence.Migrations
                     b.HasKey("UserId", "Date");
 
                     b.ToTable("advisor_usages", (string)null);
+                });
+
+            modelBuilder.Entity("Coo.Api.Infrastructure.Persistence.AiParseUsageRecord", b =>
+                {
+                    b.Property<Guid>("HouseholdId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("household_id");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("date");
+
+                    b.Property<int>("ParseCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("parse_count");
+
+                    b.Property<int>("VoiceCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("voice_count");
+
+                    b.HasKey("HouseholdId", "Date");
+
+                    b.ToTable("ai_parse_usages", (string)null);
                 });
 
             modelBuilder.Entity("Coo.Api.Infrastructure.Persistence.AppliedChangeRecord", b =>
@@ -174,6 +211,10 @@ namespace Coo.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("seq");
 
+                    b.Property<string>("Sex")
+                        .HasColumnType("text")
+                        .HasColumnName("sex");
+
                     b.Property<int>("VersionCounter")
                         .HasColumnType("integer")
                         .HasColumnName("version_counter");
@@ -197,6 +238,8 @@ namespace Coo.Api.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_baby_profiles_date", "birth_date IS NOT NULL OR due_date IS NOT NULL");
 
                             t.HasCheckConstraint("ck_baby_profiles_seq", "seq >= 1");
+
+                            t.HasCheckConstraint("ck_baby_profiles_sex", "sex IS NULL OR sex IN ('girl', 'boy')");
                         });
                 });
 
@@ -648,7 +691,7 @@ namespace Coo.Api.Infrastructure.Persistence.Migrations
 
                     b.ToTable("invitations", null, t =>
                         {
-                            t.HasCheckConstraint("ck_invitations_role", "role IN ('parent', 'caregiver')");
+                            t.HasCheckConstraint("ck_invitations_role", "role IN ('parent', 'caregiver', 'viewer')");
                         });
                 });
 
@@ -705,7 +748,7 @@ namespace Coo.Api.Infrastructure.Persistence.Migrations
 
                     b.ToTable("memberships", null, t =>
                         {
-                            t.HasCheckConstraint("ck_memberships_role", "role IN ('owner', 'parent', 'caregiver')");
+                            t.HasCheckConstraint("ck_memberships_role", "role IN ('owner', 'parent', 'caregiver', 'viewer')");
                         });
                 });
 
@@ -924,6 +967,16 @@ namespace Coo.Api.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_advisor_usages_users");
+                });
+
+            modelBuilder.Entity("Coo.Api.Infrastructure.Persistence.AiParseUsageRecord", b =>
+                {
+                    b.HasOne("Coo.Api.Infrastructure.Persistence.HouseholdRecord", null)
+                        .WithMany()
+                        .HasForeignKey("HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_ai_parse_usages_households");
                 });
 
             modelBuilder.Entity("Coo.Api.Infrastructure.Persistence.BabyProfileRecord", b =>

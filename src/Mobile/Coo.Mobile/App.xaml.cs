@@ -1,4 +1,7 @@
+using Coo.Mobile.Components;
+using Coo.Mobile.Presentation.Log;
 using Coo.Mobile.Presentation.Theme;
+using Coo.Mobile.Presentation.Today;
 using Coo.Mobile.Resources.Styles;
 
 namespace Coo.Mobile;
@@ -14,6 +17,12 @@ public partial class App : Microsoft.Maui.Controls.Application
         _ = SystemCulture;
         InitializeComponent();
         _services = services;
+        // "Tell Coo" from the launcher while another tab is open: bring Today forward, where the request is taken.
+        VoiceShortcut.Requested += (_, _) => MainThread.BeginInvokeOnMainThread(async () =>
+        {
+            if (Windows.Count > 0 && Windows[0].Page is AppShell shell && shell.CurrentState.Location.OriginalString.Contains("today", StringComparison.Ordinal) is false)
+                await shell.GoToAsync("//today");
+        });
     }
 
     /// <summary>Android's language at process start, before Coo set a culture of its own (Spec 009 §3.5).</summary>
@@ -52,15 +61,30 @@ public partial class App : Microsoft.Maui.Controls.Application
         window.Resumed += (_, _) =>
         {
             IsForeground = true;
+            try
+            {
+                _services.GetService<TodayViewModel>()?.CheckDayChanged();
+                _services.GetService<LogViewModel>()?.ResetToToday();
+            }
+            catch
+            {
+            }
+
+            // "While you were away": noted first, then the refresh it shows in.
+            _ = ResumedAsync();
             Lifecycle((engine, prompter) =>
             {
                 engine.Resumed();
                 prompter.Resumed();
             });
+            RefreshEntitlement(force: false);
         };
+        // Signing in or out, or joining a family, can change which family is shown and whether it has Premium.
+        _services.GetRequiredService<Coo.Mobile.Application.Auth.Account>().Changed += (_, _) => RefreshEntitlement(force: true);
         window.Stopped += (_, _) =>
         {
             IsForeground = false;
+            _ = _services.GetService<TodayViewModel>()?.NoteLeftAsync();
             Lifecycle((engine, prompter) =>
             {
                 engine.Backgrounded();
@@ -68,6 +92,32 @@ public partial class App : Microsoft.Maui.Controls.Application
             });
         };
         return window;
+    }
+
+    /// <summary>Asks again whether the family on screen has Premium (a trial ended, a partner cancelled), in the background.</summary>
+    private void RefreshEntitlement(bool force) => _ = Task.Run(async () =>
+    {
+        try
+        {
+            await _services.GetRequiredService<Coo.Mobile.Application.Billing.EntitlementRefresher>().RefreshAsync(force, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Entitlement refresh failed: {ex.Message}");
+        }
+    });
+
+    private async Task ResumedAsync()
+    {
+        try
+        {
+            if (_services.GetService<TodayViewModel>() is { } today)
+                await today.NoteActiveAsync();
+            _services.GetService<UndoService>()?.ExternalChange();
+        }
+        catch
+        {
+        }
     }
 
     /// <summary>

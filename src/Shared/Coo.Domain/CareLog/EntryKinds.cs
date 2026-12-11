@@ -1,5 +1,9 @@
+using Coo.Domain.CareLog.Kinds.Bath;
+using Coo.Domain.CareLog.Kinds.Development;
 using Coo.Domain.CareLog.Kinds.Diaper;
 using Coo.Domain.CareLog.Kinds.Feeding;
+using Coo.Domain.CareLog.Kinds.Growth;
+using Coo.Domain.CareLog.Kinds.Health;
 using Coo.Domain.CareLog.Kinds.Pump;
 using Coo.Domain.CareLog.Kinds.Sleep;
 
@@ -17,6 +21,17 @@ public static class EntryKinds
         DiaperKind.Instance,
         SleepKind.Instance,
         PumpKind.Instance,
+        GrowthKind.Instance,
+        MedicineKind.Instance,
+        TemperatureKind.Instance,
+        VaccineKind.Instance,
+        VisitKind.Instance,
+        BathKind.Instance,
+        TummyKind.Instance,
+        SolidsKind.Instance,
+        MilestoneKind.Instance,
+        Kinds.SleepPlan.SleepPlanKind.Instance,
+        Kinds.MilkStash.MilkBagKind.Instance,
     ];
 
     public static IEntryKind? Find(EntryKindCode code) => All.FirstOrDefault(k => k.Code == code);

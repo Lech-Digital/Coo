@@ -15,6 +15,17 @@ public static class EntryDetailsCodecs
         DiaperCodec.Instance,
         SleepCodec.Instance,
         PumpCodec.Instance,
+        GrowthCodec.Instance,
+        MedicineCodec.Instance,
+        TemperatureCodec.Instance,
+        VaccineCodec.Instance,
+        VisitCodec.Instance,
+        BathCodec.Instance,
+        TummyCodec.Instance,
+        SolidsCodec.Instance,
+        MilestoneCodec.Instance,
+        SleepPlanCodec.Instance,
+        MilkBagCodec.Instance,
     ];
 
     public static IEntryDetailsCodec? For(EntryKindCode kind) => All.FirstOrDefault(c => c.Kind == kind);

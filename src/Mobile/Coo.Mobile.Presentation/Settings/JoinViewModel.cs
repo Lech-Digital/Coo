@@ -61,6 +61,10 @@ public sealed partial class JoinViewModel : ObservableObject
     [ObservableProperty]
     private string _message = "";
 
+    /// <summary>"Invitation code: ABCD-EFGH" on the sign-in step; empty when there is no code to show.</summary>
+    [ObservableProperty]
+    private string _codeLine = "";
+
     [ObservableProperty]
     private bool _canRetry;
 
@@ -128,7 +132,12 @@ public sealed partial class JoinViewModel : ObservableObject
                 break;
             case JoinStage.Invitation:
                 if (await _join.NeedsSignInAsync(CancellationToken.None))
+                {
+                    // The code from the link shows already, before sign-in: the person sees which invitation this is.
+                    var code = await _join.SuggestedCodeAsync(CancellationToken.None);
+                    CodeLine = code is null ? "" : Strings.Format("Join.CodeLine", code.Display);
                     Step = JoinStep.SignIn;
+                }
                 else
                     await PreviewAsync();
                 break;
@@ -300,7 +309,13 @@ public sealed partial class JoinViewModel : ObservableObject
             case PreviewStatus.Ready:
                 (_preview, _code) = (result.Invitation!, result.Code);
                 Title = Strings.Format("Join.Title", _preview.InviterName);
-                Body = Strings.Format("Join.Body", _preview.InviterName);
+                // The invitation's role, as the inviter chose it: it always said "as a parent" (owner's test, 2026-11-03).
+                Body = Strings.Format(_preview.Role switch
+                {
+                    Role.Caregiver => "Join.BodyCaregiver",
+                    Role.Viewer => "Join.BodyViewer",
+                    _ => "Join.Body",
+                }, _preview.InviterName);
                 Babies = _preview.BabyNames.Count == 0 ? Strings.Get("Join.NoBaby") : Strings.Format("Join.Babies", string.Join(", ", _preview.BabyNames));
                 Step = JoinStep.Invitation;
                 break;

@@ -1,10 +1,16 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Coo.Contracts.CareLog.Kinds.Bath;
+using Coo.Contracts.CareLog.Kinds.Development;
 using Coo.Contracts.CareLog.Kinds.Diaper;
 using Coo.Contracts.CareLog.Kinds.Feeding;
+using Coo.Contracts.CareLog.Kinds.Growth;
+using Coo.Contracts.CareLog.Kinds.Health;
+using Coo.Contracts.CareLog.Kinds.MilkStash;
 using Coo.Contracts.CareLog.Kinds.Pump;
 using Coo.Contracts.CareLog.Kinds.Sleep;
+using Coo.Contracts.CareLog.Kinds.SleepPlan;
 
 namespace Coo.Codecs;
 
@@ -20,6 +26,17 @@ namespace Coo.Codecs;
 [JsonSerializable(typeof(DiaperDetailsV1))]
 [JsonSerializable(typeof(SleepDetailsV1))]
 [JsonSerializable(typeof(PumpDetailsV1))]
+[JsonSerializable(typeof(GrowthDetailsV1))]
+[JsonSerializable(typeof(MedicineDetailsV1))]
+[JsonSerializable(typeof(TemperatureDetailsV1))]
+[JsonSerializable(typeof(VaccineDetailsV1))]
+[JsonSerializable(typeof(VisitDetailsV1))]
+[JsonSerializable(typeof(BathDetailsV1))]
+[JsonSerializable(typeof(TummyDetailsV1))]
+[JsonSerializable(typeof(SolidsDetailsV1))]
+[JsonSerializable(typeof(MilestoneDetailsV1))]
+[JsonSerializable(typeof(SleepPlanDetailsV1))]
+[JsonSerializable(typeof(MilkBagDetailsV1))]
 internal sealed partial class CodecJsonContext : JsonSerializerContext;
 
 internal static class CodecJson

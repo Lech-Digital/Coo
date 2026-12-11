@@ -1,3 +1,4 @@
+using Coo.Mobile.Presentation.Localization;
 using Coo.Mobile.Application.Advisor;
 using Coo.Mobile.Application.Billing;
 using Coo.Mobile.Components;
@@ -17,10 +18,30 @@ public sealed class AdvisorPage : ContentPage
     public AdvisorPage(AdvisorViewModel model, IServiceProvider services)
     {
         _model = model;
+        _model.EnsureConsentAsync = EnsureConsentAsync;
         _services = services;
         BindingContext = model;
         Shell.SetNavBarIsVisible(this, false);
         SetupUi();
+    }
+
+    private const string ConsentKey = "advisor.consent.v2";
+
+    /// <summary>The Advisor's consent (Advisor.ConsentBody), asked before the first question and remembered on this phone.</summary>
+    private Task<bool> EnsureConsentAsync() => AskConsentAsync(this);
+
+    /// <summary>Whether the Advisor's consent was given on this phone.</summary>
+    internal static bool HasConsent => Preferences.Default.Get(ConsentKey, false);
+
+    /// <summary>The same consent from any page that sends the log to the Advisor (Stats' weekly summary too).</summary>
+    internal static async Task<bool> AskConsentAsync(Page page)
+    {
+        if (Preferences.Default.Get(ConsentKey, false))
+            return true;
+        var agreed = await Components.CooDialog.ConfirmAsync(page, Strings.Get("Advisor.ConsentTitle"), Strings.Get("Advisor.ConsentBody"), Strings.Get("Advisor.ConsentAgree"), Strings.Get("Advisor.ConsentLater"));
+        if (agreed)
+            Preferences.Default.Set(ConsentKey, true);
+        return agreed;
     }
 
     protected override async void OnAppearing()
@@ -34,18 +55,20 @@ public sealed class AdvisorPage : ContentPage
     {
         // 1. Shared standard Page Header
         _pageHeader = new CooPageHeader(_services);
+        _pageHeader.BabyChanged += () => Dispatcher.Dispatch(async () => await _model.InitializeAsync());
 
         // Subheader action bar for Advisor (History drawer button + New chat button)
         var historyIcon = new Label
         {
-            Text = "📜 History",
+            Text = Strings.Get("Advisor.History"),
             FontFamily = "FigtreeMedium",
             FontSize = 13,
             VerticalOptions = LayoutOptions.Center
         };
         historyIcon.SetDynamicResource(Label.TextColorProperty, "Ink");
 
-        var historyButton = Ui.Rounded(historyIcon, "Surface", 999, new Thickness(12, 6), "Line");
+        var historyButton = Ui.Rounded(historyIcon, "Glass", 999, new Thickness(14, 6), "GlassLine");
+        historyButton.HorizontalOptions = LayoutOptions.Start;
         historyButton.GestureRecognizers.Add(new TapGestureRecognizer
         {
             Command = new Command(() => _model.ToggleHistoryCommand.Execute(null))
@@ -53,43 +76,42 @@ public sealed class AdvisorPage : ContentPage
 
         var newChatIcon = new Label
         {
-            Text = "+ New",
+            Text = "+ " + Strings.Get("Advisor.New"),
             FontFamily = "FigtreeBold",
             FontSize = 13,
             VerticalOptions = LayoutOptions.Center
         };
         newChatIcon.SetDynamicResource(Label.TextColorProperty, "Accent");
 
-        var newChatButton = Ui.Rounded(newChatIcon, "Surface", 999, new Thickness(14, 6), "Line");
+        var newChatButton = Ui.Rounded(newChatIcon, "Glass", 999, new Thickness(14, 6), "GlassLine");
         newChatButton.GestureRecognizers.Add(new TapGestureRecognizer
         {
             Command = new Command(() => _model.ResetChatCommand.Execute(null))
         });
 
-        var subheaderBar = new Grid
-        {
-            ColumnDefinitions = [new(GridLength.Star), new(GridLength.Auto)],
-            ColumnSpacing = 8,
-            Margin = new Thickness(0, 0, 0, 10),
-            Children = { historyButton, newChatButton }
-        };
-        Grid.SetColumn(newChatButton, 1);
+        // History and New sit in the top bar, beside the day/night switch, so the title is as close under the bar as on
+        // every other tab (design review, 2026-11-06).
+        historyButton.VerticalOptions = LayoutOptions.Center;
+        newChatButton.VerticalOptions = LayoutOptions.Center;
+        _pageHeader.AddAction(historyButton);
+        _pageHeader.AddAction(newChatButton);
 
         // 2. Subtitle
         var titleLabel = new Label
         {
-            FontFamily = "FigtreeBold",
-            FontSize = 20,
+            FontFamily = "FigtreeSemiBold",
+            FontSize = 28,
+            CharacterSpacing = -0.4,
             Margin = new Thickness(0, 0, 0, 2)
         };
         titleLabel.SetDynamicResource(Label.TextColorProperty, "Ink");
-        titleLabel.SetBinding(Label.TextProperty, new Binding("HasStartedChat", converter: new BoolToStringConverter("Conversation", "Baby Advisor")));
+        titleLabel.SetBinding(Label.TextProperty, new Binding("HasStartedChat", converter: new BoolToStringConverter(Strings.Get("Advisor.Conversation"), Strings.Get("Advisor.Title"))));
 
         var subtitleLabel = new Label
         {
-            Text = "Powered by Google Gemini · Pediatric & milestone guidance",
+            Text = Strings.Get("Advisor.Subtitle"),
             FontFamily = "FigtreeRegular",
-            FontSize = 13,
+            FontSize = 14,
             Margin = new Thickness(0, 0, 0, 12)
         };
         subtitleLabel.SetDynamicResource(Label.TextColorProperty, "Ink2");
@@ -118,7 +140,7 @@ public sealed class AdvisorPage : ContentPage
             Margin = new Thickness(-8, 4, 0, -4)
         };
         toggleGuideButton.SetDynamicResource(Button.TextColorProperty, "Accent");
-        toggleGuideButton.SetBinding(Button.TextProperty, new Binding("IsDevelopmentExpanded", converter: new BoolToStringConverter("Hide full guide ▴", "Show full guide ▾")));
+        toggleGuideButton.SetBinding(Button.TextProperty, new Binding("IsDevelopmentExpanded", converter: new BoolToStringConverter(Strings.Get("Advisor.HideGuide"), Strings.Get("Advisor.ShowGuide"))));
         toggleGuideButton.SetBinding(Button.CommandProperty, "ToggleDevelopmentExpandedCommand");
 
         var milestonesCard = Ui.Rounded(
@@ -127,7 +149,7 @@ public sealed class AdvisorPage : ContentPage
                 Spacing = 6,
                 Children = { devLabel, devSummary, devFull, toggleGuideButton }
             },
-            "Surface", 16, new Thickness(16), "Line");
+            "Glass", 20, new Thickness(16), "GlassLine");
         milestonesCard.SetBinding(VisualElement.IsVisibleProperty, new Binding("HasStartedChat", converter: new InverseBoolConverter()));
 
         // 4. Suggested Questions "Pills"
@@ -146,12 +168,16 @@ public sealed class AdvisorPage : ContentPage
             {
                 FontFamily = "FigtreeMedium",
                 FontSize = 13,
-                VerticalOptions = LayoutOptions.Center
+                VerticalOptions = LayoutOptions.Center,
+                // A long question wraps instead of being cut off at the screen's edge (found on the Pixel 10).
+                LineBreakMode = LineBreakMode.WordWrap,
             };
             pillLabel.SetBinding(Label.TextProperty, ".");
             pillLabel.SetDynamicResource(Label.TextColorProperty, "Accent");
 
-            var pill = Ui.Rounded(pillLabel, "Surface", 16, new Thickness(12, 8), "Line");
+            var pill = Ui.Rounded(pillLabel, "Glass", 16, new Thickness(12, 8), "GlassLine");
+            // A flex item is measured unconstrained, so a long question ran off the screen: cap it at the page's width.
+            pill.MaximumWidthRequest = (DeviceDisplay.Current.MainDisplayInfo.Width / DeviceDisplay.Current.MainDisplayInfo.Density) - 56;
             pill.Margin = new Thickness(0, 0, 6, 8);
 
             var tap = new TapGestureRecognizer();
@@ -172,7 +198,7 @@ public sealed class AdvisorPage : ContentPage
 
         var shuffleLabel = new Label
         {
-            Text = "🎲 More questions",
+            Text = Strings.Get("Advisor.MoreQuestions"),
             FontFamily = "FigtreeBold",
             FontSize = 13,
             VerticalOptions = LayoutOptions.Center
@@ -214,8 +240,8 @@ public sealed class AdvisorPage : ContentPage
                 };
 
                 bubble.SetBinding(View.HorizontalOptionsProperty, new Binding("IsUser", converter: new BoolToLayoutOptionsConverter()));
-                bubble.SetBinding(VisualElement.BackgroundColorProperty, new Binding("IsUser", converter: new BoolToDynamicResourceConverter("AccentSoft", "Surface")));
-                bubble.SetBinding(Border.StrokeProperty, new Binding("IsUser", converter: new BoolToDynamicResourceConverter("Accent", "Line")));
+                bubble.SetBinding(VisualElement.BackgroundColorProperty, new Binding("IsUser", converter: new BoolToDynamicResourceConverter("AccentSoft", "Glass")));
+                bubble.SetBinding(Border.StrokeProperty, new Binding("IsUser", converter: new BoolToDynamicResourceConverter("Accent", "GlassLine")));
                 textLabel.SetBinding(Label.TextColorProperty, new Binding("IsUser", converter: new BoolToDynamicResourceConverter("AccentInk", "Ink")));
 
                 return new ContentView
@@ -231,7 +257,7 @@ public sealed class AdvisorPage : ContentPage
         // 6. History Drawer / Overlay
         var historyCloseBtn = new Button
         {
-            Text = "Done",
+            Text = Strings.Get("Advisor.Done"),
             FontFamily = "FigtreeBold",
             FontSize = 13,
             Padding = new Thickness(12, 4),
@@ -244,7 +270,7 @@ public sealed class AdvisorPage : ContentPage
 
         var historyTitle = new Label
         {
-            Text = "Conversation History",
+            Text = Strings.Get("Advisor.HistoryTitle"),
             FontFamily = "FigtreeBold",
             FontSize = 18,
             VerticalOptions = LayoutOptions.Center
@@ -261,7 +287,7 @@ public sealed class AdvisorPage : ContentPage
 
         var startNewChatBtn = new Button
         {
-            Text = "+ Start New Conversation",
+            Text = "+ " + Strings.Get("Advisor.StartNew"),
             FontFamily = "FigtreeBold",
             FontSize = 14,
             CornerRadius = 12,
@@ -311,7 +337,7 @@ public sealed class AdvisorPage : ContentPage
                 };
                 Grid.SetColumn(deleteBtn, 1);
 
-                var card = Ui.Rounded(rowGrid, "Surface", 12, 0, "Line");
+                var card = Ui.Rounded(rowGrid, "Glass", 12, 0, "GlassLine");
                 card.Margin = new Thickness(0, 0, 0, 8);
 
                 var tap = new TapGestureRecognizer();
@@ -331,7 +357,7 @@ public sealed class AdvisorPage : ContentPage
 
         var emptyHistoryLabel = new Label
         {
-            Text = "No previous conversations yet.",
+            Text = Strings.Get("Advisor.NoHistory"),
             FontFamily = "FigtreeRegular",
             FontSize = 14,
             HorizontalOptions = LayoutOptions.Center,
@@ -352,7 +378,7 @@ public sealed class AdvisorPage : ContentPage
         // 7. Bottom Input Area
         var inputEntry = new Entry
         {
-            Placeholder = "Ask about your baby...",
+            Placeholder = Strings.Get("Advisor.Placeholder"),
             FontFamily = "FigtreeRegular",
             FontSize = 15,
             BackgroundColor = Colors.Transparent,
@@ -365,7 +391,7 @@ public sealed class AdvisorPage : ContentPage
 
         var sendButton = new Button
         {
-            Text = "Ask",
+            Text = Strings.Get("Advisor.Ask"),
             FontFamily = "FigtreeBold",
             FontSize = 14,
             CornerRadius = 12,
@@ -391,20 +417,27 @@ public sealed class AdvisorPage : ContentPage
 
         var inputRow = new Grid
         {
-            ColumnDefinitions = [new(GridLength.Star), new(GridLength.Auto)],
+            ColumnDefinitions = [new(GridLength.Auto), new(GridLength.Star), new(GridLength.Auto)],
             ColumnSpacing = 8,
             Margin = new Thickness(0, 10, 0, 0)
         };
 
-        var inputRounded = Ui.Rounded(inputEntry, "Surface", 12, new Thickness(14, 2), "Line");
-        inputRow.Add(inputRounded, 0);
+        if (_model.CanSpeak)
+            inputRow.Add(MicButton(), 0);
+        var inputRounded = Ui.Rounded(inputEntry, "Glass", 12, new Thickness(14, 2), "GlassLine");
+        inputRow.Add(inputRounded, 1);
 
         var buttonContainer = new HorizontalStackLayout { Children = { sendButton, activityIndicator } };
-        inputRow.Add(buttonContainer, 1);
+        inputRow.Add(buttonContainer, 2);
 
+        // Always in view under the question box (Play's health-content policy, and plain honesty).
+        var disclaimer = Ui.Text(Strings.Get("Advisor.Disclaimer"), "Meta", "Ink2").Tap(l => l.FontSize = 11);
+        var voiceMessage = Ui.Text("", "Meta", "AccentInk");
+        voiceMessage.SetBinding(Label.TextProperty, nameof(AdvisorViewModel.VoiceMessage));
+        voiceMessage.SetBinding(VisualElement.IsVisibleProperty, new Binding(nameof(AdvisorViewModel.VoiceMessage), converter: new NotEmptyConverter()));
         var bottomContainer = new ContentView
         {
-            Content = inputRow
+            Content = new VerticalStackLayout { Spacing = 4, Children = { inputRow, voiceMessage, disclaimer } }
         };
         bottomContainer.SetBinding(VisualElement.IsVisibleProperty, new Binding("IsHistoryOpen", converter: new InverseBoolConverter()));
 
@@ -423,18 +456,19 @@ public sealed class AdvisorPage : ContentPage
         // Content Scrollable Header for active chat (only title & subtitle when chatting)
         var chatTitleLabel = new Label
         {
-            Text = "Conversation",
-            FontFamily = "FigtreeBold",
-            FontSize = 20,
+            Text = Strings.Get("Advisor.Conversation"),
+            FontFamily = "FigtreeSemiBold",
+            FontSize = 28,
+            CharacterSpacing = -0.4,
             Margin = new Thickness(0, 0, 0, 2)
         };
         chatTitleLabel.SetDynamicResource(Label.TextColorProperty, "Ink");
 
         var chatSubtitleLabel = new Label
         {
-            Text = "Powered by Google Gemini · Pediatric & milestone guidance",
+            Text = Strings.Get("Advisor.Subtitle"),
             FontFamily = "FigtreeRegular",
-            FontSize = 13,
+            FontSize = 14,
             Margin = new Thickness(0, 0, 0, 12)
         };
         chatSubtitleLabel.SetDynamicResource(Label.TextColorProperty, "Ink2");
@@ -457,9 +491,8 @@ public sealed class AdvisorPage : ContentPage
         {
             Padding = new Thickness(24, 0, 24, 0),
             RowDefinitions = [new(GridLength.Auto), new(GridLength.Star), new(GridLength.Auto)],
-            Children = { subheaderBar, welcomeScrollView, messagesCollection, bottomContainer }
+            Children = { welcomeScrollView, messagesCollection, bottomContainer }
         };
-        Grid.SetRow(subheaderBar, 0);
         Grid.SetRow(welcomeScrollView, 1);
         Grid.SetRow(messagesCollection, 1);
         Grid.SetRow(bottomContainer, 2);
@@ -480,8 +513,62 @@ public sealed class AdvisorPage : ContentPage
             Children = { chatLayout, historyContainer }
         };
 
-        Content = rootGrid;
+        Content = Backdrop.Behind(rootGrid);
         this.SetDynamicResource(VisualElement.BackgroundColorProperty, "Ground");
+    }
+
+    private long _micPressedAt;
+    private bool _micStartedByPress;
+
+    /// <summary>
+    /// The mic beside the question box, as in Tell Coo: hold to talk and let go, or tap, talk, and tap again (or pause).
+    /// Accent while recording.
+    /// </summary>
+    private Grid MicButton()
+    {
+        var face = new Border
+        {
+            WidthRequest = 44,
+            HeightRequest = 44,
+            StrokeThickness = 0,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 22 },
+            Content = new Coo.Mobile.Components.Icon(Coo.Mobile.Presentation.Theme.IconGeometry.Mic, "OnAccent", 22) { HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center },
+            InputTransparent = true,
+        };
+        void Paint() => face.SetDynamicResource(VisualElement.BackgroundColorProperty, _model.IsRecording ? "AccentInk" : "Accent");
+        Paint();
+        _model.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(AdvisorViewModel.IsRecording))
+                Dispatcher.Dispatch(Paint);
+        };
+        var press = new Button { WidthRequest = 44, HeightRequest = 44, CornerRadius = 22, BackgroundColor = Colors.Transparent, BorderWidth = 0 };
+        SemanticProperties.SetDescription(press, Strings.Get("Quick.HoldHint"));
+        press.Pressed += async (_, _) =>
+        {
+            if (_model.IsRecording)
+            {
+                _micStartedByPress = false;
+                _model.FinishSpeakingCommand.Execute(null);
+                return;
+            }
+
+            // The first time: Coo says what the microphone is for before Android asks; that press becomes a tap.
+            if (await Permissions.CheckStatusAsync<Permissions.Microphone>() != PermissionStatus.Granted
+                && !await Components.CooDialog.PrimeAsync<Permissions.Microphone>(this, "Permission.MicTitle", "Permission.MicBody"))
+                return;
+
+            _micPressedAt = Environment.TickCount64;
+            _micStartedByPress = true;
+            _model.SpeakCommand.Execute(null);
+        };
+        press.Released += (_, _) =>
+        {
+            if (_micStartedByPress && Environment.TickCount64 - _micPressedAt >= 600)
+                _model.FinishSpeakingCommand.Execute(null);
+            _micStartedByPress = false;
+        };
+        return new Grid { VerticalOptions = LayoutOptions.Center, Children = { face, press } };
     }
 }
 
@@ -541,4 +628,12 @@ public class BoolToDynamicResourceConverter(string trueKey, string falseKey) : I
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture) => throw new NotImplementedException();
+}
+
+/// <summary>True for a non-empty string: a message line shows only when there is something to say.</summary>
+public class NotEmptyConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture) => value is string { Length: > 0 };
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture) => throw new NotSupportedException();
 }

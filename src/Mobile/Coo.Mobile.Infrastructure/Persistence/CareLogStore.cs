@@ -35,6 +35,17 @@ internal sealed class CareLogStore(LocalDatabase database, TimeProvider time, Lo
         return rows.Count == 0 ? null : await ClassifyAndRecordAsync(connection, rows[0], cancellationToken);
     }
 
+    public async Task<(HlcStamp Version, bool IsDeleted)?> FindVersionAsync(EntryId id, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenAsync(cancellationToken);
+        await using var command = connection.Command(
+            "SELECT version_wall_ms, version_counter, version_device, is_deleted FROM care_entries WHERE id = $id;", null, ("$id", Columns.Id(id.Value)));
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        if (!await reader.ReadAsync(cancellationToken) || Columns.ParseStamp(reader.GetInt64(0), reader.GetInt64(1), reader.GetString(2)) is not { } version)
+            return null;
+        return (version, reader.GetInt64(3) == 1);
+    }
+
     public async Task<IReadOnlyList<StoredEntry>> ListAsync(
         HouseholdId household, DateTimeOffset windowStart, DateTimeOffset windowEnd, CancellationToken cancellationToken)
     {
@@ -50,6 +61,26 @@ internal sealed class CareLogStore(LocalDatabase database, TimeProvider time, Lo
             ("$household", Columns.Id(household.Value)),
             ("$from", windowStart.ToUnixTimeMilliseconds()),
             ("$to", windowEnd.ToUnixTimeMilliseconds()));
+
+        var entries = new List<StoredEntry>(rows.Count);
+        foreach (var row in rows)
+            entries.Add(await ClassifyAndRecordAsync(connection, row, cancellationToken));
+        return entries;
+    }
+
+    public async Task<IReadOnlyList<StoredEntry>> ListKindAsync(HouseholdId household, EntryKindCode kind, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenAsync(cancellationToken);
+        var rows = await ReadRowsAsync(
+            connection,
+            $"""
+            SELECT {CareEntryRow.SelectColumns} FROM care_entries
+            WHERE household_id = $household AND is_deleted = 0 AND kind = $kind
+            ORDER BY start_utc_ms DESC;
+            """,
+            cancellationToken,
+            ("$household", Columns.Id(household.Value)),
+            ("$kind", kind.Value));
 
         var entries = new List<StoredEntry>(rows.Count);
         foreach (var row in rows)

@@ -17,7 +17,7 @@ namespace Coo.Mobile.Application.Tests;
 public sealed class JoinFamilyTests : IDisposable
 {
     private static readonly InvitationCode Code = InvitationCode.Parse("ABCDEFGH").Value;
-    private static readonly BabyId MyMaja = new(Guid.Parse("7a1c0000-0000-7000-8000-0000000000b1"));
+    private static readonly BabyId MyLena = new(Guid.Parse("7a1c0000-0000-7000-8000-0000000000b1"));
 
     private readonly MemorySessions _sessions = new();
     private readonly Account _account;
@@ -80,7 +80,7 @@ public sealed class JoinFamilyTests : IDisposable
         _syncStore.HasPulledAsync(Joined, Arg.Any<CancellationToken>()).Returns(true);
         _moves.HasEverSyncedAsync(Home, Arg.Any<CancellationToken>()).Returns(true);
         _store.ListAsync(Me, Arg.Any<CancellationToken>()).Returns([new FamilyMembership(Home, Role.Owner, Now, "Kasia", 1)]);
-        _moves.SummaryAsync(Home, Arg.Any<CancellationToken>()).Returns(new LocalSummary(42, [new LocalBaby(MyMaja, "Maja")]));
+        _moves.SummaryAsync(Home, Arg.Any<CancellationToken>()).Returns(new LocalSummary(42, [new LocalBaby(MyLena, "Lena")]));
         _moves.SummaryAsync(Joined, Arg.Any<CancellationToken>()).Returns(new LocalSummary(3, []));
     }
 
@@ -201,7 +201,7 @@ public sealed class JoinFamilyTests : IDisposable
         // Arrange
         await SignInAsync();
         Pending();
-        var invitation = new InvitationPreview(Joined, "Andrzej", ["Maja"], Role.Parent, Now.AddHours(72), false);
+        var invitation = new InvitationPreview(Joined, "Andrzej", ["Lena"], Role.Parent, Now.AddHours(72), false);
         _api.PreviewAsync(Code, Arg.Any<CancellationToken>()).Returns(invitation);
 
         // Act
@@ -218,7 +218,7 @@ public sealed class JoinFamilyTests : IDisposable
         // Arrange
         await SignInAsync();
         Pending();
-        _api.PreviewAsync(Code, Arg.Any<CancellationToken>()).Returns(new InvitationPreview(Joined, "Andrzej", ["Maja"], Role.Parent, Now.AddHours(72), true));
+        _api.PreviewAsync(Code, Arg.Any<CancellationToken>()).Returns(new InvitationPreview(Joined, "Andrzej", ["Lena"], Role.Parent, Now.AddHours(72), true));
         _api.AcceptAsync(Code, Arg.Any<CancellationToken>()).Returns(new AcceptedInvitation(Joined, Role.Parent, AcceptOutcome.AlreadyMember));
 
         // Act
@@ -249,13 +249,101 @@ public sealed class JoinFamilyTests : IDisposable
     }
 
     [Fact]
+    public async Task PreviewAsync_AlreadyAMemberOfAFamilyNotOnThePhoneYet_PullsItAndShowsIt()
+    {
+        // Arrange: the inviter's own account on a new phone; the family arrives with the pull.
+        await SignInAsync();
+        Pending();
+        _households.ListHouseholdsAsync(Arg.Any<CancellationToken>()).Returns([Settings(Home)]);
+        _sync.SyncNowAsync(Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            _households.ListHouseholdsAsync(Arg.Any<CancellationToken>()).Returns([Settings(Home), Settings(Joined)]);
+            return Task.CompletedTask;
+        });
+        _api.PreviewAsync(Code, Arg.Any<CancellationToken>()).Returns(new InvitationPreview(Joined, "Andrzej", ["Lena"], Role.Parent, Now.AddHours(72), true));
+        _api.AcceptAsync(Code, Arg.Any<CancellationToken>()).Returns(new AcceptedInvitation(Joined, Role.Parent, AcceptOutcome.AlreadyMember));
+
+        // Act
+        var preview = await Join().PreviewAsync(CancellationToken.None);
+
+        // Assert
+        preview.Status.Should().Be(PreviewStatus.AlreadyMember);
+        await _sync.Received(1).SyncNowAsync(Arg.Any<CancellationToken>());
+        await _moves.Received(1).ActivateAsync(Joined, Arg.Any<CancellationToken>());
+        _sync.Received(1).NotifyDataChanged();
+    }
+
+    [Fact]
+    public async Task AcceptAsync_AlreadyMemberAndThePullFails_StillSaysAlreadyMember()
+    {
+        // Arrange
+        await SignInAsync();
+        Pending();
+        _households.ListHouseholdsAsync(Arg.Any<CancellationToken>()).Returns([Settings(Home)]);
+        _api.AcceptAsync(Code, Arg.Any<CancellationToken>()).Returns(new AcceptedInvitation(Joined, Role.Parent, AcceptOutcome.AlreadyMember));
+        _sync.SyncNowAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new IOException("offline"));
+
+        // Act
+        var accepted = await Join().AcceptAsync(Code, "Andrzej", CancellationToken.None);
+
+        // Assert
+        accepted.Status.Should().Be(AcceptStatus.AlreadyMember);
+        await _moves.DidNotReceiveWithAnyArgs().ActivateAsync(default, default);
+        _sync.Received(1).NotifyDataChanged();
+    }
+
+    [Fact]
+    public async Task AcceptAsync_AlreadyMemberOfAFamilyOnThePhone_DoesNotPullFirst()
+    {
+        // Arrange
+        await SignInAsync();
+        Pending();
+        _api.AcceptAsync(Code, Arg.Any<CancellationToken>()).Returns(new AcceptedInvitation(Joined, Role.Parent, AcceptOutcome.AlreadyMember));
+
+        // Act
+        await Join().AcceptAsync(Code, "Andrzej", CancellationToken.None);
+
+        // Assert
+        await _sync.DidNotReceiveWithAnyArgs().SyncNowAsync(default);
+    }
+
+    [Fact]
+    public async Task SuggestedCodeAsync_PendingInvitation_IsItsCode()
+    {
+        // Arrange
+        Pending();
+
+        // Act
+        var code = await Join().SuggestedCodeAsync(CancellationToken.None);
+
+        // Assert
+        code.Should().Be(Code);
+    }
+
+    [Fact]
+    public async Task SuggestedCodeAsync_InvitationDeclinedAfterItArrived_IsStillTheReceivedCode()
+    {
+        // Arrange: the link arrived, then Not now cleared the pending invitation.
+        var join = Join();
+        await join.ReceiveAsync("https://api.coo.lechdigital.nl/i/KMNPQRST", CancellationToken.None);
+        await join.DeclineAsync(CancellationToken.None);
+        _store.GetPendingInvitationAsync(Arg.Any<CancellationToken>()).Returns((PendingInvitation?)null);
+
+        // Act
+        var code = await join.SuggestedCodeAsync(CancellationToken.None);
+
+        // Assert
+        code!.Display.Should().Be("KMNP-QRST");
+    }
+
+    [Fact]
     public async Task PreviewAsync_AlreadyAMemberAfterALostAcceptAnswer_AcceptsAgainAndReopensAtTheChoice()
     {
         // Arrange: final review C2. The accept joined her, its answer was lost, the app restarted: the preview now says
         // "already a member". The same code's accept answers joined again (idempotent), so the join goes on to the choice.
         await SignInAsync();
         Pending();
-        _api.PreviewAsync(Code, Arg.Any<CancellationToken>()).Returns(new InvitationPreview(Joined, "Andrzej", ["Maja"], Role.Parent, Now.AddHours(72), true));
+        _api.PreviewAsync(Code, Arg.Any<CancellationToken>()).Returns(new InvitationPreview(Joined, "Andrzej", ["Lena"], Role.Parent, Now.AddHours(72), true));
         _api.AcceptAsync(Code, Arg.Any<CancellationToken>()).Returns(new AcceptedInvitation(Joined, Role.Parent, AcceptOutcome.Joined));
 
         // Act
@@ -751,7 +839,7 @@ public sealed class JoinFamilyTests : IDisposable
         Joining(Home);
         _syncStore.HasPulledAsync(Joined, Arg.Any<CancellationToken>()).Returns(true);
         _moves.HasEverSyncedAsync(Home, Arg.Any<CancellationToken>()).Returns(false);
-        _moves.SummaryAsync(Home, Arg.Any<CancellationToken>()).Returns(new LocalSummary(0, [new LocalBaby(MyMaja, "Maja")]));
+        _moves.SummaryAsync(Home, Arg.Any<CancellationToken>()).Returns(new LocalSummary(0, [new LocalBaby(MyLena, "Lena")]));
         _moves.SummaryAsync(Joined, Arg.Any<CancellationToken>()).Returns(new LocalSummary(0, []));
 
         // Act
@@ -784,9 +872,9 @@ public sealed class JoinFamilyTests : IDisposable
     }
 
     [Fact]
-    public async Task DecideAsync_EmptySyncedFamily_AsksNothingAndLeavesNothing()
+    public async Task DecideAsync_EmptySyncedFamily_AsksNothingAndLeavesIt()
     {
-        // Arrange: a family that synced is never left without asking (§6.2).
+        // Arrange: her own family, synced but with nothing in it, goes once she joined (owner, 2026-11-03).
         await SignInAsync();
         Joining(Home);
         _syncStore.HasPulledAsync(Joined, Arg.Any<CancellationToken>()).Returns(true);
@@ -794,6 +882,26 @@ public sealed class JoinFamilyTests : IDisposable
         _store.ListAsync(Me, Arg.Any<CancellationToken>()).Returns([new FamilyMembership(Home, Role.Owner, Now, "Kasia", 1)]);
         _moves.SummaryAsync(Home, Arg.Any<CancellationToken>()).Returns(new LocalSummary(0, []));
         _moves.SummaryAsync(Joined, Arg.Any<CancellationToken>()).Returns(new LocalSummary(3, []));
+
+        // Act
+        var choice = await Join().DecideAsync(CancellationToken.None);
+
+        // Assert
+        choice.Status.Should().Be(ChoiceStatus.NothingAsked);
+        await _api.Received(1).LeaveAsync(Home, false, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task DecideAsync_ANannyJoiningASecondFamily_AsksNothingAndLeavesNothing()
+    {
+        // Arrange: the shown family is someone else's, where she is the nanny, with 40 entries (owner's test, 2026-11-03).
+        await SignInAsync();
+        Joining(Home);
+        _syncStore.HasPulledAsync(Joined, Arg.Any<CancellationToken>()).Returns(true);
+        _moves.HasEverSyncedAsync(Home, Arg.Any<CancellationToken>()).Returns(true);
+        _store.ListAsync(Me, Arg.Any<CancellationToken>()).Returns([new FamilyMembership(Home, Role.Caregiver, Now, "Andrzej", 2)]);
+        _moves.SummaryAsync(Home, Arg.Any<CancellationToken>()).Returns(new LocalSummary(40, []));
+        _moves.SummaryAsync(Joined, Arg.Any<CancellationToken>()).Returns(new LocalSummary(1, []));
 
         // Act
         var choice = await Join().DecideAsync(CancellationToken.None);
@@ -827,7 +935,7 @@ public sealed class JoinFamilyTests : IDisposable
         await SignInAsync();
         Joining(Home);
         _syncStore.HasPulledAsync(Joined, Arg.Any<CancellationToken>()).Returns(false);
-        _households.ListBabiesAsync(Home, Arg.Any<CancellationToken>()).Returns([Baby(Home, "Maja")]);
+        _households.ListBabiesAsync(Home, Arg.Any<CancellationToken>()).Returns([Baby(Home, "Lena")]);
 
         // Act
         var choice = await Join().DecideAsync(CancellationToken.None);
@@ -948,7 +1056,7 @@ public sealed class JoinFamilyTests : IDisposable
         _moves.HasEverSyncedAsync(Home, Arg.Any<CancellationToken>()).Returns(false);
         _moves.BringOverAsync(default!, default, default).ReturnsForAnyArgs(true);
         _store.ListAsync(Me, Arg.Any<CancellationToken>()).Returns([new FamilyMembership(Home, Role.Owner, Now, "Kasia", 1)]);
-        _moves.SummaryAsync(Home, Arg.Any<CancellationToken>()).Returns(new LocalSummary(42, [new LocalBaby(MyMaja, "Maja")]), new LocalSummary(0, []));
+        _moves.SummaryAsync(Home, Arg.Any<CancellationToken>()).Returns(new LocalSummary(42, [new LocalBaby(MyLena, "Lena")]), new LocalSummary(0, []));
         _moves.SummaryAsync(Joined, Arg.Any<CancellationToken>()).Returns(new LocalSummary(3, []));
         _api.LeaveAsync(Home, false, Arg.Any<CancellationToken>()).Returns(async _ =>
         {

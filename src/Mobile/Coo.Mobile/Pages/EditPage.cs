@@ -1,3 +1,4 @@
+using Coo.Domain.CareLog.Kinds.Development;
 using Coo.Domain.CareLog.Kinds.Diaper;
 using Coo.Domain.CareLog.Kinds.Feeding;
 using Coo.Domain.CareLog.Kinds.Sleep;
@@ -22,7 +23,7 @@ public sealed class EditPage : ContentPage
         Shell.SetNavBarIsVisible(this, false);
         model.Closed += async (_, _) => await Navigation.PopAsync();
         model.Reloaded += (_, _) => Render();
-        Content = new ScrollView { Content = _body };
+        Content = Backdrop.Behind(new ScrollView { Content = _body });
     }
 
     /// <summary>
@@ -36,6 +37,22 @@ public sealed class EditPage : ContentPage
     }
 
     /// <summary>Opens an existing entry.</summary>
+    /// <summary>
+    /// The page an entry opens: a sleep plan opens the plan (Spec 019), not the form; every other entry its form.
+    /// </summary>
+    public static async Task<Page> ForEntryAsync(IServiceProvider services, Coo.Domain.Common.EntryId id)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        var stored = await services.GetRequiredService<Coo.Mobile.Application.CareLog.ICareLogStore>().FindAsync(id, CancellationToken.None);
+        if (stored is Coo.Mobile.Application.CareLog.LiveEntry { Entry.Details: Coo.Domain.CareLog.Kinds.SleepPlan.SleepPlanDetails })
+            return services.GetRequiredService<SleepPlanPage>();
+        if (stored is Coo.Mobile.Application.CareLog.LiveEntry { Entry.Details: Coo.Domain.CareLog.Kinds.MilkStash.MilkBagDetails })
+            return services.GetRequiredService<MilkStashPage>();
+        var page = services.GetRequiredService<EditPage>();
+        await page.OpenAsync(id);
+        return page;
+    }
+
     public async Task OpenAsync(Coo.Domain.Common.EntryId id)
     {
         await _model.LoadAsync(id);
@@ -78,7 +95,7 @@ public sealed class EditPage : ContentPage
             return;
         }
 
-        form.Add(Field(_model.KindCode is "sleep" or "pump" || (_model.KindCode == "feeding" && !_model.IsBottle) ? Strings.Get("Edit.Start") : Strings.Get("Edit.Time"),
+        form.Add(Field(_model.KindCode is "sleep" or "pump" or "tummy" || (_model.KindCode == "feeding" && !_model.IsBottle) ? Strings.Get("Edit.Start") : Strings.Get("Edit.Time"),
             DateAndTime(nameof(EditViewModel.StartDate), nameof(EditViewModel.StartTime))));
 
         switch (_model.KindCode)
@@ -109,12 +126,42 @@ public sealed class EditPage : ContentPage
                 form.Add(Field(Minutes("Feed.Right"), Number(nameof(EditViewModel.RightMinutes))));
                 break;
             case "diaper":
-                form.Add(Choices(new (string, Action, bool)[]
+                // Wet or dirty: a dirty diaper is usually wet too, and nobody can tell, so "both" is no longer offered
+                // (owner, 2026-11-03). An entry already saved as both keeps that choice.
+                var contents = new List<(string, Action, bool)>
                 {
                     (Strings.Get("Diaper.Wet"), () => _model.Contents = DiaperContents.Wet, _model.Contents == DiaperContents.Wet),
                     (Strings.Get("Diaper.Dirty"), () => _model.Contents = DiaperContents.Dirty, _model.Contents == DiaperContents.Dirty),
-                    (Strings.Get("Diaper.Mixed"), () => _model.Contents = DiaperContents.Mixed, _model.Contents == DiaperContents.Mixed),
-                }));
+                };
+                if (_model.Contents == DiaperContents.Mixed)
+                    contents.Add((Strings.Get("Diaper.Mixed"), () => _model.Contents = DiaperContents.Mixed, true));
+                form.Add(Choices([.. contents]));
+                break;
+            case "tummy":
+                if (!_model.IsRunning)
+                    form.Add(Field(Strings.Get("Edit.End"), DateAndTime(nameof(EditViewModel.EndDate), nameof(EditViewModel.EndTime))));
+                break;
+            case "solids":
+                form.Add(Field(Strings.Get("Edit.Food"), Text(nameof(EditViewModel.HealthName), Strings.Get("Edit.FoodPlaceholder"))));
+                form.Add(Field(Strings.Get("Edit.FoodAmount"), Text(nameof(EditViewModel.HealthDetail), Strings.Get("Edit.FoodAmountPlaceholder"))));
+                form.Add(Field(Strings.Get("Edit.FoodReaction"), Wrapped(Choices(new (string, Action, bool)[]
+                {
+                    (Strings.Get("Solids.None"), () => _model.SolidsReaction = SolidsReaction.None, _model.SolidsReaction == SolidsReaction.None),
+                    (Strings.Get("Solids.Liked"), () => _model.SolidsReaction = SolidsReaction.Liked, _model.SolidsReaction == SolidsReaction.Liked),
+                    (Strings.Get("Solids.Disliked"), () => _model.SolidsReaction = SolidsReaction.Disliked, _model.SolidsReaction == SolidsReaction.Disliked),
+                    (Strings.Get("Solids.Reaction"), () => _model.SolidsReaction = SolidsReaction.Reaction, _model.SolidsReaction == SolidsReaction.Reaction),
+                }))));
+                if (_model.SolidsReaction == SolidsReaction.Reaction)
+                    form.Add(Ui.Text(Strings.Get("Edit.FoodReactionHint"), "Meta", "Ink2"));
+                break;
+            case "milestone":
+                form.Add(Wrapped(Choices([
+                    .. MilestoneDetails.Presets.Select(code => (Strings.Get("Milestone." + code), (Action)(() => _model.MilestoneCode = code), _model.MilestoneCode == code)),
+                    (Strings.Get("Milestone.custom"), () => _model.MilestoneCode = MilestoneDetails.Custom, _model.MilestoneCode == MilestoneDetails.Custom),
+                ])));
+                if (_model.MilestoneCode == MilestoneDetails.Custom)
+                    form.Add(Field(Strings.Get("Edit.MilestoneTitle"), Text(nameof(EditViewModel.HealthName), Strings.Get("Edit.MilestonePlaceholder"))));
+                form.Add(Ui.Text(Strings.Get("Edit.MilestoneHint"), "Meta", "Ink2"));
                 break;
             case "sleep" or "pump":
                 if (!_model.IsRunning)
@@ -135,6 +182,26 @@ public sealed class EditPage : ContentPage
                 }
 
                 break;
+            case "growth":
+                form.Add(Ui.Text(Strings.Get("Edit.GrowthHint"), "Meta", "Ink2"));
+                form.Add(Field($"{Strings.Get("Edit.Weight")} ({_model.WeightUnit})", Number(nameof(EditViewModel.Weight))));
+                form.Add(Field($"{Strings.Get("Edit.Length")} ({_model.LengthUnit})", Number(nameof(EditViewModel.Length))));
+                form.Add(Field($"{Strings.Get("Edit.Head")} ({_model.LengthUnit})", Number(nameof(EditViewModel.Head))));
+                break;
+            case "medicine":
+                form.Add(Field(Strings.Get("Edit.MedicineName"), Text(nameof(EditViewModel.HealthName), Strings.Get("Edit.MedicinePlaceholder"))));
+                form.Add(Field(Strings.Get("Edit.Dose"), Text(nameof(EditViewModel.HealthDetail), "")));
+                break;
+            case "temperature":
+                form.Add(Field($"{Strings.Get("Edit.Temperature")} ({_model.TemperatureUnit})", Number(nameof(EditViewModel.Temperature))));
+                break;
+            case "vaccine":
+                form.Add(Field(Strings.Get("Edit.VaccineName"), Text(nameof(EditViewModel.HealthName), "")));
+                break;
+            case "visit":
+                form.Add(Field(Strings.Get("Edit.VisitWith"), Text(nameof(EditViewModel.HealthDetail), Strings.Get("Edit.VisitPlaceholder"))));
+                form.Add(Ui.Text(Strings.Get("Edit.VisitNoteHint"), "Meta", "Ink2"));
+                break;
         }
 
         var note = new Entry { Placeholder = Strings.Get("Edit.Note"), FontFamily = "FigtreeRegular", FontSize = 16 };
@@ -149,7 +216,12 @@ public sealed class EditPage : ContentPage
         form.Add(warnings);
         form.Add(error);
 
-        var save = new Button { Text = Strings.Get("Action.Save"), Command = _model.SaveCommand };
+        var save = new Button
+        {
+            Text = Strings.Get("Action.Save"),
+            Command = _model.SaveCommand,
+            Margin = new Thickness(0, 16, 0, 0),
+        };
         save.SetDynamicResource(VisualElement.StyleProperty, "PrimaryButton");
         form.Add(save);
         if (!_model.IsNew)
@@ -159,8 +231,14 @@ public sealed class EditPage : ContentPage
 
     private Button DeleteButton()
     {
-        var delete = new Button { Text = Strings.Get("Edit.Delete"), Command = _model.DeleteCommand };
+        var delete = new Button
+        {
+            Text = Strings.Get("Edit.Delete"),
+            Command = _model.DeleteCommand,
+            Margin = new Thickness(0, 6, 0, 0),
+        };
         delete.SetDynamicResource(VisualElement.StyleProperty, "GhostButton");
+        delete.SetDynamicResource(Button.TextColorProperty, "FeedInk");
         return delete;
     }
 
@@ -191,13 +269,42 @@ public sealed class EditPage : ContentPage
         return Ui.Rounded(entry, "Surface", 12, new Thickness(16, 4), "Line");
     }
 
+    private static View Text(string property, string placeholder)
+    {
+        var entry = new Entry { Placeholder = placeholder, FontFamily = "FigtreeRegular", FontSize = 16, MaxLength = 60 };
+        entry.SetDynamicResource(Entry.TextColorProperty, "Ink");
+        entry.SetDynamicResource(Entry.PlaceholderColorProperty, "Ink2");
+        entry.SetBinding(Entry.TextProperty, property);
+        return Ui.Rounded(entry, "Surface", 12, new Thickness(16, 4), "Line");
+    }
+
     private HorizontalStackLayout Choices((string Text, Action Choose, bool Selected)[] choices)
     {
         var row = new HorizontalStackLayout { Spacing = 8 };
         foreach (var (text, choose, selected) in choices)
         {
-            var button = new Button { Text = text };
-            button.SetDynamicResource(VisualElement.StyleProperty, selected ? "PrimaryButton" : "GhostButton");
+            var button = new Button
+            {
+                Text = text,
+                HeightRequest = 42,
+                Padding = new Thickness(18, 0),
+                CornerRadius = 21,
+                FontFamily = "FigtreeSemiBold",
+                FontSize = 14,
+            };
+            if (selected)
+            {
+                button.SetDynamicResource(VisualElement.BackgroundColorProperty, "Accent");
+                button.SetDynamicResource(Button.TextColorProperty, "OnAccent");
+                button.BorderWidth = 0;
+            }
+            else
+            {
+                button.SetDynamicResource(VisualElement.BackgroundColorProperty, "Surface");
+                button.SetDynamicResource(Button.TextColorProperty, "Ink");
+                button.SetDynamicResource(Button.BorderColorProperty, "Line");
+                button.BorderWidth = 1;
+            }
             button.Clicked += (_, _) =>
             {
                 choose();
@@ -209,6 +316,20 @@ public sealed class EditPage : ContentPage
         return row;
     }
 
+    /// <summary>Chips that wrap onto more lines: the reactions, and the eleven milestones.</summary>
+    private static FlexLayout Wrapped(HorizontalStackLayout row)
+    {
+        var flex = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap, AlignItems = Microsoft.Maui.Layouts.FlexAlignItems.Start };
+        foreach (var chip in row.Children.OfType<View>().ToList())
+        {
+            row.Remove(chip);
+            chip.Margin = new Thickness(0, 0, 8, 8);
+            flex.Add(chip);
+        }
+
+        return flex;
+    }
+
     private static string Minutes(string sideKey) => $"{Strings.Get(sideKey)} ({Strings.Format("Edit.Minutes", "").Trim()})";
 
     private string KindKey() => _model.KindCode switch
@@ -217,6 +338,17 @@ public sealed class EditPage : ContentPage
         "feeding" => "Kind.Feed",
         "diaper" => "Kind.Diaper",
         "sleep" => "Kind.Sleep",
+        "growth" => "Kind.Growth",
+        "medicine" => "Kind.Medicine",
+        "temperature" => "Kind.Temperature",
+        "vaccine" => "Kind.Vaccine",
+        "visit" => "Kind.Visit",
+        "bath" => "Kind.Bath",
+        "tummy" => "Kind.Tummy",
+        "solids" => "Kind.Solids",
+        "milestone" => "Kind.Milestone",
+        "sleepplan" => "Kind.SleepPlan",
+        "milkbag" => "Kind.MilkBag",
         _ => "Kind.Pump",
     };
 }

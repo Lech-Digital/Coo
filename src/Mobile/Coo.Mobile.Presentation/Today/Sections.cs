@@ -6,7 +6,10 @@ using Coo.Domain.CareLog.Kinds.Feeding;
 using Coo.Domain.CareLog.Kinds.Pump;
 using Coo.Domain.CareLog.Kinds.Sleep;
 using Coo.Domain.Common;
+using Coo.Domain.Households;
+using Coo.Domain.Insights;
 using Coo.Mobile.Application.CareLog;
+using Coo.Mobile.Application.Insights;
 using Coo.Mobile.Presentation.Formatting;
 using Coo.Mobile.Presentation.Localization;
 using Coo.Mobile.Presentation.Theme;
@@ -29,7 +32,8 @@ public sealed partial class RunningItem(EntryId id, string kindCode, string star
     [ObservableProperty]
     private string _started = started;
 
-    public IReadOnlyList<RunningAction> Actions { get; } = actions;
+    [ObservableProperty]
+    private IReadOnlyList<RunningAction> _actions = actions;
 
     /// <summary>The language its button labels were made in; another language means a new item (Spec 009 §3.5).</summary>
     public string Language { get; } = Strings.Language;
@@ -39,15 +43,31 @@ public sealed partial class RunningItem(EntryId id, string kindCode, string star
 
     [ObservableProperty]
     private string _digits = "";
+
+    [ObservableProperty]
+    private bool _isBreastFeed;
+
+    [ObservableProperty]
+    private bool _isPaused;
+
+    [ObservableProperty]
+    private BreastSide? _activeSide;
+
+    [ObservableProperty]
+    private string _leftDuration = "";
+
+    [ObservableProperty]
+    private string _rightDuration = "";
 }
 
 public sealed record TileItem(string KindCode, string Name, string LastAt, IRelayCommand Command);
 
-public sealed record TimelineItem(EntryId Id, string Time, string KindCode, string Title, string Who);
+public sealed record TimelineItem(EntryId? Id, string Time, string KindCode, string Title, string Who, bool IsMidnight = false);
 
 public sealed record FactItem(string KindCode, string Label, string Value);
 
-public sealed record QuickItem(string KindCode, string Label, IAsyncRelayCommand Command);
+/// <param name="Suggested">The one to tap next, such as the breast side after the last feed: drawn with a ring.</param>
+public sealed record QuickItem(string KindCode, string Label, IAsyncRelayCommand Command, bool Suggested = false);
 
 /// <summary>Shared helpers for the born-stage sections.</summary>
 internal static class Running
@@ -57,15 +77,62 @@ internal static class Running
     {
         var item = existing is not null && existing.Id == entry.Id && existing.Language == Strings.Language ? existing : Create(entry, s, actions);
         item.Started = Strings.Format("Hero.Started", s.Formats.Time(entry.Timing.OccurredAt));
-        (item.Title, item.Digits) = entry.Details switch
+        if (entry.Details is BreastFeed f)
         {
-            BreastFeed f => (
-                Strings.Get(f.Segments[^1].IsOpen ? (f.LastSide == BreastSide.Left ? "Hero.FeedingLeft" : "Hero.FeedingRight") : "Hero.FeedingPaused"),
-                Formats.Clock(f.Segments.Aggregate(TimeSpan.Zero, (t, seg) => t + ((seg.End ?? s.Now) - seg.Start)))),
-            SleepDetails => (Strings.Get("Hero.Sleeping"), Formats.Clock(s.Now - entry.Timing.OccurredAt)),
-            _ => (Strings.Get("Hero.Pumping"), Formats.Clock(s.Now - entry.Timing.OccurredAt)),
-        };
+            var isOpen = f.Segments[^1].IsOpen;
+            item.IsBreastFeed = true;
+            item.IsPaused = !isOpen;
+            item.ActiveSide = isOpen ? f.LastSide : null;
+
+            var left = f.Segments.Where(seg => seg.Side == BreastSide.Left)
+                .Aggregate(TimeSpan.Zero, (t, seg) => t + ((seg.End ?? s.Now) - seg.Start));
+            var right = f.Segments.Where(seg => seg.Side == BreastSide.Right)
+                .Aggregate(TimeSpan.Zero, (t, seg) => t + ((seg.End ?? s.Now) - seg.Start));
+
+            item.LeftDuration = Formats.Clock(left);
+            item.RightDuration = Formats.Clock(right);
+
+            item.Title = Strings.Get(isOpen ? (f.LastSide == BreastSide.Left ? "Hero.FeedingLeft" : "Hero.FeedingRight") : "Hero.FeedingPaused");
+            item.Digits = Formats.Clock(left + right);
+
+            var nextButtons = MakeBreastButtons(entry.Id, f, actions);
+            if (Running.Changed(item.Actions, nextButtons, a => a.Label + a.IsPrimary))
+                item.Actions = nextButtons;
+        }
+        else
+        {
+            item.IsBreastFeed = false;
+            (item.Title, item.Digits) = entry.Details switch
+            {
+                SleepDetails => (Strings.Get("Hero.Sleeping"), Formats.Clock(s.Now - entry.Timing.OccurredAt)),
+                Coo.Domain.CareLog.Kinds.Development.TummyDetails => (Strings.Get("Hero.Tummy"), Formats.Clock(s.Now - entry.Timing.OccurredAt)),
+                _ => (Strings.Get("Hero.Pumping"), Formats.Clock(s.Now - entry.Timing.OccurredAt)),
+            };
+        }
+
         return item;
+    }
+
+    private static IReadOnlyList<RunningAction> MakeBreastButtons(EntryId id, BreastFeed f, HomeActions actions)
+    {
+        var isOpen = f.Segments[^1].IsOpen;
+        if (isOpen)
+        {
+            return
+            [
+                new(Strings.Get("Action.Pause") ?? "Pause", false, new AsyncRelayCommand(() => actions.PauseBreastAsync(id))),
+                new(Strings.Get("Action.SwitchSide") ?? "Switch side", false, new AsyncRelayCommand(() => actions.SwitchSideAsync(id))),
+                new(Strings.Get("Action.Stop") ?? "Stop", true, new AsyncRelayCommand(() => actions.StopBreastAsync(id))),
+            ];
+        }
+
+        var otherSide = f.LastSide == BreastSide.Left ? BreastSide.Right : BreastSide.Left;
+        return
+        [
+            new(Strings.Get("Action.Resume") ?? "Resume", true, new AsyncRelayCommand(() => actions.ResumeBreastAsync(id, f.LastSide))),
+            new(Strings.Get("Action.ResumeOther") ?? "Switch & resume", false, new AsyncRelayCommand(() => actions.ResumeBreastAsync(id, otherSide))),
+            new(Strings.Get("Action.Stop") ?? "Stop", false, new AsyncRelayCommand(() => actions.StopBreastAsync(id))),
+        ];
     }
 
     private static RunningItem Create(CareEntry entry, HomeSnapshot s, HomeActions actions)
@@ -73,12 +140,9 @@ internal static class Running
         var started = Strings.Format("Hero.Started", s.Formats.Time(entry.Timing.OccurredAt));
         IReadOnlyList<RunningAction> buttons = entry.Details switch
         {
-            BreastFeed f =>
-            [
-                new(Strings.Get("Action.SwitchSide") ?? "Switch side", false, new AsyncRelayCommand(() => actions.SwitchSideAsync(entry.Id))),
-                new(Strings.Get("Action.Stop") ?? "Stop", true, new AsyncRelayCommand(() => actions.StopBreastAsync(entry.Id))),
-            ],
+            BreastFeed f => MakeBreastButtons(entry.Id, f, actions),
             SleepDetails => [new(Strings.Get("Action.WokeUp") ?? "Woke up", true, new AsyncRelayCommand(() => actions.EndSessionAsync(entry.Id)))],
+            Coo.Domain.CareLog.Kinds.Development.TummyDetails => [new(Strings.Get("Action.Stop") ?? "Stop", true, new AsyncRelayCommand(() => actions.EndSessionAsync(entry.Id)))],
             _ => [new(Strings.Get("Action.Stop") ?? "Stop", true, new AsyncRelayCommand(() => { actions.RequestPumpYield(entry.Id); return Task.CompletedTask; }))],
         };
         return new RunningItem(entry.Id, entry.KindCode.Value, started, buttons);
@@ -129,6 +193,14 @@ public sealed partial class BabyHeaderSection : ObservableObject, IHomeSection
     [ObservableProperty]
     private string? _avatarRef;
 
+    /// <summary>Twins or siblings: the title opens the picker.</summary>
+    [ObservableProperty]
+    private bool _hasSiblings;
+
+    /// <summary>"Thursday 5 November", under the page title.</summary>
+    [ObservableProperty]
+    private string _date = "";
+
     public bool AppliesTo(HomeStage stage, PaletteKind palette) => palette == PaletteKind.Day || stage == HomeStage.Expecting;
 
     public void Update(HomeSnapshot snapshot)
@@ -139,6 +211,187 @@ public sealed partial class BabyHeaderSection : ObservableObject, IHomeSection
         Age = snapshot.Baby.IsBorn ? Formats.Age(snapshot.Baby, DateOnly.FromDateTime(snapshot.Now.LocalDateTime)) : Strings.Get("Expecting.Eyebrow");
         IsPremium = snapshot.IsPremium;
         AvatarRef = snapshot.AvatarRef;
+        HasSiblings = snapshot.Siblings is { Count: > 0 };
+        Date = snapshot.Now.LocalDateTime.ToString("dddd d MMMM", Strings.Culture);
+    }
+}
+
+/// <summary>One handover card: "Today with Anna", its lines, the text to share, and whose day it is.</summary>
+/// <param name="IsAway">"While you were away": its button is "Got it", and it puts every such card away.</param>
+public sealed record HandoverCard(
+    Guid Person, string Title, IReadOnlyList<string> Lines, string Span, string ShareText, bool IsMine, DateTimeOffset Last, bool IsAway = false);
+
+/// <summary>
+/// The end-of-day handover (nanny, daycare): to a parent, each caregiver's day with the baby until marked seen; to a
+/// caregiver, their own day, to share at pick-up.
+/// </summary>
+public sealed partial class HandoverSection : ObservableObject, IHomeSection
+{
+    public int Order => 2;
+
+    [ObservableProperty]
+    private IReadOnlyList<HandoverCard> _cards = [];
+
+    public bool AppliesTo(HomeStage stage, PaletteKind palette) => stage == HomeStage.Born && palette == PaletteKind.Day;
+
+    public void Update(HomeSnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        var view = snapshot.Handover ?? HandoverView.None;
+        var baby = snapshot.Baby.Name;
+        var away = (snapshot.Away ?? []).Select(d =>
+            Card(d, Strings.Format("Away.Title", d.Name.Length > 0 ? d.Name : Strings.Get("Who.Other")), mine: false, snapshot.Formats) with { IsAway = true });
+        var cards = away
+            .Concat(view.FromCaregivers.Select(d => Card(d, Strings.Format("Handover.From", d.Name), mine: false, snapshot.Formats)))
+            .Concat(view.Mine is { } mine ? [Card(mine, Strings.Format("Handover.Mine", baby), mine: true, snapshot.Formats)] : [])
+            .ToList();
+        if (!cards.SequenceEqual(Cards, CardComparer.Instance))
+            Cards = cards;
+    }
+
+    /// <summary>"3 feeds · 300 ml in bottles", "2 naps · 2 h 10 m asleep", "4 diapers · 1 dirty", "1 medicine", then the notes.</summary>
+    public static IReadOnlyList<string> Lines(HandoverDay day, Formats formats)
+    {
+        ArgumentNullException.ThrowIfNull(day);
+        ArgumentNullException.ThrowIfNull(formats);
+        var lines = new List<string>();
+        if (day.Feeds > 0)
+            lines.Add(day.Bottles > 0
+                ? $"{Strings.Plural("Handover.Feeds", day.Feeds)} · {Strings.Format("Handover.Bottles", MilkStash.MilkStashViewModel.Ml(day.BottleMl, formats))}"
+                : Strings.Plural("Handover.Feeds", day.Feeds));
+        if (day.Naps > 0)
+            lines.Add($"{Strings.Plural("Handover.Naps", day.Naps)} · {Strings.Format("Handover.Asleep", Formats.Duration(day.Sleep))}");
+        if (day.Diapers > 0)
+            lines.Add(day.Dirty > 0
+                ? $"{Strings.Plural("Handover.Diapers", day.Diapers)} · {Strings.Format("Handover.Dirty", day.Dirty)}"
+                : Strings.Plural("Handover.Diapers", day.Diapers));
+        if (day.Medicines > 0)
+            lines.Add(Strings.Plural("Handover.Medicines", day.Medicines));
+        lines.AddRange(day.Notes.Select(n => $"“{n.Trim()}”"));
+        return lines;
+    }
+
+    private static HandoverCard Card(HandoverDay day, string title, bool mine, Formats formats)
+    {
+        var lines = Lines(day, formats);
+        var span = $"{formats.Time(day.First)}–{formats.Time(day.Last)}";
+        var share = string.Join("\n", [$"{title} ({span})", .. lines]);
+        return new HandoverCard(day.Person.Value, title, lines, span, share, mine, day.Last);
+    }
+
+    private sealed class CardComparer : IEqualityComparer<HandoverCard>
+    {
+        public static readonly CardComparer Instance = new();
+
+        public bool Equals(HandoverCard? x, HandoverCard? y) =>
+            x is not null && y is not null && x.Person == y.Person && x.ShareText == y.ShareText && x.IsMine == y.IsMine && x.IsAway == y.IsAway;
+
+        public int GetHashCode(HandoverCard obj) => HashCode.Combine(obj.Person, obj.ShareText);
+    }
+}
+
+/// <summary>
+/// The morning note (Spec 019 §2.3): last night in two lines, until noon. "10 h 20 m asleep · woke 2 times · longest
+/// 4 h 10 m", then, while a sleep plan runs, last night against the week before it; otherwise the night feeds.
+/// </summary>
+public sealed partial class LastNightSection : ObservableObject, IHomeSection
+{
+    public int Order => 38;
+
+    [ObservableProperty]
+    private string _first = "";
+
+    [ObservableProperty]
+    private string _second = "";
+
+    public bool AppliesTo(HomeStage stage, PaletteKind palette) => stage == HomeStage.Born;
+
+    public void Update(HomeSnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        (First, Second) = snapshot.Night is { } night ? Lines(night, snapshot.Formats) : ("", "");
+    }
+
+    public static (string First, string Second) Lines(Coo.Mobile.Application.Insights.LastNight night, Formats formats)
+    {
+        ArgumentNullException.ThrowIfNull(night);
+        ArgumentNullException.ThrowIfNull(formats);
+        var n = night.Night;
+        var wakings = (int)Math.Round(n.NightWakings ?? 0);
+        var parts = new List<string> { Strings.Format("Night.Slept", Formats.Duration(n.NightSleep ?? TimeSpan.Zero)) };
+        parts.Add(wakings == 0 ? Strings.Get("Night.Through") : Strings.Plural("Night.Woke", wakings));
+        if (wakings > 0 && n.LongestStretch is { } longest)
+            parts.Add(Strings.Format("Night.Longest", Formats.Duration(longest)));
+        var first = string.Join(" · ", parts);
+
+        var second = "";
+        if (night.BeforePlan is { } before)
+        {
+            if (night.Goals.Contains(SleepPlanGoal.FewerNightWakings) && before.NightWakings is { } was)
+                second = Strings.Format("Night.VsWakings", was.ToString("0.#", Strings.Culture));
+            else if (night.Goals.Contains(SleepPlanGoal.EarlierBedtime) && n.Bedtime is { } bed && before.Bedtime is { } wasBed)
+                second = Strings.Format("Night.VsBedtime", formats.Time(bed), formats.Time(wasBed));
+            else if (before.NightSleep is { } wasSleep)
+                second = Strings.Format("Night.VsSleep", Formats.Duration(wasSleep));
+        }
+        else if (night.Feeds > 0)
+        {
+            second = Strings.Plural("Night.Feeds", night.Feeds);
+        }
+
+        return (first, second);
+    }
+}
+
+/// <summary>Twins and siblings: the family's other babies at a glance, each a tap away (day and night).</summary>
+public sealed partial class SiblingsSection : ObservableObject, IHomeSection
+{
+    public int Order => 5;
+
+    [ObservableProperty]
+    private IReadOnlyList<SiblingGlance> _siblings = [];
+
+    /// <summary>"Log for both" is on: a diaper, bottle or sleep goes to every born baby.</summary>
+    [ObservableProperty]
+    private bool _logForAll;
+
+    /// <summary>"Log for both", or "Log for all" with three or more; empty when no other baby is born or this one is not.</summary>
+    [ObservableProperty]
+    private string _logForAllLabel = "";
+
+    public bool AppliesTo(HomeStage stage, PaletteKind palette) => true;
+
+    public void Update(HomeSnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        var next = snapshot.Siblings ?? [];
+        if (!next.SequenceEqual(Siblings))
+            Siblings = next;
+        LogForAll = snapshot.LogForAll;
+        var born = snapshot.Baby.IsBorn && !snapshot.ViewOnly ? next.Count(g => g.IsBorn) : 0;
+        LogForAllLabel = born switch
+        {
+            0 => "",
+            1 => Strings.Get("Sibling.LogBoth"),
+            _ => Strings.Get("Sibling.LogAll"),
+        };
+    }
+
+    /// <summary>"asleep 40 m · fed 1 h 20 m ago", "feeding", or "no entries today" for a sibling's day.</summary>
+    public static string Line(TodaySummary? summary, DateTimeOffset now)
+    {
+        if (summary is null)
+            return Strings.Get("Expecting.Eyebrow");
+        var parts = new List<string>();
+        if (summary.Running.FirstOrDefault(e => e.Details is SleepDetails) is { } sleep)
+            parts.Add(Strings.Format("Sibling.Asleep", Formats.Duration(now - sleep.Timing.OccurredAt)));
+        else if (summary.AwakeSince is { } awake)
+            parts.Add(Strings.Format("Sibling.Awake", Formats.Duration(now - awake)));
+        if (summary.Running.Any(e => e.Details is FeedingDetails))
+            parts.Add(Strings.Get("Sibling.Feeding"));
+        else if (summary.LastFeed is { } feed && now >= feed.Timing.OccurredAt)
+            parts.Add(Strings.Format("Sibling.Fed", Formats.Duration(now - feed.Timing.OccurredAt)));
+        return parts.Count > 0 ? string.Join(" · ", parts) : Strings.Get("Sibling.Nothing");
     }
 }
 
@@ -173,10 +426,25 @@ public sealed partial class DueDateSection(HomeActions actions) : ObservableObje
     }
 }
 
+/// <summary>Which Mochi sits beside the hero: ears up while the baby is awake, ears down while asleep (ADR 0011).</summary>
+public enum MochiMood
+{
+    None,
+    Awake,
+    Asleep,
+}
+
 /// <summary>"Awake for 1 h 20 m", or what is running (Spec 006 §4.2).</summary>
 public sealed partial class StatusHeroSection : ObservableObject, IHomeSection
 {
-    public int Order => 20;
+    public int Order => 12;
+
+    [ObservableProperty]
+    private MochiMood _mood;
+
+    /// <summary>A sleep is running: its timer card is the status card then, so this one stays out of the way.</summary>
+    [ObservableProperty]
+    private bool _shownByTimer;
 
     [ObservableProperty]
     private string _eyebrow = "";
@@ -197,24 +465,30 @@ public sealed partial class StatusHeroSection : ObservableObject, IHomeSection
         {
             (Eyebrow, Value, Context) = (Strings.Get("Hero.Sleeping"), Formats.Duration(snapshot.Now - sleeping.Timing.OccurredAt),
                 Strings.Format("Hero.Since", snapshot.Formats.Time(sleeping.Timing.OccurredAt)));
+            Mood = MochiMood.Asleep;
+            ShownByTimer = true;
         }
         else if (today?.AwakeSince is { } awake)
         {
             var nap = today.LastSleep is { Timing: SessionTiming { Range: var r } } ? Formats.Duration(r.Duration(snapshot.Now)) : null;
             (Eyebrow, Value, Context) = (Strings.Get("Hero.AwakeFor"), Formats.Duration(snapshot.Now - awake),
                 nap is null ? Strings.Format("Hero.Since", snapshot.Formats.Time(awake)) : Strings.Format("Hero.SinceAfterNap", snapshot.Formats.Time(awake), nap));
+            Mood = MochiMood.Awake;
+            ShownByTimer = false;
         }
         else
         {
             (Eyebrow, Value, Context) = ("", Strings.Get("Hero.NoSleep"), "");
+            Mood = MochiMood.None;
+            ShownByTimer = false;
         }
     }
 }
 
 /// <summary>One card per running timer (Spec 006 §4.3).</summary>
-public sealed partial class RunningSection(HomeActions actions) : ObservableObject, IHomeSection
+public sealed partial class RunningSection(HomeActions actions) : ObservableObject, IHomeSection, ILoggingSection
 {
-    public int Order => 30;
+    public int Order => 13;
 
     [ObservableProperty]
     private IReadOnlyList<RunningItem> _items = [];
@@ -231,9 +505,9 @@ public sealed partial class RunningSection(HomeActions actions) : ObservableObje
 }
 
 /// <summary>Feed, Diaper, Sleep and Pump, with their "last at" lines (Spec 006 §4.4).</summary>
-public sealed partial class LogTilesSection(HomeActions actions) : ObservableObject, IHomeSection
+public sealed partial class LogTilesSection(HomeActions actions) : ObservableObject, IHomeSection, ILoggingSection
 {
-    public int Order => 10;
+    public int Order => 15;
 
     [ObservableProperty]
     private IReadOnlyList<TileItem> _tiles = [];
@@ -267,13 +541,24 @@ public sealed partial class LogTilesSection(HomeActions actions) : ObservableObj
     }
 }
 
-/// <summary>Forward-looking card: next breast side, duration since feed, and next nap window estimate.</summary>
-public sealed partial class NextUpSection : ObservableObject, IHomeSection
+/// <summary>
+/// Forward-looking card: next breast side, time since the last feed, and the next sleep (ADR 0008 §7). Free: the
+/// age-typical wake window. Premium: the personal window with its explanation one tap away, or, at low confidence, the
+/// typical window and a word on why there is no personal one yet. Never a precise time the predictor does not believe.
+/// </summary>
+public sealed partial class NextUpSection(HomeActions? actions = null) : ObservableObject, IHomeSection
 {
     public int Order => 35;
 
     [ObservableProperty]
     private string _nextSide = "";
+
+    /// <summary>"Start right": one tap starts the next side's timer (UX review, 2026-11-06); empty while a feed runs.</summary>
+    [ObservableProperty]
+    private string _startNextSide = "";
+
+    /// <summary>Starts the timer on the next side.</summary>
+    public IAsyncRelayCommand? StartNextSideCommand { get; private set; }
 
     [ObservableProperty]
     private string _sinceFeed = "";
@@ -281,8 +566,34 @@ public sealed partial class NextUpSection : ObservableObject, IHomeSection
     [ObservableProperty]
     private string _nextNap = "";
 
+    /// <summary>"Next feed likely 3:05–3:35 PM", or her cluster time; empty before ten intervals of her own.</summary>
+    [ObservableProperty]
+    private string _nextFeed = "";
+
     [ObservableProperty]
     private string _napWindow = "";
+
+    /// <summary>The personal window is shown: <see cref="NapWhy"/> explains it.</summary>
+    [ObservableProperty]
+    private bool _napIsPersonal;
+
+    /// <summary>Without Premium: <see cref="NapWindow"/> points to it.</summary>
+    [ObservableProperty]
+    private bool _napUpsell;
+
+    [ObservableProperty]
+    private string _napWhyTitle = "";
+
+    [ObservableProperty]
+    private IReadOnlyList<string> _napWhy = [];
+
+    /// <summary>"Sleep plan · day 3 · nap 2 at 13:15" while a plan runs (Spec 019 §2.3); a tap opens it.</summary>
+    [ObservableProperty]
+    private string _planLine = "";
+
+    /// <summary>"Milk stash · 1 bag to use soon": only when a bag needs using or throwing away; a tap opens the stash.</summary>
+    [ObservableProperty]
+    private string _stashLine = "";
 
     [ObservableProperty]
     private bool _hasContent;
@@ -293,23 +604,32 @@ public sealed partial class NextUpSection : ObservableObject, IHomeSection
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         var t = snapshot.Today;
+        PlanLine = SleepPlan.SleepPlanViewModel.TodayLine(snapshot.Plan, TimeOnly.FromDateTime(snapshot.Now.DateTime), snapshot.Formats) ?? "";
+        StashLine = MilkStash.MilkStashViewModel.TodayLine(snapshot.Stash) ?? "";
 
         // 1. Next breast side
         if (t?.LastFeed is { Details: BreastFeed bf })
         {
             var nextBreast = bf.LastSide == BreastSide.Left ? BreastSide.Right : BreastSide.Left;
             NextSide = Strings.Format("Today.NextSide", Formats.Side(nextBreast, shortForm: false));
+            var feeding = t.Running.Any(e => e.Details is FeedingDetails);
+            StartNextSideCommand = actions is null ? null : new AsyncRelayCommand(() => actions.StartBreastAsync(nextBreast));
+            StartNextSide = actions is null || feeding ? "" : Strings.Get(nextBreast == BreastSide.Left ? "Feed.StartLeft" : "Feed.StartRight");
         }
         else
         {
             NextSide = "";
+            StartNextSide = "";
         }
 
         // 2. Elapsed time since last feed
         if (t?.LastFeed is { } feed)
         {
             var elapsed = snapshot.Now - feed.Timing.OccurredAt;
-            if (elapsed >= TimeSpan.Zero)
+            // Under a minute "0 m since last feed" read like a fault: the feed was just logged.
+            if (elapsed >= TimeSpan.Zero && elapsed < TimeSpan.FromMinutes(1))
+                SinceFeed = Strings.Get("Today.FedJustNow");
+            else if (elapsed >= TimeSpan.Zero)
                 SinceFeed = Strings.Format("Today.SinceFeed", Formats.Duration(elapsed));
             else
                 SinceFeed = "";
@@ -319,44 +639,178 @@ public sealed partial class NextUpSection : ObservableObject, IHomeSection
             SinceFeed = "";
         }
 
-        // 3. Nap window estimate
-        if (snapshot.Baby.IsBorn && snapshot.Baby.BirthDate is { } birthDate)
-        {
-            var daysOld = Math.Max(0, DateOnly.FromDateTime(snapshot.Now.LocalDateTime).DayNumber - birthDate.DayNumber);
-            var (minWakeMins, maxWakeMins) = GetWakeWindowMinutes(daysOld);
-            NapWindow = Strings.Format("Today.NapWindow", $"{minWakeMins}–{maxWakeMins}");
+        // 2b. The next feed, from her own feeds at this time of day (owner, 2026-11-06).
+        NextFeed = snapshot.NextFeed is { } next && t?.Running.Any(e => e.Details is FeedingDetails) != true
+            ? NextFeedText(next, snapshot, snapshot.Baby.Name, shortForm: false)
+            : "";
 
-            var awakeSince = t?.AwakeSince;
-            if (awakeSince is { } awake)
+        // 3. The next sleep (ADR 0008 §7)
+        NextNap = NapWindow = "";
+        NapIsPersonal = NapUpsell = false;
+        var asleep = t?.Running.Any(e => e.Details is SleepDetails) == true;
+        if (snapshot.Baby.IsBorn && t?.AwakeSince is not null && !asleep)
+        {
+            var today = DateOnly.FromDateTime(snapshot.Now.DateTime);
+            var age = Formats.Age(snapshot.Baby, today);
+            var band = WakeWindowPrior.For(BabyAge.On(snapshot.Baby, today).CorrectedDays);
+            var typical = Strings.Format("Today.NapTypical", age, Range(band));
+            var sleep = snapshot.Sleep;
+            // Free (owner, 2026-11-03): computed on the phone, it costs nothing to run.
+            if (sleep is { IsPersonal: true })
             {
-                var estNapTime = awake.AddMinutes(maxWakeMins);
-                NextNap = Strings.Format("Today.NextNap", snapshot.Formats.Time(estNapTime));
+                var due = snapshot.Now > sleep.Latest;
+                NextNap = (sleep.IsBedtime, due) switch
+                {
+                    (true, true) => Strings.Get("Today.BedDue"),
+                    (true, false) => Strings.Format("Today.BedLikely", snapshot.Formats.Time(sleep.Earliest), snapshot.Formats.Time(sleep.Latest)),
+                    (false, true) => Strings.Get("Today.NapDue"),
+                    _ => Strings.Format("Today.NapLikely", snapshot.Formats.Time(sleep.Earliest), snapshot.Formats.Time(sleep.Latest)),
+                };
+                NapWindow = Strings.Get("Today.NapWhyLink");
+                NapIsPersonal = true;
+                NapWhyTitle = Strings.Get(sleep.IsBedtime ? "Why.TitleBed" : "Why.TitleNap");
+                NapWhy = Explain(sleep, snapshot, typical);
+            }
+            else if (snapshot.BackToSleep is { } back)
+            {
+                // Awake in the night (day colours chosen): her own night wakings, not a day window.
+                NextNap = Strings.Format("Today.BackToSleep", BackToSleep(back, snapshot));
+            }
+            else if (sleep is null && NightWindow.Default.IsNightTime(TimeOnly.FromDateTime(snapshot.Now.DateTime)))
+            {
+                // A day window means nothing at 3 AM: a night waking is a feed and back to sleep (owner, 2026-11-06).
+                NextNap = "";
             }
             else
             {
-                NextNap = "";
+                // "Log a few more days" only while her own windows are too few; a gap in the log (the window's place in
+                // the day unknown) shows the typical window alone.
+                NextNap = typical;
+                NapWindow = sleep is { IsPersonal: false } ? Strings.Get("Today.NapLearning") : "";
             }
         }
-        else
-        {
-            NapWindow = "";
-            NextNap = "";
-        }
 
-        HasContent = !string.IsNullOrEmpty(NextSide) || !string.IsNullOrEmpty(SinceFeed) || !string.IsNullOrEmpty(NextNap);
+        HasContent = !string.IsNullOrEmpty(NextSide) || !string.IsNullOrEmpty(SinceFeed) || !string.IsNullOrEmpty(NextNap) || !string.IsNullOrEmpty(NextFeed) || !string.IsNullOrEmpty(PlanLine) || !string.IsNullOrEmpty(StashLine);
     }
 
-    internal static (int MinMinutes, int MaxMinutes) GetWakeWindowMinutes(int daysOld) => daysOld switch
+    /// <summary>
+    /// The next feed in words: "Next feed likely 3:05–3:35 PM"; in her cluster-feeding hours that feeds may come close
+    /// together; once past the window, her usual time between feeds at this hour. The short form is for the night list.
+    /// </summary>
+    public static string NextFeedText(FeedPrediction next, HomeSnapshot snapshot, string name, bool shortForm)
     {
-        < 14 => (30, 45),
-        < 45 => (45, 60),
-        < 90 => (60, 90),
-        < 150 => (90, 120),
-        < 240 => (120, 150),
-        < 365 => (150, 210),
-        < 545 => (240, 300),
-        _ => (300, 360)
-    };
+        ArgumentNullException.ThrowIfNull(next);
+        ArgumentNullException.ThrowIfNull(snapshot);
+        if (next.Cluster)
+            return shortForm ? Strings.Get("Feed.ClusterShort") : Strings.Format("Feed.Cluster", name);
+        if (snapshot.Now > next.Latest)
+            return Strings.Format(shortForm ? "Feed.EveryShort" : "Feed.Every", Formats.Duration(next.Typical));
+        var range = (snapshot.Formats.Time(next.Earliest), snapshot.Formats.Time(next.Latest));
+        return shortForm ? Strings.Format("Night.BackLikely", range.Item1, range.Item2) : Strings.Format("Feed.NextLikely", range.Item1, range.Item2);
+    }
+
+    /// <summary>"likely 3:40–3:55 AM", "about 10 m after the feed" while one runs, or "usually within 25 m" once past it.</summary>
+    public static string BackToSleep(NightReturn back, HomeSnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(back);
+        ArgumentNullException.ThrowIfNull(snapshot);
+        if (back.FeedRunning || back.Earliest is not { } earliest || back.Latest is not { } latest)
+            return Strings.Format("Night.BackAfterFeed", Formats.Duration(back.Typical));
+        if (snapshot.Now > latest)
+            return Strings.Format("Night.BackUsually", Formats.Duration(back.Typical));
+        return Strings.Format("Night.BackLikely", snapshot.Formats.Time(earliest), snapshot.Formats.Time(latest));
+    }
+
+    /// <summary>"2–3 h" or "60–90 min": the age-typical wake window.</summary>
+    public static string Range(WakeWindowBand band)
+    {
+        ArgumentNullException.ThrowIfNull(band);
+        if (band.High < TimeSpan.FromHours(2))
+            return Strings.Format("Today.RangeMinutes", (int)band.Low.TotalMinutes, (int)band.High.TotalMinutes);
+        var culture = Strings.Culture;
+        return Strings.Format("Today.RangeHours", band.Low.TotalHours.ToString("0.#", culture), band.High.TotalHours.ToString("0.#", culture));
+    }
+
+    /// <summary>Why this window (ADR 0008 §8): the baby's own windows, the typical ones, a short nap, and that it is not advice.</summary>
+    public static IReadOnlyList<string> Explain(SleepPrediction sleep, HomeSnapshot snapshot, string typical)
+    {
+        ArgumentNullException.ThrowIfNull(sleep);
+        ArgumentNullException.ThrowIfNull(snapshot);
+        var lines = new List<string>();
+        if (sleep.PersonalMedian is { } median)
+        {
+            lines.Add(sleep.IsBedtime
+                ? Strings.Format("Why.PersonalBed", snapshot.Baby.Name, Formats.Duration(median), sleep.DaysUsed)
+                : Strings.Format("Why.PersonalNap", snapshot.Baby.Name, Formats.Duration(median), sleep.DaysUsed, sleep.Position));
+        }
+
+        lines.Add(typical + ".");
+        if (sleep.IsBedtime && sleep.UsualBedtime is { } usual && sleep.BedtimeClockWeight > 0)
+            lines.Add(Strings.Format("Why.UsualBedtime", snapshot.Baby.Name, snapshot.Formats.Time(usual)));
+        if (sleep.ShortNapAdjusted)
+        {
+            // Her own effect once learned (owner, 2026-11-06): how much shorter her windows after short naps have been.
+            lines.Add(sleep.ShortNapLearned
+                ? Strings.Format("Why.ShortNapOwn", snapshot.Baby.Name, (int)Math.Round((1 - sleep.ShortNapFactor) * 100))
+                : Strings.Get("Why.ShortNap"));
+        }
+        lines.Add(Strings.Format("Why.Awake", snapshot.Formats.Time(sleep.AwakeSince)));
+        // Proving the predictor (owner, 2026-11-03): how the shown windows did for her lately, from her own log.
+        if (snapshot.SleepRecord is { IsEnough: true } record)
+            lines.Add(Strings.Format("Why.Record", snapshot.Baby.Name, record.Hits, record.Shown));
+        lines.Add(Strings.Get("Why.Disclaimer"));
+        return lines;
+    }
+}
+
+/// <summary>One line of "This week": its kind's colour and what changed.</summary>
+public sealed record WeekLine(string KindCode, string Text);
+
+/// <summary>
+/// "This week" (owner, 2026-11-06): what changed against the week before, from her own log, in a few plain lines
+/// ("Longest sleep 40 m longer than last week", "Moving from 4 naps to 3"); hidden when nothing changed enough.
+/// </summary>
+public sealed partial class WeekSection : ObservableObject, IHomeSection
+{
+    public int Order => 36;
+
+    [ObservableProperty]
+    private IReadOnlyList<WeekLine> _lines = [];
+
+    public bool AppliesTo(HomeStage stage, PaletteKind palette) => stage == HomeStage.Born && palette == PaletteKind.Day;
+
+    public void Update(HomeSnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        var lines = snapshot.Week is { } week
+            ? For(week, BabyAge.On(snapshot.Baby, DateOnly.FromDateTime(snapshot.Now.DateTime)).CorrectedDays, snapshot.Household)
+            : [];
+        if (Running.Changed(Lines, lines, l => l.Text))
+            Lines = lines;
+    }
+
+    /// <summary>At most three lines, the biggest change first; small changes are noise and say nothing.</summary>
+    public static IReadOnlyList<WeekLine> For(WeekNote week, int correctedDays, HouseholdSettings household)
+    {
+        ArgumentNullException.ThrowIfNull(week);
+        var c = week.Comparison;
+        var found = new List<(double Size, WeekLine Line)>();
+        if (week.Naps is { } naps)
+            found.Add((3, new WeekLine("sleep", Strings.Format(naps.Settled ? "Week.NapsSettled" : "Week.NapsMoving", naps.From, naps.To))));
+        if (c.Compared)
+        {
+            if (Math.Abs(c.Longest.TotalMinutes) >= 30)
+                found.Add((Math.Abs(c.Longest.TotalMinutes) / 30, new WeekLine("sleep", Strings.Format(c.Longest > TimeSpan.Zero ? "Week.LongestLonger" : "Week.LongestShorter", Formats.Duration(c.Longest.Duration())))));
+            if (Math.Abs(c.Sleep.TotalMinutes) >= 45)
+                found.Add((Math.Abs(c.Sleep.TotalMinutes) / 45, new WeekLine("sleep", Strings.Format(c.Sleep > TimeSpan.Zero ? "Week.SleepMore" : "Week.SleepLess", Formats.Duration(c.Sleep.Duration())))));
+            if (Math.Abs(c.Feeds) >= 1.5 && KindVisibility.IsShown(household, "feeding"))
+                found.Add((Math.Abs(c.Feeds) / 1.5, new WeekLine("feeding", Strings.Format(c.Feeds > 0 ? "Week.FeedsMore" : "Week.FeedsFewer", Math.Round(Math.Abs(c.Feeds)).ToString("0", Strings.Culture)))));
+        }
+
+        if (c.HasThisWeek && correctedDays is >= 5 and < 183 && c.WetPerDay < 5 && KindVisibility.IsShown(household, "diaper"))
+            found.Add((2, new WeekLine("diaper", Strings.Get("Week.FewWet"))));
+        return [.. found.OrderByDescending(f => f.Size).Take(3).Select(f => f.Line)];
+    }
 }
 
 /// <summary>Daily progress card: Feeds, Diapers, and Sleep totals vs age ranges.</summary>
@@ -452,9 +906,12 @@ public sealed partial class DailyProgressSection : ObservableObject, IHomeSectio
         if (Math.Abs(DiapersRatio - nextDiapersRatio) >= 0.001)
             DiapersRatio = nextDiapersRatio;
 
+        // The same midnight-cut total as the Log (owner's finding: Today said 7 h 58 m while Log said 8 h 14 m).
+        if (snapshot.Today?.SleepSoFar is { } soFar)
+            sleepSpan = soFar;
         var sleepMinutes = (int)Math.Floor(sleepSpan.TotalMinutes);
         var sleepHoursFormatted = Formats.Duration(TimeSpan.FromMinutes(sleepMinutes));
-        var nextSleep = Strings.Format("Today.ProgressSleep", sleepHoursFormatted, $"{targetSleepHours}h");
+        var nextSleep = Strings.Format("Today.ProgressSleep", sleepHoursFormatted, Formats.Duration(TimeSpan.FromHours(targetSleepHours)));
         var nextSleepRatio = Math.Clamp(Math.Round(sleepMinutes / (targetSleepHours * 60.0), 3), 0.0, 1.0);
         if (SleepProgress != nextSleep)
             SleepProgress = nextSleep;
@@ -490,8 +947,8 @@ public sealed partial class AdvisorTipSection : ObservableObject, IHomeSection
     public void Update(HomeSnapshot snapshot)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
-        var daysOld = snapshot.Baby.IsBorn && snapshot.Baby.BirthDate is { } b
-            ? Math.Max(0, DateOnly.FromDateTime(snapshot.Now.LocalDateTime).DayNumber - b.DayNumber)
+        var daysOld = snapshot.Baby.IsBorn
+            ? BabyAge.On(snapshot.Baby, DateOnly.FromDateTime(snapshot.Now.LocalDateTime)).CorrectedDays
             : 14;
 
         var info = Coo.Mobile.Presentation.Advisor.AdvisorKnowledgeBase.GetStage(daysOld);
@@ -569,7 +1026,7 @@ public sealed partial class AttentionSection : ObservableObject, IHomeSection
 /// Today at night: the 03:12 layout (Spec 006 §6). Big timer, three facts, the quick row: diapers, then feeds (left,
 /// right, bottle: Spec 009 §3.8), then sleep.
 /// </summary>
-public sealed partial class NightSection(HomeActions actions) : ObservableObject, IHomeSection
+public sealed partial class NightSection(HomeActions actions) : ObservableObject, IHomeSection, ILoggingSection
 {
     public int Order => 20;
 
@@ -636,6 +1093,13 @@ public sealed partial class NightSection(HomeActions actions) : ObservableObject
             sleeping is not null
                 ? new("sleep", Strings.Get("Night.AsleepSince"), s.Formats.Time(sleeping.Timing.OccurredAt))
                 : new("sleep", Strings.Get("Night.AwakeSince"), t?.AwakeSince is { } a ? s.Formats.Time(a) : Strings.Get("Tile.Never")),
+            // Awake in the night: when she is likely back asleep, from her own night wakings (owner, 2026-11-06).
+            .. sleeping is null && s.BackToSleep is { } back
+                ? new FactItem[] { new("sleep", Strings.Get("Night.BackToSleep"), NextUpSection.BackToSleep(back, s)) }
+                : [],
+            .. s.NextFeed is { } nextFeed && t?.Running.Any(e => e.Details is FeedingDetails) != true
+                ? new FactItem[] { new("feeding", Strings.Get("Night.NextFeed"), NextUpSection.NextFeedText(nextFeed, s, s.Baby.Name, shortForm: true)) }
+                : [],
             new("pump", Strings.Get("Kind.Pump"), t?.LastPump is { Timing.IsInProgress: true } ? Strings.Get("Tile.Running") : t?.LastPump is { } p ? s.Formats.Time(p.Timing.OccurredAt) : Strings.Get("Tile.Never")),
         ];
 
@@ -643,13 +1107,16 @@ public sealed partial class NightSection(HomeActions actions) : ObservableObject
         if (Running.Changed(Facts, facts, f => f.Label + f.Value))
             Facts = facts;
 
+        // The side after the last feed, ringed, as Next up says by day (UX review, 2026-11-06); none while a feed runs.
+        BreastSide? suggested = t?.LastFeed is { Details: BreastFeed lastBreast } && t.Running.All(e => e.Details is not FeedingDetails)
+            ? (lastBreast.LastSide == BreastSide.Left ? BreastSide.Right : BreastSide.Left)
+            : null;
         IReadOnlyList<QuickItem> quick =
         [
             new("diaper", Strings.Get("Diaper.Wet"), new AsyncRelayCommand(() => actions.LogDiaperAsync(DiaperContents.Wet))),
             new("diaper", Strings.Get("Diaper.Dirty"), new AsyncRelayCommand(() => actions.LogDiaperAsync(DiaperContents.Dirty))),
-            new("diaper", Strings.Get("Diaper.Mixed"), new AsyncRelayCommand(() => actions.LogDiaperAsync(DiaperContents.Mixed))),
-            new("feeding", Strings.Get("Night.FeedL"), new AsyncRelayCommand(() => actions.StartBreastAsync(BreastSide.Left))),
-            new("feeding", Strings.Get("Night.FeedR"), new AsyncRelayCommand(() => actions.StartBreastAsync(BreastSide.Right))),
+            new("feeding", Strings.Get("Night.FeedL"), new AsyncRelayCommand(() => actions.StartBreastAsync(BreastSide.Left)), suggested == BreastSide.Left),
+            new("feeding", Strings.Get("Night.FeedR"), new AsyncRelayCommand(() => actions.StartBreastAsync(BreastSide.Right)), suggested == BreastSide.Right),
             new("feeding", Strings.Get("Feed.Bottle"), new AsyncRelayCommand(() =>
             {
                 actions.RequestSheet(HomeSheet.Bottle);
@@ -663,7 +1130,24 @@ public sealed partial class NightSection(HomeActions actions) : ObservableObject
                 : new("sleep", Strings.Get("Kind.Sleep"), new AsyncRelayCommand(actions.StartSleepAsync)),
         ];
         quick = [.. quick.Where(q => KindVisibility.IsShown(s.Household, q.KindCode))];
-        if (Running.Changed(Quick, quick, q => q.Label))
+        if (Running.Changed(Quick, quick, q => q.Label + q.Suggested))
             Quick = quick;
+    }
+}
+
+/// <summary>For a Viewer (a grandparent following along): whose day this is, and that parents and caregivers add to it.</summary>
+public sealed partial class ViewOnlySection : ObservableObject, IHomeSection
+{
+    public int Order => 8;
+
+    [ObservableProperty]
+    private string _text = "";
+
+    public bool AppliesTo(HomeStage stage, PaletteKind palette) => true;
+
+    public void Update(HomeSnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        Text = snapshot.ViewOnly ? Strings.Format("Today.ViewOnly", snapshot.Baby.Name) : "";
     }
 }

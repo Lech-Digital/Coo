@@ -21,8 +21,8 @@ public sealed class FamilyLabelTests : IDisposable
     private static FamilyOnPhone Family(string[] babies, FamilyMembership? membership) => new(Id, babies, membership, true, false, false, true);
 
     [Theory]
-    [InlineData(new[] { "Maja" }, "Maja")]
-    [InlineData(new[] { "Maja", "Leo" }, "Maja, Leo")]
+    [InlineData(new[] { "Lena" }, "Lena")]
+    [InlineData(new[] { "Lena", "Leo" }, "Lena, Leo")]
     [InlineData(new string[0], "No baby yet")]
     public void Title_Babies_NamesThemOrSaysNoBabyYet(string[] babies, string expected)
     {
@@ -34,12 +34,28 @@ public sealed class FamilyLabelTests : IDisposable
     }
 
     [Fact]
+    public void Detail_FamiliesOfANanny_SayWhoseFamilyAndTheRole()
+    {
+        // Act
+        var own = FamilyLabels.Detail(Family(["Lena"], new FamilyMembership(Id, Role.Owner, Now, "Kasia", 1)));
+        var nanny = FamilyLabels.Detail(Family(["Tom"], new FamilyMembership(Id, Role.Caregiver, Now, "Andrzej", 3)));
+        var leftOver = FamilyLabels.Detail(Family(["Maja"], null));
+        var phoneOnly = FamilyLabels.Detail(new FamilyOnPhone(Id, ["Maja"], null, false, false, false, HasEverSynced: false));
+
+        // Assert
+        own.Should().Be("Your family");
+        nanny.Should().Be("Family of Andrzej · Caregiver");
+        leftOver.Should().Be("From another account, still on this phone");
+        phoneOnly.Should().Be("On this phone only");
+    }
+
+    [Fact]
     public void Second_OwnParentOtherAndLocal_ReadAsTheSpecSays()
     {
         // Act
-        var own = FamilyLabels.Second(Family(["Maja"], new FamilyMembership(Id, Role.Owner, Now, "Kasia", 1)));
-        var theirs = FamilyLabels.Second(Family(["Maja"], new FamilyMembership(Id, Role.Parent, Now, "Andrzej", 2)));
-        var local = FamilyLabels.Second(Family(["Maja"], null));
+        var own = FamilyLabels.Second(Family(["Lena"], new FamilyMembership(Id, Role.Owner, Now, "Kasia", 1)));
+        var theirs = FamilyLabels.Second(Family(["Lena"], new FamilyMembership(Id, Role.Parent, Now, "Andrzej", 2)));
+        var local = FamilyLabels.Second(Family(["Lena"], null));
 
         // Assert
         own.Should().Be("Your family");
@@ -54,7 +70,7 @@ public sealed class FamilyLabelTests : IDisposable
         Strings.Use(new LanguagePreference("pl"), null);
 
         // Act
-        var theirs = FamilyLabels.Second(Family(["Maja"], new FamilyMembership(Id, Role.Parent, Now, "Andrzej", 2)));
+        var theirs = FamilyLabels.Second(Family(["Lena"], new FamilyMembership(Id, Role.Parent, Now, "Andrzej", 2)));
 
         // Assert
         theirs.Should().Be("Rodzina: Andrzej");
@@ -83,7 +99,7 @@ public sealed class FamilyLabelTests : IDisposable
         var text = FamilyLabels.ShareText(invitation, is24Hour: true);
 
         // Assert
-        text.Should().StartWith("Join my family on Coo, so we can keep our baby's log together: https://api.coo.lechdigital.nl/i/ABCDEFGH")
+        text.Should().StartWith("Join my family on Mochi, so we can keep our baby's log together: https://api.coo.lechdigital.nl/i/ABCDEFGH")
             .And.Contain("enter the code ABCD-EFGH.").And.EndWith("until Fri 9 Oct, 14:02.");
     }
 

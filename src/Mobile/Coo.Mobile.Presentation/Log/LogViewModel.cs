@@ -1,5 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Coo.Domain.CareLog;
+using Coo.Domain.Common;
 using Coo.Domain.Households;
 using Coo.Mobile.Application.CareLog;
 using Coo.Mobile.Application.Households;
@@ -11,17 +13,28 @@ using Coo.Mobile.Presentation.Today;
 
 namespace Coo.Mobile.Presentation.Log;
 
-public sealed record TotalItem(string KindCode, string Number, string Unit);
+/// <summary>One of the Log's totals: the number and its word, what it is made of, and how it compares.</summary>
+public sealed record TotalItem(string KindCode, string Number, string Unit, string Detail = "", string Compare = "");
 
 /// <summary>The Log screen (Spec 006 §7): one local day, with ribbon, totals and timeline.</summary>
 public sealed partial class LogViewModel(
-    IHouseholdStore households, GetDay getDay, IClockFormat clock, UndoService undo, ThemeController theme, TimeProvider time, WhoLabelsSource whoSource) : ObservableObject
+    IHouseholdStore households,
+    GetDay getDay,
+    IClockFormat clock,
+    UndoService undo,
+    ThemeController theme,
+    TimeProvider time,
+    WhoLabelsSource whoSource,
+    GetCareTrends? trends = null) : ObservableObject
 {
     [ObservableProperty]
     private DateOnly _date = DateOnly.FromDateTime(time.GetLocalNow().DateTime);
 
     [ObservableProperty]
     private string _title = "";
+
+    [ObservableProperty]
+    private string _subtitle = "";
 
     [ObservableProperty]
     private IReadOnlyList<ChartItem> _chartItems = [];
@@ -74,12 +87,21 @@ public sealed partial class LogViewModel(
         var day = await getDay.ExecuteAsync(household.Id, baby.Id, Date, zone, now, CancellationToken.None);
         var formats = new Formats(clock.Is24Hour, household.VolumeUnit);
 
-        Title = Date == today ? Strings.Get("Section.Today") : Date.ToString("dddd d MMMM", Strings.Culture);
+        if (Date == today)
+        {
+            Title = Strings.Get("Section.Today");
+            Subtitle = Date.ToString("dddd, d MMMM", Strings.Culture);
+        }
+        else
+        {
+            Title = Date.ToString("d MMMM", Strings.Culture);
+            Subtitle = Date.ToString("dddd", Strings.Culture);
+        }
         CanGoNext = Date < today;
         bool IsShown(string kind) => KindVisibility.IsShown(household, kind);
         var isToday = Date == today;
         _shown = (day.Day, isToday, formats, zone);
-        var items = DayChart.Build(day, formats, zone, IsShown);
+        var items = DayChart.Build(day, formats, zone, IsShown, now);
         ChartItems = Same(ChartItems, items);
         QuietBands = Same(QuietBands, DayChart.QuietBands(theme.Settings.QuietHours, day.Day, zone));
         Hours = Same(Hours, DayChart.Hours(day.Day, zone, formats));
@@ -96,15 +118,70 @@ public sealed partial class LogViewModel(
             new("sleep", Formats.Duration(day.Totals.Sleep), Strings.Get("Totals.Sleep")),
             new("pump", pumped.Item1, pumped.Item2),
         ];
+        // What each total is made of, and the usual day of the week before (LogTotals).
+        // Today is compared with the other days up to the same time of day.
+        TimeOnly? byNow = isToday ? TimeOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime) : null;
+        var care = trends is null ? null : await trends.DaysAsync(household.Id, baby.Id, Date.AddDays(-7), Date, zone, now, CancellationToken.None, byNow);
+        var shownDay = care?.GetValueOrDefault(Date);
+        var before = care?.Values.Where(d => d.Date < Date).ToList() ?? [];
+        var shown = day.Entries.Where(e => !undo.IsPendingDelete(e.Id)).ToList();
+        var last = new Dictionary<string, string>();
+        if (Date == today)
+        {
+            foreach (var kind in new[] { "feeding", "diaper" })
+            {
+                if (shown.Where(e => e.KindCode == kind).MaxBy(e => e.Start) is { } latest)
+                    last[kind] = formats.Time(latest.Start);
+            }
+        }
+
+        var pumps = shown.Count(e => e.KindCode == "pump");
+        totals = [.. totals.Select(t =>
+        {
+            var (detail, compare) = LogTotals.For(t.KindCode, shownDay, before, pumps, last, formats, byNow is not null);
+            return t with { Detail = detail, Compare = compare };
+        })];
         Totals = Same(Totals, [.. totals.Where(t => KindVisibility.IsShown(household, t.KindCode))]);
         var who = await whoSource.ForAsync(household.Id);
-        Rows = Same(Rows, [.. day.Entries.Where(e => !undo.IsPendingDelete(e.Id)).Select(e => new TimelineItem(e.Id, formats.Time(e.Start), e.KindCode, formats.Title(e, now), who.For(e)))]);
+        var currentEntries = day.Entries.Where(e => !undo.IsPendingDelete(e.Id)).ToList();
+        var rows = new List<TimelineItem>(currentEntries.Count + 16);
+
+        foreach (var e in currentEntries)
+        {
+            var timeText = formats.Time(e.Start);
+            if (e is LiveEntry { Entry: { Details: Coo.Domain.CareLog.Kinds.Sleep.SleepDetails, Timing: SessionTiming s } } && s.Range.End is { } woke && s.Range.Start.Date != woke.Date)
+                timeText = $"{formats.Time(s.Range.Start)} → {formats.Time(woke)}";
+
+            rows.Add(new TimelineItem(e.Id, timeText, e.KindCode, formats.Title(e, now), who.For(e)));
+        }
+
+        var prevDate = Date.AddDays(-1);
+        var prevDay = await getDay.ExecuteAsync(household.Id, baby.Id, prevDate, zone, now, CancellationToken.None);
+        var prevEntries = prevDay.Entries.Where(e => !undo.IsPendingDelete(e.Id)).ToList();
+        if (prevEntries.Count > 0)
+        {
+            var midnightTitle = $"{Strings.Get("Time.Midnight")} · {prevDate.ToString("dddd, d MMMM", Strings.Culture)}";
+            rows.Add(new TimelineItem(null, "", "midnight", midnightTitle, "", IsMidnight: true));
+            foreach (var e in prevEntries)
+            {
+                var timeText = formats.Time(e.Start);
+                if (e is LiveEntry { Entry: { Details: Coo.Domain.CareLog.Kinds.Sleep.SleepDetails, Timing: SessionTiming s } } && s.Range.End is { } woke && s.Range.Start.Date != woke.Date)
+                    timeText = $"{formats.Time(s.Range.Start)} → {formats.Time(woke)}";
+
+                rows.Add(new TimelineItem(e.Id, timeText, e.KindCode, formats.Title(e, now), who.For(e)));
+            }
+        }
+
+        Rows = Same(Rows, rows);
     }
+
+    private bool _explicitPastDate;
 
     [RelayCommand]
     private Task Previous()
     {
         Date = Date.AddDays(-1);
+        _explicitPastDate = true;
         return RefreshAsync();
     }
 
@@ -114,13 +191,29 @@ public sealed partial class LogViewModel(
         if (!CanGoNext)
             return Task.CompletedTask;
         Date = Date.AddDays(1);
+        var today = DateOnly.FromDateTime(time.GetLocalNow().DateTime);
+        if (Date >= today)
+            _explicitPastDate = false;
         return RefreshAsync();
     }
 
-    /// <summary>Resets viewing date to current local day if needed (e.g. overnight transition).</summary>
-    public void ResetToToday()
+    /// <summary>Opens a given day, as from a column of Stats → Sleep pattern; a past day stays shown when Log appears.</summary>
+    public void Show(DateOnly date)
     {
-        Date = DateOnly.FromDateTime(time.GetLocalNow().DateTime);
+        var today = DateOnly.FromDateTime(time.GetLocalNow().DateTime);
+        Date = date > today ? today : date;
+        _explicitPastDate = Date < today;
+    }
+
+    /// <summary>Resets viewing date to current local day if needed (e.g. overnight transition).</summary>
+    public void ResetToToday(bool force = false)
+    {
+        var today = DateOnly.FromDateTime(time.GetLocalNow().DateTime);
+        if (force || !_explicitPastDate || Date > today)
+        {
+            _explicitPastDate = false;
+            Date = today;
+        }
     }
 
     /// <summary>

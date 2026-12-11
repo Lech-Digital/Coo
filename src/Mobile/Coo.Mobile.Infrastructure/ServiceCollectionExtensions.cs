@@ -38,6 +38,10 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IDeviceLocale, SystemDeviceLocale>();
         services.AddSingleton<IStorageDiagnostics, StorageDiagnostics>();
         services.AddSingleton<IDevicePreferences, DevicePreferences>();
+        services.AddSingleton<Coo.Mobile.Application.Notifications.IReminderSettingsStore, ReminderSettingsStore>();
+        services.AddSingleton<Coo.Mobile.Application.Growth.IGrowthChartPreference, GrowthChartPreferenceStore>();
+        services.AddSingleton<Coo.Mobile.Application.Preferences.ITourState, TourStateStore>();
+        services.AddSingleton<Coo.Mobile.Application.AiLogging.ISpeechLanguagePreference, SpeechLanguagePreferenceStore>();
         services.AddSingleton<IDuplicateDismissalStore, DuplicateDismissalStore>();
 
         // Sync (Spec 011 §6).
@@ -60,11 +64,11 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IAuthApi>(_ => new AuthClient(new HttpClient { BaseAddress = apiBaseAddress, Timeout = HttpTimeout }));
         services.AddSingleton(sp => new TokenRefresher(
             sp.GetRequiredService<ISessionStore>(), sp.GetRequiredService<IAuthApi>(), sp.GetRequiredService<Account>(), sp.GetRequiredService<TimeProvider>()));
-        HttpClient Authenticated(IServiceProvider sp) =>
+        HttpClient Authenticated(IServiceProvider sp, TimeSpan? timeout = null) =>
             new(new AuthenticatingHandler(sp.GetRequiredService<TokenRefresher>()) { InnerHandler = new HttpClientHandler() })
             {
                 BaseAddress = apiBaseAddress,
-                Timeout = HttpTimeout,
+                Timeout = timeout ?? HttpTimeout,
             };
 
         services.AddSingleton<IAccountApi>(sp => new AccountClient(Authenticated(sp)));
@@ -74,14 +78,22 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ISyncApi>(sp => sp.GetRequiredService<SyncClient>());
         services.AddSingleton<IConsentApi>(sp => sp.GetRequiredService<SyncClient>());
 
-        services.AddSingleton<IVersionApi>(sp => new VersionClient(Authenticated(sp)));
+        services.AddSingleton<Coo.Mobile.Application.AppVersion.IAppVersionApi>(sp => new VersionClient(Authenticated(sp)));
 
         // Members and invitations (Spec 011b §10.1): the same refreshing handler.
         services.AddSingleton<IHouseholdApi>(sp => new HouseholdClient(Authenticated(sp)));
 
         // Advisor
-        services.AddSingleton<IAdvisorApi>(sp => new AdvisorClient(Authenticated(sp)));
+        // A minute: Gemini under load took 13-24 s on 2026-11-04, past the 20 s of every other call. The server is told how
+        // long the phone waits (AskAdvisorRequest.WaitSeconds) and answers "unavailable" before then.
+        services.AddSingleton<IAdvisorApi>(sp => new AdvisorClient(Authenticated(sp, AdvisorClient.Timeout)));
+        services.AddSingleton<Coo.Mobile.Application.Billing.IBillingApi>(sp => new Billing.BillingClient(Authenticated(sp)));
+
+        // AI logging (ADR 0005): the parse endpoint, and words kept on the phone until they can be parsed.
+        services.AddSingleton<Coo.Mobile.Application.AiLogging.IAiParseApi>(sp => new AiLogging.AiParseClient(Authenticated(sp)));
+        services.AddSingleton<Coo.Mobile.Application.AiLogging.IPendingNoteStore, Persistence.PendingNoteStore>();
         services.AddSingleton<IAdvisorThreadStore, AdvisorThreadStore>();
+        services.AddSingleton<Coo.Mobile.Application.Insights.ISleepPlanWordsStore, SleepPlanWordsStore>();
 
         // Baby Avatar
         services.AddSingleton<Coo.Mobile.Application.Households.IBabyAvatarApi>(sp => new Households.BabyAvatarClient(Authenticated(sp)));

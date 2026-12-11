@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Coo.Mobile.Components;
+using Coo.Mobile.Presentation.Formatting;
 using Coo.Mobile.Presentation.Localization;
 using Coo.Mobile.Presentation.Log;
 using Coo.Mobile.Presentation.Theme;
@@ -22,8 +23,7 @@ public sealed class LogPage : ContentPage
     private readonly CooPageHeader _pageHeader;
     private readonly Sheet _sheet = new();
     private readonly DayDetailView _detail = new();
-    private readonly ContentView _totalsContainer = new() { Padding = new Thickness(24, 0, 24, 0) };
-    private readonly VerticalStackLayout _logContentContainer = new() { Padding = new Thickness(24, 0, 24, 0), Spacing = 16 };
+    private readonly VerticalStackLayout _logContentContainer = new() { Padding = new Thickness(PageFrame.Side, 0), Spacing = 14 };
 
     public LogPage(LogViewModel model, ThemeController theme, UndoService undo, LanguageController language, IServiceProvider services)
     {
@@ -33,17 +33,19 @@ public sealed class LogPage : ContentPage
         _theme = theme;
         _services = services;
         _pageHeader = new CooPageHeader(services);
+        _pageHeader.BabyChanged += () => Dispatcher.Dispatch(async () => await _model.RefreshAsync());
         Shell.SetNavBarIsVisible(this, false);
 
         var outerStack = new VerticalStackLayout
         {
             Padding = new Thickness(0, 0, 0, 24),
-            Spacing = 16,
-            Children = { _pageHeader, _totalsContainer, _logContentContainer }
+            Spacing = 0, // the title sits as close under the bar as on Today (design review, 2026-11-06)
+            Children = { _pageHeader, _logContentContainer }
         };
         _body.Content = outerStack;
 
         var root = new Grid();
+        root.Add(new Backdrop());
         root.Add(new ScrollView { Content = _body });
         root.Add(new UndoToastView(undo));
         root.Add(_sheet);
@@ -55,6 +57,20 @@ public sealed class LogPage : ContentPage
             await _sheet.HideAsync();
             OpenEntry(id);
         };
+        _detail.RequestPreviousDay = async () =>
+        {
+            await _model.PreviousCommand.ExecuteAsync(null);
+            _detail.ScrollToEnd();
+        };
+        _detail.RequestNextDay = async () =>
+        {
+            if (_model.CanGoNext)
+            {
+                await _model.NextCommand.ExecuteAsync(null);
+                _detail.ScrollToStart();
+            }
+        };
+        _detail.CanGoNext = () => _model.CanGoNext;
         Content = root;
     }
 
@@ -93,8 +109,7 @@ public sealed class LogPage : ContentPage
         else
             ShowRibbon();
         _pageHeader.Refresh();
-        if (!_model.CanGoNext)
-            _model.ResetToToday();
+        _model.ResetToToday();
         await _model.RefreshAsync();
         if (_renderedLanguage != Strings.Language)
             QueueRender();
@@ -159,28 +174,33 @@ public sealed class LogPage : ContentPage
 
     private async void OpenEntry(Coo.Domain.Common.EntryId id)
     {
-        var page = _services.GetRequiredService<EditPage>();
-        await page.OpenAsync(id);
-        await Navigation.PushAsync(page);
+        await Navigation.PushAsync(await EditPage.ForEntryAsync(_services, id));
     }
 
     private void Render()
     {
         // Chevron icons, not the ‹ › characters: Figtree has no glyphs for them (Increment 6 finding on the phone).
-        View Nav(string icon, System.Windows.Input.ICommand command, bool enabled)
+        View Nav(string icon, System.Windows.Input.ICommand command, bool enabled, string name)
         {
-            var circle = Ui.Rounded(new Icon(icon, enabled ? "Ink" : "Line", 24).Tap(i => i.HorizontalOptions = LayoutOptions.Center), "Surface", 999, new Thickness(12), "Line");
-            circle.WidthRequest = 48;
-            circle.HeightRequest = 48;
+            var circle = Ui.Rounded(new Icon(icon, enabled ? "Ink" : "Ink2", 18).Tap(i => i.HorizontalOptions = LayoutOptions.Center), "Glass", 999, new Thickness(11), "GlassLine");
+            circle.WidthRequest = 44;
+            circle.HeightRequest = 44;
+            circle.Opacity = enabled ? 1 : 0.6;
+            SemanticProperties.SetDescription(circle, name);
             if (enabled)
                 circle.GestureRecognizers.Add(new TapGestureRecognizer { Command = command });
             return circle;
         }
 
-        var header = new Grid { HeightRequest = 48, ColumnDefinitions = [new(GridLength.Star), new(GridLength.Auto), new(GridLength.Auto)], ColumnSpacing = 8 };
-        header.Add(Ui.Text(_model.Title, "Title").Tap(l => l.VerticalOptions = LayoutOptions.Center), 0);
-        header.Add(Nav(IconGeometry.ChevronLeft, _model.PreviousCommand, true), 1);
-        header.Add(Nav(IconGeometry.ChevronRight, _model.NextCommand, _model.CanGoNext), 2);
+        // "Log", then the day under it ("Today · Thursday, 5 November"), the day arrows at the right.
+        var header = new Grid
+        {
+            ColumnDefinitions = [new(GridLength.Star), new(GridLength.Auto), new(GridLength.Auto)],
+            ColumnSpacing = 6,
+        };
+        header.Add(PageFrame.Title(Strings.Get("Tab.Log"), $"{_model.Title} · {_model.Subtitle}"), 0);
+        header.Add(Nav(IconGeometry.ChevronLeft, _model.PreviousCommand, true, Strings.Get("Log.PreviousDay")).Tap(v => v.VerticalOptions = LayoutOptions.End), 1);
+        header.Add(Nav(IconGeometry.ChevronRight, _model.NextCommand, _model.CanGoNext, Strings.Get("Log.NextDay")).Tap(v => v.VerticalOptions = LayoutOptions.End), 2);
 
         _ribbon = new RibbonView();
         ShowRibbon();
@@ -188,39 +208,66 @@ public sealed class LogPage : ContentPage
         SemanticProperties.SetDescription(_ribbon, _model.ChartSummary);
         SemanticProperties.SetHint(_ribbon, Strings.Get("Chart.Hint"));
 
-        var legend = new HorizontalStackLayout { Spacing = 14 };
+        var legend = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap };
         // The legend names the kinds that have totals, so hidden kinds leave both (Spec 009 §3.2).
         var names = new Dictionary<string, string> { ["feeding"] = "Kind.Feed", ["diaper"] = "Kind.Diaper", ["sleep"] = "Kind.Sleep", ["pump"] = "Kind.Pump" };
         foreach (var (kind, key) in _model.Totals.Where(t => names.ContainsKey(t.KindCode)).Select(t => (t.KindCode, names[t.KindCode])))
         {
             var dot = new Microsoft.Maui.Controls.Shapes.Ellipse { WidthRequest = 8, HeightRequest = 8, VerticalOptions = LayoutOptions.Center };
             dot.SetDynamicResource(Microsoft.Maui.Controls.Shapes.Shape.FillProperty, EventAppearance.For(kind).Mark + "Brush");
-            legend.Add(new HorizontalStackLayout { Spacing = 5, Children = { dot, Ui.Text(Strings.Get(key), "Meta") } });
+            legend.Add(new HorizontalStackLayout { Spacing = 5, Margin = new Thickness(0, 0, 14, 0), Children = { dot, Ui.Text(Strings.Get(key), "Meta") } });
         }
 
-        var totals = new Grid { ColumnSpacing = 8 };
-        for (var i = 0; i < _model.Totals.Count; i++)
+        // The day at a glance: the band and its legend on one glass card.
+        var band = new Card(new VerticalStackLayout { Spacing = 10, Children = { _ribbon, legend } });
+
+        // Two by two: each card has a breakdown and a comparison under the number (LogTotals).
+        var totals = new Grid
         {
-            totals.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-            var t = _model.Totals[i];
-            totals.Add(new TotalsCell(t.KindCode, t.Number, t.Unit), i);
+            ColumnDefinitions = [new(GridLength.Star), new(GridLength.Star)],
+            ColumnSpacing = 8,
+            RowSpacing = 8,
+        };
+        var cards = _model.Totals.Select(t => (View)new TotalsCard(t.KindCode, t.Number, t.Unit, t.Detail, t.Compare)).ToList();
+        for (var n = 0; n < cards.Count; n++)
+        {
+            if (n % 2 == 0)
+                totals.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            totals.Add(cards[n], n % 2, n / 2);
         }
 
-        var timeline = new VerticalStackLayout { Spacing = 4 };
+        // The entries as grouped lists; a midnight line splits the shown day from the evening before.
+        var timeline = new VerticalStackLayout { Spacing = 10 };
         if (_model.Rows.Count == 0)
             timeline.Add(Ui.Text(Strings.Get("Timeline.Empty"), "Body", "Ink2"));
-        foreach (var row in _model.Rows)
+        var group = new List<View>();
+        void Flush()
         {
-            var id = row.Id;
-            timeline.Add(new TimelineRow(row.Time, row.KindCode, row.Title, row.Who, () => OpenEntry(id)));
+            if (group.Count > 0)
+                timeline.Add(PageFrame.Group(group));
+            group = [];
         }
 
+        foreach (var row in _model.Rows)
+        {
+            if (row.IsMidnight)
+            {
+                Flush();
+                timeline.Add(new MidnightRow(row.Title));
+                continue;
+            }
+
+            if (row.Id is { } id)
+                group.Add(new TimelineRow(row.Time, row.KindCode, row.Title, row.Who, () => OpenEntry(id), inGroup: true));
+        }
+
+        Flush();
+
         _renderedLanguage = Strings.Language;
-        _totalsContainer.Content = totals;
-        _logContentContainer.Children.Clear();
+                _logContentContainer.Children.Clear();
         _logContentContainer.Add(header);
-        _logContentContainer.Add(_ribbon);
-        _logContentContainer.Add(legend);
+        _logContentContainer.Add(band);
+        _logContentContainer.Add(totals);
         _logContentContainer.Add(timeline);
 
         if (_sheet.IsVisible)

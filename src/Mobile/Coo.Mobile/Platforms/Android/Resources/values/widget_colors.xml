@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The home-screen widgets in Washi day (Ground, Ink, Ink2, Accent, OnAccent, the kinds' tints and inks);
+     values-night has the night palette. -->
+<resources>
+    <color name="widget_ground">#FAFAF5</color>
+    <color name="widget_ink">#262A22</color>
+    <color name="widget_ink2">#62685A</color>
+    <color name="widget_accent">#4A7036</color>
+    <color name="widget_on_accent">#FAFAF5</color>
+    <color name="widget_feed_tint">#F5DCCB</color>
+    <color name="widget_feed_ink">#7A3F20</color>
+    <color name="widget_diaper_tint">#F3E6B3</color>
+    <color name="widget_diaper_ink">#6A5410</color>
+    <color name="widget_sleep_tint">#E2DCEF</color>
+    <color name="widget_sleep_ink">#473A78</color>
+    <color name="widget_pump_tint">#DCE6EE</color>
+    <color name="widget_pump_ink">#2B4A5F</color>
+</resources>

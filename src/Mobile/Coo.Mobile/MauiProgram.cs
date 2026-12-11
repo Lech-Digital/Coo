@@ -26,6 +26,10 @@ public static class MauiProgram
         });
         Tabular.Register();
         RemoveUnderlines();
+#if ANDROID
+        builder.ConfigureMauiHandlers(h => h.AddHandler<Shell, Platforms.Android.CooShellRenderer>());
+        builder.Services.AddSingleton<Coo.Mobile.Presentation.Theme.IPaletteCurtain, Platforms.Android.PaletteCurtain>();
+#endif
 
         // Composition root (ADR 0001 §2): the only place on the mobile side that creates the real clock.
         builder.Services.AddSingleton(TimeProvider.System);
@@ -45,10 +49,18 @@ public static class MauiProgram
         builder.Services.AddTransient<SetupPage>();
         builder.Services.AddTransient<TodayPage>();
         builder.Services.AddTransient<LogPage>();
+        builder.Services.AddTransient<StatsPage>();
         builder.Services.AddTransient<EditPage>();
         builder.Services.AddTransient<AttentionPage>();
         builder.Services.AddTransient<SettingsPage>();
         builder.Services.AddTransient<PremiumPage>();
+        builder.Services.AddTransient<RemindersPage>();
+        builder.Services.AddTransient<GrowthPage>();
+        builder.Services.AddTransient<SleepPlanPage>();
+        builder.Services.AddTransient<MilkStashPage>();
+        builder.Services.AddTransient<TourPage>();
+        builder.Services.AddSingleton<Coo.Mobile.Application.Notifications.IHomeWidget, HomeWidget>();
+        builder.Services.AddSingleton<Coo.Mobile.Application.Notifications.ITimerNotifications, TimerNotifications>();
         builder.Services.AddTransient<BabyPage>();
         builder.Services.AddTransient<LicencesPage>();
         builder.Services.AddTransient<ConsentPage>();

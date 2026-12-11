@@ -1,67 +1,42 @@
 using Coo.Mobile.Application.Billing;
 using Coo.Mobile.Application.Households;
-using Coo.Mobile.Presentation.Formatting;
 using Coo.Mobile.Presentation.Localization;
 using Coo.Mobile.Presentation.Theme;
-using Coo.Mobile.Presentation.Today;
 
 namespace Coo.Mobile.Components;
 
 /// <summary>
-/// A shared top header across the main tabs (Today, Log, Advisor, Settings).
-/// Consistent height and margins: left brand mark ("coo" / "coo Premium" in gold),
-/// center/right theme switch (day/night toggle), baby chip (initial + name · age), and optional action buttons.
+/// The top bar of the main tabs (Log, Stats, Advisor, Settings): the "mochi" wordmark on the left ("mochi Premium" in
+/// gold), the page's own actions, and the day/night switch at the far right. No baby chip: it took the corner and did
+/// nothing useful there; the baby is in Settings → Baby, and twins switch on Today (owner, 2026-11-05).
 /// </summary>
 public sealed class CooPageHeader : Grid
 {
     private readonly IServiceProvider _services;
-    private readonly ContentView _brandContainer = new();
-    private readonly ContentView _themeSwitchContainer = new();
-    private readonly ContentView _babyChipContainer = new();
+    private readonly ContentView _brandContainer = new() { VerticalOptions = LayoutOptions.Center };
+    private readonly ContentView _themeSwitchContainer = new() { VerticalOptions = LayoutOptions.Center };
     private readonly HorizontalStackLayout _actionsLayout = new() { Spacing = 8, VerticalOptions = LayoutOptions.Center };
+    private readonly Action? _longPressBrand;
 
     private IBillingService? _billing;
     private ThemeController? _theme;
-    private IHouseholdStore? _households;
-    private Coo.Mobile.Application.Households.BabyAvatarSyncService? _avatarSync;
-    private Action? _longPressBrand;
-
+    private BabyFocus? _focus;
     private bool? _cachedIsPremium;
     private PaletteKind? _cachedPalette;
-    private string? _cachedBabyName;
-    private string? _cachedAgeText;
-    private string? _cachedAvatarRef;
 
     public CooPageHeader(IServiceProvider services, Action? longPressBrand = null, IEnumerable<View>? additionalActions = null)
     {
         _services = services;
         _longPressBrand = longPressBrand;
 
-        ColumnDefinitions =
-        [
-            new ColumnDefinition(GridLength.Auto),
-            new ColumnDefinition(GridLength.Star),
-            new ColumnDefinition(GridLength.Auto),
-        ];
+        ColumnDefinitions = [new(GridLength.Auto), new(GridLength.Star), new(GridLength.Auto), new(GridLength.Auto)];
         ColumnSpacing = 4;
-        Padding = new Thickness(24, 16, 24, 8);
+        Padding = PageFrame.HeaderPadding;
+        MinimumHeightRequest = PageFrame.HeaderHeight;
 
-        _brandContainer.VerticalOptions = LayoutOptions.Center;
-        _themeSwitchContainer.VerticalOptions = LayoutOptions.Center;
-        _babyChipContainer.VerticalOptions = LayoutOptions.Center;
-
-        var rightStack = new HorizontalStackLayout
-        {
-            Spacing = 4,
-            VerticalOptions = LayoutOptions.Center,
-            HorizontalOptions = LayoutOptions.End,
-            Children = { _actionsLayout, _themeSwitchContainer, _babyChipContainer }
-        };
-
-        Grid.SetColumn((BindableObject)_brandContainer, 0);
-        Grid.SetColumn((BindableObject)rightStack, 2);
-        Children.Add(_brandContainer);
-        Children.Add(rightStack);
+        this.Add(_brandContainer, 0);
+        this.Add(_actionsLayout, 2);
+        this.Add(_themeSwitchContainer, 3);
 
         if (additionalActions != null)
         {
@@ -72,63 +47,53 @@ public sealed class CooPageHeader : Grid
         AttachServices();
     }
 
+    /// <summary>Twins and siblings: another baby was chosen on Today; the page reloads for her.</summary>
+    public event Action? BabyChanged;
+
     public void AddAction(View action) => _actionsLayout.Add(action);
 
     public void AttachServices()
     {
         _billing = _services.GetService<IBillingService>();
         _theme = _services.GetService<ThemeController>();
-        _households = _services.GetService<IHouseholdStore>();
-        _avatarSync = _services.GetService<Coo.Mobile.Application.Households.BabyAvatarSyncService>();
+        _focus = _services.GetService<BabyFocus>();
 
+        if (_focus != null)
+            _focus.Changed += OnFocusChanged;
         if (_billing != null)
             _billing.EntitlementChanged += OnEntitlementChanged;
-
         if (_theme != null)
             _theme.PaletteChanged += OnPaletteChanged;
 
-        if (_avatarSync != null)
-            _avatarSync.AvatarChanged += OnAvatarChanged;
-
         UpdateBrand();
         UpdateThemeSwitch();
-        _ = UpdateBabyChipAsync();
     }
 
     public void DetachServices()
     {
+        if (_focus != null)
+            _focus.Changed -= OnFocusChanged;
         if (_billing != null)
             _billing.EntitlementChanged -= OnEntitlementChanged;
-
         if (_theme != null)
             _theme.PaletteChanged -= OnPaletteChanged;
-
-        if (_avatarSync != null)
-            _avatarSync.AvatarChanged -= OnAvatarChanged;
     }
 
-    private void OnAvatarChanged(object? sender, EventArgs e) => Dispatcher.Dispatch(() =>
-    {
-        _ = UpdateBabyChipAsync();
-    });
-
-    private void OnEntitlementChanged() => Dispatcher.Dispatch(() =>
+    public void Refresh()
     {
         UpdateBrand();
-    });
+        UpdateThemeSwitch();
+    }
+
+    private void OnFocusChanged() => Dispatcher.Dispatch(() => BabyChanged?.Invoke());
+
+    private void OnEntitlementChanged() => Dispatcher.Dispatch(UpdateBrand);
 
     private void OnPaletteChanged(object? sender, PaletteKind e) => Dispatcher.Dispatch(() =>
     {
         UpdateBrand();
         UpdateThemeSwitch();
     });
-
-    public void Refresh()
-    {
-        UpdateBrand();
-        UpdateThemeSwitch();
-        _ = UpdateBabyChipAsync();
-    }
 
     private void UpdateBrand()
     {
@@ -138,108 +103,13 @@ public sealed class CooPageHeader : Grid
             return;
         _cachedIsPremium = isPremium;
         _cachedPalette = palette;
-        _brandContainer.Content = CooBrand.CreateMark(isPremium, palette == PaletteKind.Night, _longPressBrand, fontSize: 24);
+        _brandContainer.Content = CooBrand.CreateMark(isPremium, palette == PaletteKind.Night, _longPressBrand, fontSize: PageFrame.WordmarkSize);
     }
 
     private void UpdateThemeSwitch()
     {
         if (_theme == null)
             return;
-
-        var isNight = _theme.Current == PaletteKind.Night;
-        var newIcon = new Icon(isNight ? IconGeometry.Sun : IconGeometry.Sleep, "Ink2")
-            .Tap(i => { i.HorizontalOptions = LayoutOptions.Center; i.VerticalOptions = LayoutOptions.Center; });
-
-        if (_themeSwitchContainer.Content is ContentView btn)
-        {
-            btn.Content = newIcon;
-            SemanticProperties.SetDescription(btn, Strings.Get(isNight ? "Theme.ToDay" : "Theme.ToNight"));
-            return;
-        }
-
-        var button = new ContentView
-        {
-            Content = newIcon,
-            WidthRequest = 44,
-            HeightRequest = 44,
-            VerticalOptions = LayoutOptions.Center,
-        };
-        SemanticProperties.SetDescription(button, Strings.Get(isNight ? "Theme.ToDay" : "Theme.ToNight"));
-        button.GestureRecognizers.Add(new TapGestureRecognizer
-        {
-            Command = new Command(async () => await _theme.ToggleAsync(CancellationToken.None))
-        });
-
-        _themeSwitchContainer.Content = button;
-    }
-
-    private async Task UpdateBabyChipAsync()
-    {
-        if (_households == null)
-            return;
-
-        try
-        {
-            var household = (await _households.ListHouseholdsAsync(CancellationToken.None)).FirstOrDefault(h => !h.IsDeleted);
-            if (household == null)
-            {
-                _cachedBabyName = null;
-                _cachedAgeText = null;
-                _cachedAvatarRef = null;
-                Dispatcher.Dispatch(() => _babyChipContainer.Content = null);
-                return;
-            }
-
-            var babies = (await _households.ListBabiesAsync(household.Id, CancellationToken.None)).Where(b => !b.IsDeleted).ToList();
-            if (babies.Count == 0)
-            {
-                _cachedBabyName = null;
-                _cachedAgeText = null;
-                _cachedAvatarRef = null;
-                Dispatcher.Dispatch(() => _babyChipContainer.Content = null);
-                return;
-            }
-
-            var baby = babies[0];
-            var babyName = baby.Name;
-            var initialText = babyName.Length > 0 ? babyName[..1].ToUpper(Strings.Culture) : "";
-            var time = _services.GetService<TimeProvider>() ?? TimeProvider.System;
-            var ageText = baby.IsBorn
-                ? Formats.Age(baby, DateOnly.FromDateTime(time.GetLocalNow().DateTime))
-                : Strings.Get("Expecting.Eyebrow");
-
-            var preferences = _services.GetService<Coo.Mobile.Application.Preferences.IDevicePreferences>();
-            var avatarRef = preferences != null
-                ? await preferences.GetBabyAvatarAsync(baby.Id.Value, CancellationToken.None)
-                : null;
-
-            if (babyName == _cachedBabyName && ageText == _cachedAgeText && avatarRef == _cachedAvatarRef && _babyChipContainer.Content != null)
-                return;
-
-            _cachedBabyName = babyName;
-            _cachedAgeText = ageText;
-            _cachedAvatarRef = avatarRef;
-
-            Dispatcher.Dispatch(() =>
-            {
-                var avatar = CooAvatar.Create(avatarRef, initialText, 38);
-
-                var chipContent = new HorizontalStackLayout
-                {
-                    Spacing = 8,
-                    Children =
-                    {
-                        avatar,
-                        Ui.Text($"{babyName} · {ageText}", "BodyStrong").Tap(l => l.VerticalOptions = LayoutOptions.Center)
-                    }
-                };
-
-                _babyChipContainer.Content = Ui.Rounded(chipContent, "Surface", 999, new Thickness(5, 5, 14, 5), "Line");
-            });
-        }
-        catch (Exception)
-        {
-            // Keep existing chip on any store reading error
-        }
+        _themeSwitchContainer.Content = PageFrame.ThemeSwitch(_theme);
     }
 }

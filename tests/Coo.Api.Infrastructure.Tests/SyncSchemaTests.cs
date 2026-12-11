@@ -26,7 +26,7 @@ public sealed class SyncSchemaTests(PostgresServer server)
         columns.Split(',').Should().BeEquivalentTo(
             "baby_profiles.id", "baby_profiles.household_id", "baby_profiles.name", "baby_profiles.nicknames", "baby_profiles.birth_date",
             "baby_profiles.due_date", "baby_profiles.version_wall_ms", "baby_profiles.version_counter", "baby_profiles.version_device",
-            "baby_profiles.is_deleted", "baby_profiles.seq",
+            "baby_profiles.is_deleted", "baby_profiles.seq", "baby_profiles.sex",
             "household_settings.household_id", "household_settings.volume_unit", "household_settings.time_zone_id",
             "household_settings.hidden_kinds", "household_settings.version_wall_ms", "household_settings.version_counter",
             "household_settings.version_device", "household_settings.is_deleted", "household_settings.seq",
@@ -91,7 +91,7 @@ public sealed class SyncSchemaTests(PostgresServer server)
         await db.Households.EnsureAsync(ServerDatabase.Household, CancellationToken.None);
         string Insert() => $"""
             INSERT INTO baby_profiles (id, household_id, name, nicknames, birth_date, version_wall_ms, version_counter, version_device, is_deleted, seq)
-            VALUES ('{db.NewId()}', '{ServerDatabase.Household.Value}', 'Maja', '{"{}"}', '2026-08-20', 1, 0, '{ServerDatabase.Device.Value}', false, 7);
+            VALUES ('{db.NewId()}', '{ServerDatabase.Household.Value}', 'Lena', '{"{}"}', '2026-08-20', 1, 0, '{ServerDatabase.Device.Value}', false, 7);
             """;
         await db.ExecuteAsync(Insert());
 
@@ -158,7 +158,7 @@ public sealed class SyncSchemaTests(PostgresServer server)
             WHERE (t.version_wall_ms, t.version_counter, t.version_device)
                 < (excluded.version_wall_ms, excluded.version_counter, excluded.version_device);
             """;
-        await db.ExecuteAsync(Upsert("Maja", 2, 1));
+        await db.ExecuteAsync(Upsert("Lena", 2, 1));
 
         // Act
         var older = await db.ExecuteAsync(Upsert("Old", 1, 2));

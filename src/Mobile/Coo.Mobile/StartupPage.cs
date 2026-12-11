@@ -23,7 +23,7 @@ public sealed class StartupPage : ContentPage
         _startup = startup;
         _household = household;
         _services = services;
-        BackgroundColor = Color.FromArgb("#F1EDE5");
+        BackgroundColor = Color.FromArgb("#EEEEE6");
         Content = _status;
 
         // Built for a new window, before the activity offers its link (M4): the link is held until this page has routed.
@@ -40,11 +40,17 @@ public sealed class StartupPage : ContentPage
         if (await _startup.RunAsync(CancellationToken.None) == StartupResult.DatabaseFromNewerApp)
         {
             // Nothing was touched. Localized wording arrives with the real screens (ADR 0006).
-            _status.Text = "This data was saved by a newer version of Coo. Please update the app.";
+            _status.Text = "This data was saved by a newer version of Mochi. Please update the app.";
             return;
         }
 
         await _household.ExecuteAsync(CancellationToken.None);
+#if COO_DEMO
+        await _services.GetRequiredService<Coo.Mobile.Application.Demo.SeedDemoLog>().ExecuteAsync(CancellationToken.None);
+
+        // The demo shows everything, Premium included: it is local only and never sold (store-assets/PLAN.md).
+        _services.GetRequiredService<Coo.Mobile.Application.Billing.IBillingService>().SetPremiumForDebug(true);
+#endif
 
         // Who is signed in (Spec 010 §3.3), read once from SecureStorage. Signed in or not, Today opens the same way.
         try
@@ -97,6 +103,28 @@ public sealed class StartupPage : ContentPage
         inbox.MarkReady();
         if (openJoin)
             await OpenJoinAsync(held == Joining.HeldLink.Malformed);
+        else
+            await ShowTourOnceAsync(window);
+    }
+
+    /// <summary>
+    /// "How Coo works" over the welcome screen, the first time Coo starts on this phone (owner, 2026-11-03). Not over an
+    /// invitation's join flow: someone joining a family came for that first; Settings has the tour for later.
+    /// </summary>
+    private async Task ShowTourOnceAsync(Window window)
+    {
+        try
+        {
+            if (await _services.GetRequiredService<Coo.Mobile.Application.Preferences.ITourState>().HasSeenAsync(CancellationToken.None)
+                || window.Page is not Pages.SetupPage setup)
+                return;
+            await setup.Navigation.PushModalAsync(_services.GetRequiredService<Pages.TourPage>(), animated: false);
+        }
+        catch (Exception ex)
+        {
+            // The tour is a nicety: a failure leaves the welcome screen as it was.
+            System.Diagnostics.Debug.WriteLine($"Tour not shown: {ex.Message}");
+        }
     }
 
     /// <summary>The held link stored, and whether the join flow opens at start. A failure opens nothing: the next start tries again.</summary>
@@ -191,6 +219,13 @@ public sealed class StartupPage : ContentPage
         prompter.JoinEnded -= OnJoinEnded;
         prompter.JoinEnded += OnJoinEnded;
 
+        // Signed in over this step (Already use Coo?, or an invitation's sign-in): sync starts now, not when a baby is saved,
+        // so the account's family is pulled, its sheets can show and Today follows (owner's finding on the Pixel 10: "getting
+        // your family's log" and nothing happened).
+        var account = _services.GetRequiredService<Coo.Mobile.Application.Auth.Account>();
+        account.Changed -= OnSetupAccountChanged;
+        account.Changed += OnSetupAccountChanged;
+
         // The prompter outlives the window: its handlers go with the window, so none runs for a dead one.
         window.Destroying -= OnWindowDestroying;
         window.Destroying += OnWindowDestroying;
@@ -245,8 +280,26 @@ public sealed class StartupPage : ContentPage
     }
 
     /// <summary>Setup is gone (Today replaced it, or the window is going): the join's end and the window's events no longer reach this page.</summary>
+    /// <summary>From whichever thread changed the account; sync starts on the main thread while the first-launch step shows.</summary>
+    private void OnSetupAccountChanged(object? sender, EventArgs e) => MainThread.BeginInvokeOnMainThread(() =>
+    {
+        try
+        {
+            if (_setupWindow is { Page: Pages.SetupPage }
+                && _services.GetRequiredService<Coo.Mobile.Application.Auth.Account>().State is not Coo.Mobile.Application.Auth.SignedOut)
+                StartSync();
+        }
+#pragma warning disable CA1031 // A main-thread callback must not end the app; sync starts with Today at the latest.
+        catch (Exception e)
+#pragma warning restore CA1031
+        {
+            global::Android.Util.Log.Warn("Coo", $"Sync did not start after sign-in: {e}");
+        }
+    });
+
     private void DetachSetup(Window window)
     {
+        _services.GetRequiredService<Coo.Mobile.Application.Auth.Account>().Changed -= OnSetupAccountChanged;
         _services.GetRequiredService<Sync.SyncPrompter>().JoinEnded -= OnJoinEnded;
         window.ModalPopped -= OnSetupModalPopped;
         window.Destroying -= OnWindowDestroying;
@@ -326,6 +379,11 @@ public sealed class StartupPage : ContentPage
                 }
 
                 _ = ShowSetupIfNoBabyAsync();
+
+                // And the other way: over the first-launch step, a family whose baby has just arrived (signed in to an
+                // account that has one, already a member of the invited family) opens Today with no restart (owner's
+                // finding on the Pixel 10).
+                _ = ShowShellIfBabyAsync();
             });
             _services.GetRequiredService<Sync.SyncPrompter>().Attach();
             var connectivity = _services.GetRequiredService<Coo.Mobile.Application.Sync.IConnectivityWatcher>();
@@ -344,6 +402,14 @@ public sealed class StartupPage : ContentPage
             };
             connectivity.Start();
             engine.Start();
+
+            // Reminders and the widget follow the log (ADR 0007 §3): every local write, every sync that changed data.
+            Coo.Mobile.Platform.Notifications.ChannelName.Value = Coo.Mobile.Presentation.Localization.Strings.Get("Reminders.Title");
+            var reminders = _services.GetRequiredService<Coo.Mobile.Presentation.Notifications.ReminderRefresher>();
+            _services.GetRequiredService<Coo.Mobile.Application.Sync.LocalWrites>().Written += (_, _) => reminders.RequestSoon();
+            engine.DataChanged += (_, _) => reminders.RequestSoon();
+            reminders.RequestSoon();
+            BackgroundSyncJob.Schedule(global::Android.App.Application.Context);
 
             // Started while Coo is not on screen (a Stopped that came before this page finished): no 30-second pull then.
             if (!App.IsForeground)
@@ -403,21 +469,12 @@ public sealed class StartupPage : ContentPage
         await _services.GetRequiredService<Coo.Mobile.Presentation.Log.LogViewModel>().RefreshAsync();
         await _services.GetRequiredService<Coo.Mobile.Presentation.Settings.SettingsViewModel>().RefreshAsync();
 
-        // Check billing entitlement in background if household is available
+        // Whether the family on screen has Premium (ADR 0004), in the background; again on resume and on sign-in (App).
         _ = Task.Run(async () =>
         {
             try
             {
-                var households = _services.GetService<IHouseholdStore>();
-                var billing = _services.GetService<Coo.Mobile.Application.Billing.IBillingService>();
-                if (households != null && billing != null)
-                {
-                    var household = (await households.ListHouseholdsAsync(CancellationToken.None)).FirstOrDefault(h => !h.IsDeleted);
-                    if (household != null)
-                    {
-                        await billing.CheckEntitlementAsync(household.Id, CancellationToken.None);
-                    }
-                }
+                await _services.GetRequiredService<Coo.Mobile.Application.Billing.EntitlementRefresher>().RefreshAsync(force: true, CancellationToken.None);
             }
             catch (Exception ex)
             {

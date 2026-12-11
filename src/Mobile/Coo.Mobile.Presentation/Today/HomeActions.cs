@@ -11,7 +11,8 @@ using Coo.Mobile.Presentation.Localization;
 namespace Coo.Mobile.Presentation.Today;
 
 /// <summary>The household and baby that Today acts on.</summary>
-public sealed record HomeContext(HouseholdId Household, BabyId Baby);
+/// <param name="Also">Twins and siblings: "Log for both" is on, and a diaper, bottle or sleep is logged for these babies too.</param>
+public sealed record HomeContext(HouseholdId Household, BabyId Baby, IReadOnlyList<BabyId>? Also = null);
 
 /// <summary>The sheet Today shows, if any (Spec 006 §5). Sheets are in-page overlays, never modal pages (§2).</summary>
 public enum HomeSheet
@@ -67,26 +68,46 @@ public sealed class HomeActions(LogEntry log, ReviseEntry revise, TimeProvider t
 
     public void RequestRecordBirth() => SheetRequested?.Invoke(this, (HomeSheet.RecordBirth, null));
 
-    public Task StartBreastAsync(BreastSide side) => NeedsAwake(() => LogAsync(BreastFeed.Start(side, time.GetLocalNow()), null, EntrySource.Timer, Strings.Get(side == BreastSide.Left ? "Hero.FeedingLeft" : "Hero.FeedingRight")));
+    /// <summary>
+    /// A breastfeed; with "Log for both" on, a tandem feed: the shown baby on <paramref name="side"/>, the next on the other
+    /// side (a third on the first side again). Each runs, switches and stops on its own afterwards.
+    /// </summary>
+    public Task StartBreastAsync(BreastSide side)
+    {
+        var now = time.GetLocalNow();
+        var other = side == BreastSide.Left ? BreastSide.Right : BreastSide.Left;
+        return NeedsAwake(() => LogAsync(
+            BreastFeed.Start(side, now), null, EntrySource.Timer, Strings.Get(side == BreastSide.Left ? "Hero.FeedingLeft" : "Hero.FeedingRight"),
+            forAll: true, perBaby: i => BreastFeed.Start(i % 2 == 0 ? side : other, now)));
+    }
 
     public Task LogBottleAsync(BottleFeed bottle, Formats formats)
     {
         ArgumentNullException.ThrowIfNull(bottle);
         ArgumentNullException.ThrowIfNull(formats);
-        return NeedsAwake(() => LogAsync(bottle, EntryTiming.Point(time.GetLocalNow()), EntrySource.Manual, Strings.Format("Entry.Bottle", Formats.MilkName(bottle.Components), formats.Volume(bottle.Total))));
+        return NeedsAwake(() => LogAsync(bottle, EntryTiming.Point(time.GetLocalNow()), EntrySource.Manual, Strings.Format("Entry.Bottle", Formats.MilkName(bottle.Components), formats.Volume(bottle.Total)), forAll: true));
     }
 
     public Task LogDiaperAsync(DiaperContents contents) =>
-        NeedsAwake(() => LogAsync(new DiaperDetails(contents), EntryTiming.Point(time.GetLocalNow()), EntrySource.Manual, Strings.Format("Entry.Diaper", Formats.Contents(contents))));
+        NeedsAwake(() => LogAsync(new DiaperDetails(contents), EntryTiming.Point(time.GetLocalNow()), EntrySource.Manual, Strings.Format("Entry.Diaper", Formats.Contents(contents)), forAll: true));
 
     public Task StartSleepAsync() =>
-        LogAsync(new SleepDetails(), EntryTiming.Session(TimeRange.Open(time.GetLocalNow())), EntrySource.Timer, Strings.Get("Hero.Sleeping"));
+        LogAsync(new SleepDetails(), EntryTiming.Session(TimeRange.Open(time.GetLocalNow())), EntrySource.Timer, Strings.Get("Hero.Sleeping"), forAll: true);
 
     public Task StartPumpAsync() =>
         LogAsync(new PumpDetails(), EntryTiming.Session(TimeRange.Open(time.GetLocalNow())), EntrySource.Timer, Strings.Get("Hero.Pumping"), caregiver: true);
 
+    public Task StartTummyAsync() =>
+        LogAsync(new Coo.Domain.CareLog.Kinds.Development.TummyDetails(), EntryTiming.Session(TimeRange.Open(time.GetLocalNow())), EntrySource.Timer, Strings.Get("Hero.Tummy"), forAll: true);
+
     public Task SwitchSideAsync(EntryId id) =>
-        ReviseAsync(id, (e, v, now) => e.Revise<BreastFeed>(d => d.SwitchSide(time.GetLocalNow()), v, now), "Switched side");
+        ReviseAsync(id, (e, v, now) => e.Revise<BreastFeed>(d => d.SwitchSide(time.GetLocalNow()), v, now), Strings.Get("Action.SwitchSide") ?? "Switched side");
+
+    public Task PauseBreastAsync(EntryId id) =>
+        ReviseAsync(id, (e, v, now) => e.Revise<BreastFeed>(d => d.Pause(time.GetLocalNow()), v, now), Strings.Get("Hero.FeedingPaused") ?? "Feeding paused");
+
+    public Task ResumeBreastAsync(EntryId id, BreastSide side) =>
+        ReviseAsync(id, (e, v, now) => e.Revise<BreastFeed>(d => d.Resume(side, time.GetLocalNow()), v, now), Strings.Get(side == BreastSide.Left ? "Hero.FeedingLeft" : "Hero.FeedingRight"));
 
     public Task StopBreastAsync(EntryId id) =>
         ReviseAsync(id, (e, v, now) => e.Revise<BreastFeed>(d => d.Complete(time.GetLocalNow()), v, now), Strings.Get("Kind.Feed"));
@@ -126,19 +147,41 @@ public sealed class HomeActions(LogEntry log, ReviseEntry revise, TimeProvider t
         return Task.CompletedTask;
     }
 
-    private async Task LogAsync(EntryDetails details, EntryTiming? timing, EntrySource source, string what, bool caregiver = false)
+    /// <param name="forAll">Twins and siblings: with "Log for both" on, the same entry for each of <see cref="HomeContext.Also"/>.</param>
+    /// <param name="perBaby">The details for the n-th baby (0 is the shown one) when they differ, as a tandem feed's sides do.</param>
+    private async Task LogAsync(
+        EntryDetails details, EntryTiming? timing, EntrySource source, string what, bool caregiver = false, bool forAll = false,
+        Func<int, EntryDetails>? perBaby = null)
     {
         var context = Context ?? throw new InvalidOperationException("Today has no household or baby yet.");
-        var subject = caregiver ? EntrySubject.Caregiver(PersonRef.ThisDevicesPerson) : EntrySubject.Baby(context.Baby);
-        var result = await log.ExecuteAsync(
-            new LogEntryCommand(context.Household, subject, details, timing, PersonRef.ThisDevicesPerson, source), CancellationToken.None);
-        var message = result.IsSuccess ? Strings.Format("Toast.Logged", what) : Strings.Error(result.Error?.Code);
+        BabyId[] babies = caregiver || !forAll || context.Also is not { Count: > 0 } also ? [context.Baby] : [context.Baby, .. also];
+        var created = new List<EntryId>();
+        Result<CareEntry>? failed = null;
+        for (var i = 0; i < babies.Length; i++)
+        {
+            var subject = caregiver ? EntrySubject.Caregiver(PersonRef.ThisDevicesPerson) : EntrySubject.Baby(babies[i]);
+            var result = await log.ExecuteAsync(
+                new LogEntryCommand(context.Household, subject, perBaby?.Invoke(i) ?? details, timing, PersonRef.ThisDevicesPerson, source),
+                CancellationToken.None);
+            if (result.IsSuccess)
+                created.Add(result.Value.Id);
+            else
+                failed ??= result;
+        }
 
-        // A quick log can be undone for 5 seconds; Undo writes a tombstone (Spec 007 §5).
-        if (result.IsSuccess && undo is not null)
-            undo.OfferUndoForLog(result.Value.Id, message);
-        Done?.Invoke(this, new(result.IsSuccess, undo is not null && result.IsSuccess ? "" : message));
+        var succeeded = created.Count > 0;
+        var message = succeeded ? Strings.Format("Toast.Logged", what) : Strings.Error(failed?.Error?.Code);
+        if (succeeded && babies.Length > 1 && BabyNames is { } names)
+            message += " · " + string.Join(", ", babies.Select(names));
+
+        // A quick log can be undone for 5 seconds; Undo writes a tombstone for each (Spec 007 §5).
+        if (succeeded && undo is not null)
+            undo.OfferUndoForLog(created, message);
+        Done?.Invoke(this, new(succeeded, undo is not null && succeeded ? "" : message));
     }
+
+    /// <summary>Set by Today: a baby's name, for the toast of a log for several babies.</summary>
+    public Func<BabyId, string>? BabyNames { get; set; }
 
     private async Task ReviseAsync(EntryId id, Func<CareEntry, Coo.Domain.Common.Versioning.HlcStamp, DateTimeOffset, Result> change, string what)
     {

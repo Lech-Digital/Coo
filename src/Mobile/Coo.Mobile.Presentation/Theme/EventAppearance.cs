@@ -15,6 +15,18 @@ public sealed record EventAppearance(string TokenPrefix, string Icon)
         ["diaper"] = new("Diaper", IconGeometry.Diaper),
         ["sleep"] = new("Sleep", IconGeometry.Sleep),
         ["pump"] = new("Pump", IconGeometry.Pump),
+        ["milkbag"] = new("Pump", IconGeometry.Pump),
+        // Growth and health reuse the four kinds' palettes rather than adding colour tokens.
+        ["growth"] = new("Pump", IconGeometry.Growth),
+        ["medicine"] = new("Diaper", IconGeometry.Medicine),
+        ["temperature"] = new("Feed", IconGeometry.Temperature),
+        ["vaccine"] = new("Sleep", IconGeometry.Vaccine),
+        ["visit"] = new("Pump", IconGeometry.Visit),
+        ["bath"] = new("Sleep", IconGeometry.Bath),
+        ["tummy"] = new("Diaper", IconGeometry.Tummy),
+        ["solids"] = new("Feed", IconGeometry.Solids),
+        ["milestone"] = new("Pump", IconGeometry.Milestone),
+        ["sleepplan"] = new("Sleep", IconGeometry.Sleep),
     };
 
     public string Tint => TokenPrefix == "Accent" ? "AccentSoft" : TokenPrefix + "Tint";
