@@ -128,6 +128,22 @@ public sealed class LogViewModelTests
     }
 
     [Fact]
+    public async Task Leave_OnAPastDay_NextVisitStartsOnToday()
+    {
+        // Arrange: every tab opens fresh, the Log on today.
+        var model = Model();
+        await model.RefreshAsync();
+        await model.PreviousCommand.ExecuteAsync(null);
+
+        // Act
+        model.Leave();
+        model.ResetToToday();
+
+        // Assert
+        model.Date.Should().Be(new DateOnly(2026, 10, 1));
+    }
+
+    [Fact]
     public async Task TakeZoom_ShownWithoutATime_IsNull()
     {
         // Arrange

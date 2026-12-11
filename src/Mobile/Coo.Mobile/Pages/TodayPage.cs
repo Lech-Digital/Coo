@@ -10,12 +10,13 @@ using Coo.Mobile.Presentation.Today;
 namespace Coo.Mobile.Pages;
 
 /// <summary>Today (Spec 006 §4–§6): the sections for the current stage and palette, the sheets, and the toast.</summary>
-public sealed class TodayPage : ContentPage
+public sealed class TodayPage : ContentPage, ITabPage
 {
     private readonly TodayViewModel _model;
     private readonly IServiceProvider _services;
     private readonly VerticalStackLayout _sections = new() { Padding = new Thickness(0, 0, 0, 24) };
     private readonly Sheet _sheet = new();
+    private readonly ScrollView _scroll = new();
     private readonly UndoService _undo;
     private readonly LanguageController _language;
     private IDispatcherTimer? _tick;
@@ -60,7 +61,8 @@ public sealed class TodayPage : ContentPage
 
         var root = new Grid();
         root.Add(new Backdrop());
-        root.Add(new ScrollView { Content = _sections });
+        _scroll.Content = _sections;
+        root.Add(_scroll);
         root.Add(new UndoToastView(undo));
         root.Add(_sheet);
         Content = root;
@@ -104,6 +106,21 @@ public sealed class TodayPage : ContentPage
             _tick.Stop();
             _tick.Tick -= OnTick;
         }
+    }
+
+    public void OpenFresh()
+    {
+        if (_pageSheet)
+        {
+            _pageSheet = false;
+            _ = _sheet.HideAsync();
+        }
+        else if (_model.Sheet != HomeSheet.None)
+        {
+            _model.CloseSheetCommand.Execute(null);
+        }
+
+        _ = _scroll.ScrollToAsync(0, 0, animated: false);
     }
 
     /// <summary>Back closes an open sheet before it leaves the page (Spec 006 §2).</summary>

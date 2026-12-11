@@ -12,7 +12,7 @@ namespace Coo.Mobile.Pages;
 /// The Settings tab (Spec 009 §2–§3, Spec 010 §2, Spec 011b §2): account, family, baby, what you log, units, appearance, language, about.
 /// One scrolling page; builds its UI tree once and updates dynamic labels and buttons in-place to prevent scroll jumping and lag.
 /// </summary>
-public sealed class SettingsPage : ContentPage
+public sealed class SettingsPage : ContentPage, ITabPage
 {
     private readonly SettingsViewModel _model;
     private readonly AccountViewModel _account;
@@ -65,10 +65,15 @@ public sealed class SettingsPage : ContentPage
 
         var root = new Grid();
         root.Add(new Backdrop());
-        root.Add(new ScrollView { Content = _body });
+        _scroll.Content = _body;
+        root.Add(_scroll);
         root.Add(new UndoToastView(undo));
         Content = root;
     }
+
+    private readonly ScrollView _scroll = new();
+
+    public void OpenFresh() => _ = _scroll.ScrollToAsync(0, 0, animated: false);
 
     protected override async void OnAppearing()
     {

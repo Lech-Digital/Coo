@@ -8,6 +8,9 @@ public sealed class AppShell : Shell
 {
     private static readonly string[] TitleKeys = ["Tab.Today", "Tab.Log", "Tab.Stats", "Tab.Advisor", "Tab.Settings"];
 
+    /// <summary>The tab being left, put back to its start once the switch is done.</summary>
+    private ShellSection? _leaving;
+
     public AppShell(IServiceProvider services)
     {
         SetDynamicResource(BackgroundColorProperty, "Ground");
@@ -57,6 +60,38 @@ public sealed class AppShell : Shell
                     ContentTemplate = new DataTemplate(services.GetRequiredService<SettingsPage>),
                 },
             },
+        });
+    }
+
+    /// <summary>
+    /// Every tab opens fresh: the page of the tab being left goes back to its top with its sheets closed while it is
+    /// still on screen (so the way back shows no jump), and once the switch is done, pages opened on top of it close.
+    /// </summary>
+    protected override void OnNavigating(ShellNavigatingEventArgs args)
+    {
+        base.OnNavigating(args);
+        if (args.Cancelled || args.Source is not (ShellNavigationSource.ShellSectionChanged or ShellNavigationSource.ShellItemChanged))
+            return;
+        if (CurrentItem?.CurrentItem is not { } section)
+            return;
+        _leaving = section;
+        if (section.Stack.Count > 1)
+            return;
+        (CurrentPage as ITabPage)?.OpenFresh();
+    }
+
+    protected override void OnNavigated(ShellNavigatedEventArgs args)
+    {
+        base.OnNavigated(args);
+        if (_leaving is not { } left || ReferenceEquals(left, CurrentItem?.CurrentItem))
+            return;
+        _leaving = null;
+        if (left.Stack.Count <= 1)
+            return;
+        Dispatcher.Dispatch(async () =>
+        {
+            await left.Navigation.PopToRootAsync(animated: false);
+            ((left.CurrentItem as IShellContentController)?.Page as ITabPage)?.OpenFresh();
         });
     }
 

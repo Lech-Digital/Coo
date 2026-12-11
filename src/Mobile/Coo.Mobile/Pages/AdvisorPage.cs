@@ -9,10 +9,11 @@ using Microsoft.Maui.Layouts;
 
 namespace Coo.Mobile.Pages;
 
-public sealed class AdvisorPage : ContentPage
+public sealed class AdvisorPage : ContentPage, ITabPage
 {
     private readonly AdvisorViewModel _model;
     private readonly IServiceProvider _services;
+    private ScrollView? _welcomeScroll;
     private CooPageHeader? _pageHeader;
 
     public AdvisorPage(AdvisorViewModel model, IServiceProvider services)
@@ -42,6 +43,15 @@ public sealed class AdvisorPage : ContentPage
         if (agreed)
             Preferences.Default.Set(ConsentKey, true);
         return agreed;
+    }
+
+    /// <summary>The chat history closes and the welcome goes back to its top; a conversation stays as it was.</summary>
+    public void OpenFresh()
+    {
+        if (_model.IsHistoryOpen)
+            _model.ToggleHistoryCommand.Execute(null);
+        if (_welcomeScroll is { } scroll)
+            _ = scroll.ScrollToAsync(0, 0, animated: false);
     }
 
     protected override async void OnAppearing()
@@ -452,6 +462,7 @@ public sealed class AdvisorPage : ContentPage
             Content = welcomeContent
         };
         welcomeScrollView.SetBinding(VisualElement.IsVisibleProperty, new Binding("HasStartedChat", converter: new InverseBoolConverter()));
+        _welcomeScroll = welcomeScrollView;
 
         // Content Scrollable Header for active chat (only title & subtitle when chatting)
         var chatTitleLabel = new Label

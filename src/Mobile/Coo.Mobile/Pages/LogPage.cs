@@ -9,7 +9,7 @@ using Coo.Mobile.Presentation.Today;
 namespace Coo.Mobile.Pages;
 
 /// <summary>Log (Spec 006 §7): one day at a time, with the ribbon, totals and the timeline.</summary>
-public sealed class LogPage : ContentPage
+public sealed class LogPage : ContentPage, ITabPage
 {
     private readonly LogViewModel _model;
     private readonly ThemeController _theme;
@@ -22,6 +22,7 @@ public sealed class LogPage : ContentPage
     private RibbonView? _ribbon;
     private readonly CooPageHeader _pageHeader;
     private readonly Sheet _sheet = new();
+    private readonly ScrollView _scroll = new();
     private readonly DayDetailView _detail = new();
     private readonly VerticalStackLayout _logContentContainer = new() { Padding = new Thickness(PageFrame.Side, 0), Spacing = 14 };
 
@@ -46,7 +47,8 @@ public sealed class LogPage : ContentPage
 
         var root = new Grid();
         root.Add(new Backdrop());
-        root.Add(new ScrollView { Content = _body });
+        _scroll.Content = _body;
+        root.Add(_scroll);
         root.Add(new UndoToastView(undo));
         root.Add(_sheet);
 
@@ -140,6 +142,14 @@ public sealed class LogPage : ContentPage
     {
         _detail.Show(_model.ChartItems, _model.Hours, _model.NowAt, WashiPalette.For(_theme.Current), _model.RangeTitle, at);
         await _sheet.ShowAsync(_detail);
+    }
+
+    public void OpenFresh()
+    {
+        _model.Leave();
+        if (_sheet.IsVisible)
+            _ = _sheet.HideAsync();
+        _ = _scroll.ScrollToAsync(0, 0, animated: false);
     }
 
     /// <summary>Back closes the zoomed day before it leaves the page.</summary>

@@ -9,7 +9,7 @@ using Coo.Mobile.Presentation.Today;
 namespace Coo.Mobile.Pages;
 
 /// <summary>Stats: daily averages per day, week or month, and how they changed since the one before.</summary>
-public sealed class StatsPage : ContentPage
+public sealed class StatsPage : ContentPage, ITabPage
 {
     private readonly TrendsViewModel _trends;
     private readonly ThemeController _theme;
@@ -96,6 +96,8 @@ public sealed class StatsPage : ContentPage
         _theme.PaletteChanged -= OnPaletteChanged;
         _language.Changed -= OnLanguageChanged;
     }
+
+    public void OpenFresh() => _ = _page.ScrollToAsync(0, 0, animated: false);
 
     private void OnChanged(object? sender, PropertyChangedEventArgs e) => QueueRender();
 

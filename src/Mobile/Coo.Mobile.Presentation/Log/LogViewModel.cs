@@ -236,6 +236,16 @@ public sealed partial class LogViewModel(
         return RefreshAsync();
     }
 
+    /// <summary>
+    /// The Log was left (every tab opens fresh): a past day it showed, from the arrows or from Stats, is not kept for the
+    /// next visit, which starts on today.
+    /// </summary>
+    public void Leave()
+    {
+        _explicitPastDate = false;
+        _zoomAt = null;
+    }
+
     /// <summary>Resets viewing date to current local day if needed (e.g. overnight transition).</summary>
     public void ResetToToday(bool force = false)
     {
