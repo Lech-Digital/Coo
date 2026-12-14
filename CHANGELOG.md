@@ -16,6 +16,9 @@ Every build that leaves this machine (Play upload, a phone other than the owner'
 
 ## 1.14.0 (code 35) — 2026-12-11
 
+Live on Google Play 2026-12-14 (100%); `AppUpdates:Latest` 35, now set in `deploy/docker-compose.prod.yml` itself
+(the server's `.env` had held it at 30). `Minimum` stays 29.
+
 "Sleeps again" and merging two sleeps (Spec 020), the fixes since 1.12.1, and the Log, Stats, tab and full-screen
 changes that 1.13.0 announced, rebuilt here (see 1.13.0 below). No server change is needed: a sleep's wakes are an
 optional field of its details, which older phones and the server keep as they are (ADR 0010).
