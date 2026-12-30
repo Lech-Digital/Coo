@@ -884,6 +884,10 @@ Mochi {0} ({1}), Android {2}</value></data>
   <data name="Settings.QuietHint" xml:space="preserve"><value>Nachtkleuren tijdens deze uren.</value></data>
   <data name="Settings.QuietHours" xml:space="preserve"><value>Rustige uren</value></data>
   <data name="Settings.QuietTo" xml:space="preserve"><value>Tot</value></data>
+  <data name="Settings.Recommend" xml:space="preserve"><value>Mochi aanraden</value></data>
+  <data name="Settings.RecommendCopied" xml:space="preserve"><value>De link is gekopieerd. Plak hem in een bericht.</value></data>
+  <data name="Settings.RecommendHint" xml:space="preserve"><value>Stuur een andere ouder een link naar de app. Er gaat niets uit je logboek mee.</value></data>
+  <data name="Settings.RecommendText" xml:space="preserve"><value>Ik houd met Mochi de voedingen, slaap en luiers van onze baby bij. Het is voor Android, en loggen is gratis en zonder advertenties: {0}</value></data>
   <data name="Settings.Theme.Auto" xml:space="preserve"><value>Auto</value></data>
   <data name="Settings.Theme.Day" xml:space="preserve"><value>Dag</value></data>
   <data name="Settings.Theme.Night" xml:space="preserve"><value>Nacht</value></data>

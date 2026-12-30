@@ -354,6 +354,9 @@ public sealed class SettingsPage : ContentPage, ITabPage
             ((Coo.Mobile.Presentation.Tour.TourViewModel)tour.BindingContext!).IsReplay = true;
             await Navigation.PushAsync(tour);
         }));
+        views.Add(Row(
+            new VerticalStackLayout { Spacing = 2, Children = { Ui.Text(Strings.Get("Settings.Recommend"), "Body"), Ui.Text(Strings.Get("Settings.RecommendHint"), "Meta", "Ink2") } },
+            () => _model.RecommendCommand.ExecuteAsync(null)));
         views.Add(Row(Ui.Text(Strings.Get("Settings.Licences"), "Body"), async () => await Navigation.PushAsync(_services.GetRequiredService<LicencesPage>())));
         views.Add(Row(Ui.Text(Strings.Get("Settings.Feedback"), "Body"), () => _model.SendFeedbackCommand.ExecuteAsync(null)));
         views.Add(Row(Ui.Text(Strings.Get("Settings.Privacy"), "Body"), () => _model.OpenPrivacyCommand.ExecuteAsync(null)));

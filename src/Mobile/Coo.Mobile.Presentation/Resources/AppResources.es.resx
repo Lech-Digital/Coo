@@ -884,6 +884,10 @@ Mochi {0} ({1}), Android {2}</value></data>
   <data name="Settings.QuietHint" xml:space="preserve"><value>Colores de noche durante estas horas.</value></data>
   <data name="Settings.QuietHours" xml:space="preserve"><value>Horas de calma</value></data>
   <data name="Settings.QuietTo" xml:space="preserve"><value>Hasta</value></data>
+  <data name="Settings.Recommend" xml:space="preserve"><value>Recomendar Mochi</value></data>
+  <data name="Settings.RecommendCopied" xml:space="preserve"><value>El enlace está copiado. Pégalo en un mensaje.</value></data>
+  <data name="Settings.RecommendHint" xml:space="preserve"><value>Envía a otros padres un enlace a la app. No se envía nada de tu registro.</value></data>
+  <data name="Settings.RecommendText" xml:space="preserve"><value>Uso Mochi para llevar las tomas, el sueño y los pañales de nuestro bebé. Es para Android, y registrar es gratis y sin anuncios: {0}</value></data>
   <data name="Settings.Theme.Auto" xml:space="preserve"><value>Auto</value></data>
   <data name="Settings.Theme.Day" xml:space="preserve"><value>Día</value></data>
   <data name="Settings.Theme.Night" xml:space="preserve"><value>Noche</value></data>

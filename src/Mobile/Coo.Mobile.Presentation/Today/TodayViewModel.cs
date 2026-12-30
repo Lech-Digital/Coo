@@ -64,6 +64,7 @@ public sealed partial class TodayViewModel : ObservableObject
     /// <summary>The pump sheet offers the stash: it can add a bag, and the family logs pumping.</summary>
     public bool CanStash => _addBag is not null && !IsViewOnly;
     private AwakeCheck? _awakeCheck;
+    private readonly FirstTimerStop _firstStop = new();
 
     [ObservableProperty]
     private HomeSheet _sheet;
@@ -174,10 +175,11 @@ public sealed partial class TodayViewModel : ObservableObject
             Toast = outcome.Message;
             if (outcome.Succeeded)
                 _ = reviewPrompter.CheckAndPromptAsync(CancellationToken.None);
+            var (before, moreToCome) = (_summary?.Running.Count ?? 0, _actions.IsResolvingAwakeCheck);
             await RefreshAsync();
 
-            // A timer just started: its clock and buttons go in the notification bar, which needs the permission (Android 13+).
-            if (outcome.Succeeded && _summary?.Running.Count > 0 && notifications is not null
+            // The next timer's clock and buttons go in the notification bar, which needs the permission (Android 13+).
+            if (_firstStop.ShouldAsk(before, _summary?.Running.Count ?? 0, outcome.Succeeded, moreToCome) && notifications is not null
                 && (PrimeNotificationsAsync is not { } prime || await prime()))
                 _ = notifications.EnsurePermissionAsync();
         };

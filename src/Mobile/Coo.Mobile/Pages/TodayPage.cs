@@ -29,7 +29,7 @@ public sealed class TodayPage : ContentPage, ITabPage
     {
         _model = model;
 
-        // A running timer goes in the notification bar: asked once, the first time one starts, never again after "Not now".
+        // A running timer goes in the notification bar: asked once, when the first one stops, never again after "Not now".
         _model.PrimeNotificationsAsync = async () =>
         {
             if (await Permissions.CheckStatusAsync<Permissions.PostNotifications>() == PermissionStatus.Granted)

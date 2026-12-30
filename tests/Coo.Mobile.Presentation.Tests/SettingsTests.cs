@@ -151,6 +151,47 @@ public sealed class SettingsTests : IDisposable
         model.Toast.Should().Contain(SettingsViewModel.FeedbackAddress);
     }
 
+    [Theory]
+    [InlineData("en")]
+    [InlineData("de")]
+    [InlineData("fr")]
+    [InlineData("es")]
+    [InlineData("it")]
+    [InlineData("pl")]
+    [InlineData("nl")]
+    public async Task Recommend_AnyLanguage_SharesTheStoreLinkAndNothingAboutTheBaby(string language)
+    {
+        // Arrange
+        Strings.Use(new LanguagePreference(language), null);
+        var model = Model();
+        await model.RefreshAsync();
+
+        // Act
+        await model.RecommendCommand.ExecuteAsync(null);
+
+        // Assert
+        await _launcher.Received(1).ShareTextAsync(
+            Arg.Is<string>(t => t.EndsWith(SettingsViewModel.RecommendUrl) && t.Contains("Mochi") && !t.Contains("Zosia")),
+            Strings.Get("Settings.Recommend"));
+        model.Toast.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Recommend_TheShareSheetFails_CopiesTheTextAndSaysSo()
+    {
+        // Arrange
+        _launcher.ShareTextAsync(default!, default!).ReturnsForAnyArgs(Task.FromException(new InvalidOperationException("no sheet")));
+        var model = Model();
+        await model.RefreshAsync();
+
+        // Act
+        await model.RecommendCommand.ExecuteAsync(null);
+
+        // Assert
+        await _launcher.Received(1).CopyAsync(Arg.Is<string>(t => t.Contains(SettingsViewModel.RecommendUrl)));
+        model.Toast.Should().Be("The link is copied. Paste it in a message.");
+    }
+
     [Fact]
     public async Task SaveAsync_NameOfSpaces_ShowsTheErrorAndDoesNotRaiseSaved()
     {

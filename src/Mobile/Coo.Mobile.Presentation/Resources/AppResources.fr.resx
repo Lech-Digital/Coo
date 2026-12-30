@@ -884,6 +884,10 @@ Mochi {0} ({1}), Android {2}</value></data>
   <data name="Settings.QuietHint" xml:space="preserve"><value>Couleurs de nuit pendant ces heures.</value></data>
   <data name="Settings.QuietHours" xml:space="preserve"><value>Heures calmes</value></data>
   <data name="Settings.QuietTo" xml:space="preserve"><value>À</value></data>
+  <data name="Settings.Recommend" xml:space="preserve"><value>Recommander Mochi</value></data>
+  <data name="Settings.RecommendCopied" xml:space="preserve"><value>Le lien est copié. Collez-le dans un message.</value></data>
+  <data name="Settings.RecommendHint" xml:space="preserve"><value>Envoyez à un autre parent un lien vers l’app. Rien de votre journal n’est envoyé.</value></data>
+  <data name="Settings.RecommendText" xml:space="preserve"><value>J’utilise Mochi pour suivre les repas, le sommeil et les couches de notre bébé. C’est sur Android, et noter est gratuit et sans publicité : {0}</value></data>
   <data name="Settings.Theme.Auto" xml:space="preserve"><value>Auto</value></data>
   <data name="Settings.Theme.Day" xml:space="preserve"><value>Jour</value></data>
   <data name="Settings.Theme.Night" xml:space="preserve"><value>Nuit</value></data>

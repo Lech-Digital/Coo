@@ -55,9 +55,23 @@ public sealed class HomeActions(LogEntry log, ReviseEntry revise, TimeProvider t
     {
         ArgumentNullException.ThrowIfNull(check);
         if (wokeUp)
-            await EndSessionAsync(check.Sleep);
+        {
+            IsResolvingAwakeCheck = true;
+            try
+            {
+                await EndSessionAsync(check.Sleep);
+            }
+            finally
+            {
+                IsResolvingAwakeCheck = false;
+            }
+        }
+
         await check.Log();
     }
+
+    /// <summary>"Woke up" is ending the sleep, and what the parent tapped is logged right after.</summary>
+    public bool IsResolvingAwakeCheck { get; private set; }
 
     /// <summary>A section asks Today to open a sheet; for the pump yield, which session it is for.</summary>
     public event EventHandler<(HomeSheet Sheet, EntryId? Entry)>? SheetRequested;
