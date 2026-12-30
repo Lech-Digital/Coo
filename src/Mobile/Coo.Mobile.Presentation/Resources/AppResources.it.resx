@@ -884,6 +884,10 @@ Mochi {0} ({1}), Android {2}</value></data>
   <data name="Settings.QuietHint" xml:space="preserve"><value>Colori notturni in queste ore.</value></data>
   <data name="Settings.QuietHours" xml:space="preserve"><value>Ore di quiete</value></data>
   <data name="Settings.QuietTo" xml:space="preserve"><value>Alle</value></data>
+  <data name="Settings.Recommend" xml:space="preserve"><value>Consiglia Mochi</value></data>
+  <data name="Settings.RecommendCopied" xml:space="preserve"><value>Il link è copiato. Incollalo in un messaggio.</value></data>
+  <data name="Settings.RecommendHint" xml:space="preserve"><value>Manda a un altro genitore un link all’app. Nulla del tuo diario viene inviato.</value></data>
+  <data name="Settings.RecommendText" xml:space="preserve"><value>Uso Mochi per tenere traccia di poppate, sonno e pannolini del nostro bimbo. È per Android, e registrare è gratis e senza pubblicità: {0}</value></data>
   <data name="Settings.Theme.Auto" xml:space="preserve"><value>Auto</value></data>
   <data name="Settings.Theme.Day" xml:space="preserve"><value>Giorno</value></data>
   <data name="Settings.Theme.Night" xml:space="preserve"><value>Notte</value></data>

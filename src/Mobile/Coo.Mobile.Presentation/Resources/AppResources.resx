@@ -884,6 +884,10 @@ Mochi {0} ({1}), Android {2}</value></data>
   <data name="Settings.QuietHint" xml:space="preserve"><value>Night colours during these hours.</value></data>
   <data name="Settings.QuietHours" xml:space="preserve"><value>Quiet hours</value></data>
   <data name="Settings.QuietTo" xml:space="preserve"><value>To</value></data>
+  <data name="Settings.Recommend" xml:space="preserve"><value>Recommend Mochi</value></data>
+  <data name="Settings.RecommendCopied" xml:space="preserve"><value>The link is copied. Paste it in a message.</value></data>
+  <data name="Settings.RecommendHint" xml:space="preserve"><value>Send another parent a link to the app. Nothing from your log goes with it.</value></data>
+  <data name="Settings.RecommendText" xml:space="preserve"><value>I use Mochi to keep track of our baby’s feeds, sleep and diapers. It’s for Android, and logging is free with no ads: {0}</value></data>
   <data name="Settings.Theme.Auto" xml:space="preserve"><value>Auto</value></data>
   <data name="Settings.Theme.Day" xml:space="preserve"><value>Day</value></data>
   <data name="Settings.Theme.Night" xml:space="preserve"><value>Night</value></data>

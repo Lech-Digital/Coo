@@ -915,6 +915,10 @@ Mochi {0} ({1}), Android {2}</value></data>
   <data name="Settings.QuietHint" xml:space="preserve"><value>W tych godzinach nocne kolory.</value></data>
   <data name="Settings.QuietHours" xml:space="preserve"><value>Godziny ciszy</value></data>
   <data name="Settings.QuietTo" xml:space="preserve"><value>Do</value></data>
+  <data name="Settings.Recommend" xml:space="preserve"><value>Poleć Mochi</value></data>
+  <data name="Settings.RecommendCopied" xml:space="preserve"><value>Link skopiowany. Wklej go w wiadomości.</value></data>
+  <data name="Settings.RecommendHint" xml:space="preserve"><value>Wyślij innemu rodzicowi link do aplikacji. Nic z twojego dziennika nie zostanie wysłane.</value></data>
+  <data name="Settings.RecommendText" xml:space="preserve"><value>Zapisuję w Mochi karmienia, sen i pieluszki naszego dziecka. Aplikacja jest na Androida, a zapisywanie jest darmowe i bez reklam: {0}</value></data>
   <data name="Settings.Theme.Auto" xml:space="preserve"><value>Auto</value></data>
   <data name="Settings.Theme.Day" xml:space="preserve"><value>Dzień</value></data>
   <data name="Settings.Theme.Night" xml:space="preserve"><value>Noc</value></data>

@@ -25,6 +25,13 @@ public sealed partial class SettingsViewModel(
     public static readonly Uri PrivacyUrl = new("https://lechdigital.nl/projects/mochi/privacy");
 
     /// <summary>
+    /// The store page "Recommend Mochi" shares. The referrer only tells Play's own install report that the link came from
+    /// the app: it is the same for everyone and says nothing about who sent it.
+    /// </summary>
+    public const string RecommendUrl =
+        "https://play.google.com/store/apps/details?id=com.lechdigital.coo&referrer=utm_source%3Dapp%26utm_medium%3Drecommend";
+
+    /// <summary>
     /// Every kind a family can log, the daily four first (owner, 1.13.0: "from feeds and sleep to baths, vitamins and
     /// growth"). A hidden kind leaves "Log something" and the health sheet; its entries stay. Only the daily four count
     /// towards "at least one stays visible".
@@ -170,4 +177,22 @@ public sealed partial class SettingsViewModel(
 
     [RelayCommand]
     private Task OpenPrivacy() => launcher.OpenBrowserAsync(PrivacyUrl);
+
+    /// <summary>Android's share sheet with a link to the store page; when it cannot open, the text is copied instead.</summary>
+    [RelayCommand]
+    private async Task Recommend()
+    {
+        var text = Strings.Format("Settings.RecommendText", RecommendUrl);
+        try
+        {
+            await launcher.ShareTextAsync(text, Strings.Get("Settings.Recommend"));
+        }
+#pragma warning disable CA1031 // The share sheet refusing must not break Settings.
+        catch (Exception)
+#pragma warning restore CA1031
+        {
+            await launcher.CopyAsync(text);
+            Toast = Strings.Get("Settings.RecommendCopied");
+        }
+    }
 }

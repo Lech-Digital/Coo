@@ -14,6 +14,19 @@ Every build that leaves this machine (Play upload, a phone other than the owner'
   Play's "What's new". That text, in all seven languages and ready to paste, goes in
   `store-assets/releases/<version>.md`.
 
+## 1.15.0 (code 36) — 2026-12-30
+
+Recommending Mochi from the app, and a calmer first feed. No server change is needed.
+
+### Added
+- **Recommend Mochi.** Settings → About opens the phone's share sheet with a short text and the store link, in the app's
+  language. Nothing from the log goes with it. The link carries one fixed source tag (`utm_source=app`), so Play's
+  install report shows how many installs come from parents telling parents.
+
+### Changed
+- **The notification question waits until the first timer stops.** It used to cover the screen the moment a parent
+  started their first feed. The timer's lock-screen clock and buttons come with the next timer.
+
 ## 1.14.0 (code 35) — 2026-12-11
 
 Live on Google Play 2026-12-14 (100%); `AppUpdates:Latest` 35, now set in `deploy/docker-compose.prod.yml` itself

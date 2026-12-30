@@ -884,6 +884,10 @@ Mochi {0} ({1}), Android {2}</value></data>
   <data name="Settings.QuietHint" xml:space="preserve"><value>In dieser Zeit Nachtfarben.</value></data>
   <data name="Settings.QuietHours" xml:space="preserve"><value>Ruhezeit</value></data>
   <data name="Settings.QuietTo" xml:space="preserve"><value>Bis</value></data>
+  <data name="Settings.Recommend" xml:space="preserve"><value>Mochi empfehlen</value></data>
+  <data name="Settings.RecommendCopied" xml:space="preserve"><value>Der Link ist kopiert. Füge ihn in eine Nachricht ein.</value></data>
+  <data name="Settings.RecommendHint" xml:space="preserve"><value>Schick anderen Eltern einen Link zur App. Aus deinen Einträgen wird nichts mitgeschickt.</value></data>
+  <data name="Settings.RecommendText" xml:space="preserve"><value>Ich halte mit Mochi Mahlzeiten, Schlaf und Windeln unseres Babys fest. Die App ist für Android, das Eintragen ist kostenlos und ohne Werbung: {0}</value></data>
   <data name="Settings.Theme.Auto" xml:space="preserve"><value>Auto</value></data>
   <data name="Settings.Theme.Day" xml:space="preserve"><value>Tag</value></data>
   <data name="Settings.Theme.Night" xml:space="preserve"><value>Nacht</value></data>
