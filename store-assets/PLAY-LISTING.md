@@ -23,7 +23,7 @@ Mochi: Breastfeeding & Pumping
 Newborn baby tracker: nursing timer, bottle log, sleep, wake windows, diapers
 ```
 
-### Full description — 3,257 / 4,000
+### Full description — 3,301 / 4,000
 
 ```
 Mochi is a baby tracker and newborn feeding log. Time breastfeeding side by side, log bottles, pumping, sleep and diapers, follow growth on the WHO charts, and share one baby log with your partner, a nanny and the grandparents.
@@ -37,7 +37,7 @@ FEEDING TRACKER
 • Solid food: what your baby ate, how much, and any reaction.
 
 BABY SLEEP TRACKER
-• Naps and night sleep with a sleep timer. A sleep past midnight stays one sleep.
+• Naps and night sleep with a sleep timer. Zoom in on six hours of the day chart to see each sleep, feed and diaper up close.
 • Wake windows for your baby’s age, and nap times learned from your baby’s own sleep, worked out on your phone.
 • A daily sleep schedule from her age and her log: wake-up, naps and bedtime, with a bedtime routine and a weekly check-in.
 • A nap reminder before the next sleep window.
@@ -102,7 +102,7 @@ Mochi: Karmienie piersią i sen
 Dziennik niemowlaka: stoper karmienia, laktator, butelka, okna aktywności, sen
 ```
 
-### Full description — 3,402 / 4,000
+### Full description — 3,460 / 4,000
 
 ```
 Mochi to dziennik noworodka i niemowlaka: stoper karmienia piersią, dziennik laktatora, butelka, sen i pieluchy w jednej aplikacji. Śledź wzrost na siatkach centylowych WHO i prowadź jeden wspólny dziennik z partnerem, nianią i dziadkami.
@@ -116,7 +116,7 @@ KARMIENIE
 • Rozszerzanie diety: co dziecko zjadło, ile i jak zareagowało.
 
 SEN DZIECKA
-• Drzemki i sen nocny ze stoperem snu. Sen po północy zostaje jednym snem.
+• Drzemki i sen nocny ze stoperem snu. Przybliż sześć godzin na wykresie dnia, by zobaczyć z bliska każdy sen, karmienie i pieluchę.
 • Okna aktywności dla wieku dziecka i pory drzemek wyliczone z jego własnego snu, na Twoim telefonie.
 • Plan dnia i snu z wieku i dziennika dziecka: pobudka, drzemki i pora snu, z rytuałem przed snem i cotygodniowym podsumowaniem.
 • Przypomnienie przed kolejnym oknem snu.
@@ -181,7 +181,7 @@ Mochi: Stillen & Babytagebuch
 Baby Tracker: Still-Timer, Abpumpen, Fläschchen, Schlaf, Wachfenster, Windeln
 ```
 
-### Full description — 3,612 / 4,000
+### Full description — 3,666 / 4,000
 
 ```
 Mochi ist ein Baby Tracker und Stillprotokoll für Neugeborene und Babys. Still-Timer für beide Seiten, Fläschchen, Abpumpen, Schlaf und Windeln in einer App, das Wachstum auf den WHO-Kurven und ein gemeinsames Babytagebuch mit Partner, Nanny und Großeltern.
@@ -195,7 +195,7 @@ STILLEN UND FÜTTERN
 • Beikost: was dein Baby gegessen hat, wie viel und wie es vertragen wurde.
 
 BABYSCHLAF
-• Nickerchen und Nachtschlaf mit Schlaf-Timer. Ein Schlaf über Mitternacht bleibt ein Schlaf.
+• Nickerchen und Nachtschlaf mit Schlaf-Timer. Zoome im Tagesdiagramm auf sechs Stunden und sieh jeden Schlaf, jede Mahlzeit und jede Windel genau.
 • Wachfenster für das Alter deines Babys und Schlafzeiten, gelernt aus seinem eigenen Schlaf, berechnet auf deinem Handy.
 • Ein Schlafplan aus Alter und Einträgen: Aufwachen, Nickerchen und Schlafenszeit, mit Abendritual und wöchentlichem Check-in.
 • Eine Erinnerung vor dem nächsten Schlaffenster.
@@ -260,7 +260,7 @@ Mochi: Suivi bébé, allaitement
 Suivi bébé : minuteur de tétée, tire-lait, biberon, sommeil, éveil et couches
 ```
 
-### Full description — 3,797 / 4,000
+### Full description — 3,840 / 4,000
 
 ```
 Mochi est une application de suivi bébé et un journal d’allaitement pour les nouveau-nés et les bébés. Minuteur de tétée, biberons, tire-lait, sommeil et couches au même endroit, la croissance sur les courbes de l’OMS et un seul journal partagé avec votre partenaire, la nounou et les grands-parents.
@@ -274,7 +274,7 @@ SUIVI DE L’ALLAITEMENT ET DES BIBERONS
 • Diversification : ce que bébé a mangé, combien, et les réactions.
 
 SOMMEIL DE BÉBÉ
-• Siestes et nuits avec un minuteur de sommeil. Un sommeil qui passe minuit reste un seul sommeil.
+• Siestes et nuits avec un minuteur de sommeil. Zoomez sur six heures du graphique du jour pour voir de près chaque sommeil, repas et couche.
 • Fenêtres d’éveil selon l’âge, et heures de sieste propres à votre bébé, apprises de son sommeil sur votre téléphone.
 • Un planning de sommeil d’après son âge et son journal : réveil, siestes et coucher, avec un rituel du coucher et un point chaque semaine.
 • Un rappel avant la prochaine fenêtre de sommeil.
@@ -339,7 +339,7 @@ Mochi: Lactancia y sueño bebé
 Registro de bebé: temporizador de lactancia, extractor, biberón, sueño, pañales
 ```
 
-### Full description — 3,634 / 4,000
+### Full description — 3,666 / 4,000
 
 ```
 Mochi es un registro de bebé y de lactancia para recién nacidos y bebés. Temporizador de lactancia, biberones, extractor, sueño y pañales en una sola app, el crecimiento en las curvas de la OMS y un único registro compartido con tu pareja, la niñera y los abuelos.
@@ -353,7 +353,7 @@ LACTANCIA Y BIBERÓN
 • Alimentación complementaria: qué comió tu bebé, cuánto y cómo le sentó.
 
 SUEÑO DEL BEBÉ
-• Siestas y sueño nocturno con temporizador. Un sueño que pasa de medianoche sigue siendo uno.
+• Siestas y sueño nocturno con temporizador. Amplía seis horas del gráfico del día para ver de cerca cada sueño, toma y pañal.
 • Ventanas de vigilia para la edad de tu bebé, y horas de siesta propias aprendidas de su sueño en tu móvil.
 • Un horario de sueño según su edad y su registro: despertar, siestas y hora de dormir, con una rutina para la noche y un repaso cada semana.
 • Un aviso antes de la próxima ventana de sueño.
@@ -418,7 +418,7 @@ Mochi: Allattamento e sonno
 Diario del neonato: timer allattamento, tiralatte, biberon, sonno, pannolini
 ```
 
-### Full description — 3,637 / 4,000
+### Full description — 3,684 / 4,000
 
 ```
 Mochi è un diario del neonato e dell’allattamento per neonati e bambini piccoli. Timer di allattamento, biberon, tiralatte, sonno e pannolini in un’unica app, la crescita sulle curve dell’OMS e un unico diario condiviso con il partner, la tata e i nonni.
@@ -432,7 +432,7 @@ ALLATTAMENTO E BIBERON
 • Svezzamento: cosa ha mangiato il bambino, quanto e come è andata.
 
 SONNO DEL BAMBINO
-• Sonnellini e sonno notturno con timer. Un sonno oltre la mezzanotte resta un solo sonno.
+• Sonnellini e sonno notturno con timer. Ingrandisci sei ore del grafico del giorno per vedere da vicino ogni sonno, poppata e pannolino.
 • Finestre di veglia per l’età del bambino e orari dei sonnellini imparati dal suo sonno, sul tuo telefono.
 • Una routine del sonno dalla sua età e dal diario: risveglio, sonnellini e nanna, con il rituale della sera e un controllo ogni settimana.
 • Un promemoria prima della prossima finestra di sonno.
@@ -497,7 +497,7 @@ Mochi: Borstvoeding & kolven
 Babytracker: borstvoedingstimer, kolflogboek, fles, slaap, wakkertijden, luiers
 ```
 
-### Full description — 3,486 / 4,000
+### Full description — 3,536 / 4,000
 
 ```
 Mochi is een babytracker en borstvoedingslogboek voor pasgeborenen en baby’s. Borstvoedingstimer, flesvoeding, kolven, slaap en luiers in één app, de groei op de WHO-groeicurves en één gedeeld babylogboek met je partner, een oppas en de grootouders.
@@ -511,7 +511,7 @@ BORSTVOEDING EN FLESVOEDING
 • Vaste voeding: wat je baby at, hoeveel en hoe het ging.
 
 BABYSLAAP
-• Dutjes en nachtslaap met een slaaptimer. Slaap over middernacht blijft één slaap.
+• Dutjes en nachtslaap met een slaaptimer. Zoom in op zes uur van de daggrafiek om elke slaap, voeding en luier van dichtbij te zien.
 • Wakkertijden voor de leeftijd van je baby, en dutjestijden geleerd van de eigen slaap van je baby, op je telefoon.
 • Een slaapschema uit leeftijd en logboek: wakker worden, dutjes en bedtijd, met een bedritueel en elke week een check-in.
 • Een herinnering vóór het volgende slaapvenster.

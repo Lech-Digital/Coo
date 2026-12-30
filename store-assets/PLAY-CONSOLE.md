@@ -16,10 +16,10 @@ Phone images in seven languages (en-US, pl-PL, de-DE, fr-FR, nl-NL, it-IT, es-ES
 | 2 | `phone-2-log.png` | Log, a full day |
 | 3 | `phone-3-night.png` | Today in night colours, a night feed |
 | 4 | `phone-4-stats.png` | Stats, the average day |
-| 5 | `phone-5-zoom.png` | Log, the zoomed night (00:00 to 06:00) |
+| 5 | `phone-5-growth.png` | Growth chart (Stats → Growth chart): weight on the WHO percentiles, girls' standard |
 | 6 | `phone-6-advisor.png` | Baby Advisor |
 
-Uploaded to Play on 2026-12-30 with 1.15.0. The older English-only set stays in `phone/phone-*.png` and `raw/s*.png`.
+Uploaded to Play on 2026-12-30 with 1.15.0; slot 5 replaced the same evening. The older English-only set stays in `phone/phone-*.png` and `raw/s*.png`.
 
 | Asset | File | Size | Notes |
 |---|---|---|---|

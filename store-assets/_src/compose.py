@@ -12,7 +12,7 @@ FONTS = os.path.join(REPO, 'src/Mobile/Coo.Mobile/Resources/Fonts')
 
 # slot, raw shot (store-assets/raw/<language>/), night look. The captions, per language, are in captions.json:
 # headline, its accented second part, subline.
-SHOTS = [(1, 's1-timer', False), (2, 's2-log', False), (3, 's3-night', True), (4, 's4-stats', False), (5, 's5-zoom', False), (6, 's6-advisor', False)]
+SHOTS = [(1, 's1-timer', False), (2, 's2-log', False), (3, 's3-night', True), (4, 's4-stats', False), (5, 's5-growth', False), (6, 's6-advisor', False)]
 CAPTIONS = json.load(open(os.path.join(ROOT, '_src', 'captions.json'), encoding='utf-8'))
 
 def font_face():
