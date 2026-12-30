@@ -5,24 +5,27 @@ what's new per release in `releases/`.
 
 ## Screenshots and graphics
 
-All rendered by `python3 store-assets/_src/compose.py` from the demo build's shots in `raw/` (made with
-`-p:CooDemo=true` on the `coo-review` emulator, 2026-11-06, the matcha build: the made-up baby Lena, 7 weeks). The captions are in the
-`SHOTS` list in `compose.py`, English only.
+Phone images in seven languages (en-US, pl-PL, de-DE, fr-FR, nl-NL, it-IT, es-ES), rendered by
+`python3 store-assets/_src/compose.py` (all languages, or the ones named) from the demo build's shots in
+`raw/<language>/` (made with `-p:CooDemo=true`, 1.14.0, on an emulator, 2026-12-30: the made-up baby Lena, 7 weeks). The captions are in
+`_src/captions.json`. Day shots: 16:57, a feed running since 16:50. Night shot: 03:38, a feed running since 03:32.
 
-| Slot | File | Headline / subline | Screen |
-|---|---|---|---|
-| 1 | `phone/phone-1-log.png` | Every feed, nap and diaper *on one timeline.* / The whole day at a glance | Log, a full day |
-| 2 | `phone/phone-2-today.png` | One tap to start. *Mochi keeps the time.* / Feeds, naps, diapers and pumping, live | Today, a sleep running |
-| 3 | `phone/phone-3-night.png` | Night colours *for night feeds.* / A dark screen and big buttons for one hand | Today in night colours |
-| 4 | `phone/phone-4-stats.png` | Your baby’s average day, *7, 14 or 30 days.* / Milk, feeds, sleep, diapers and pumping | Stats |
-| 5 | `phone/phone-5-zoom.png` | Sleep that runs *past midnight.* / Zoom into any hours of the day or night | Log, the zoomed day (12–6 AM) |
-| 6 | `phone/phone-6-advisor.png` | Questions about your baby? *Ask the Advisor.* / AI answers that know your baby’s log · not medical advice | Advisor |
+| Slot | File in `phone/<language>/` | Screen |
+|---|---|---|
+| 1 | `phone-1-timer.png` | Today, the breastfeeding timer running |
+| 2 | `phone-2-log.png` | Log, a full day |
+| 3 | `phone-3-night.png` | Today in night colours, a night feed |
+| 4 | `phone-4-stats.png` | Stats, the average day |
+| 5 | `phone-5-growth.png` | Growth chart (Stats → Growth chart): weight on the WHO percentiles, girls' standard |
+| 6 | `phone-6-advisor.png` | Baby Advisor |
+
+Uploaded to Play on 2026-12-30 with 1.15.0; slot 5 replaced the same evening. The older English-only set stays in `phone/phone-*.png` and `raw/s*.png`.
 
 | Asset | File | Size | Notes |
 |---|---|---|---|
 | App icon | `icon-512.png` | 512 × 512 | `icon-options/u6-usagi-one-ear-happy.svg`: the bunny mochi on matcha |
 | Feature graphic | `feature-graphic.png` | 1024 × 500 | The icon, the "mochi" wordmark and "Baby tracker for feeds, sleep, diapers & pumping" |
-| Phone screenshots | `phone/phone-{1..6}-*.png` | 1080 × 1920 | Captioned, on the Washi background |
+| Phone screenshots | `phone/<language>/phone-{1..6}-*.png` | 1080 × 1920 | Captioned, on the Washi background |
 
 ## Store Settings & Metadata
 
