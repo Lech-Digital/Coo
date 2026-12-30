@@ -1,24 +1,19 @@
 #!/usr/bin/env python3
 """Store images from the demo build's screenshots (store-assets/PLAN.md §3): captioned 1080x1920 phone images, the
 1024x500 feature graphic and the 512 px icon, rendered from HTML by headless Chrome. Raw shots: store-assets/raw/
-(made with -p:CooDemo=true on the coo-review emulator, 2026-11-06). Run: python3 store-assets/_src/compose.py
-(add `brand` to render only the icon and the feature graphic)."""
-import base64, os, subprocess, tempfile
+(made with -p:CooDemo=true, one folder per language). Run: python3 store-assets/_src/compose.py
+(all languages, or the ones named, e.g. `pl-PL`; `brand` renders the icon and the feature graphic instead)."""
+import base64, json, os, shutil, subprocess, tempfile
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 REPO = os.path.abspath(os.path.join(ROOT, '..'))
-CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+CHROME = shutil.which('google-chrome') or shutil.which('chromium') or '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 FONTS = os.path.join(REPO, 'src/Mobile/Coo.Mobile/Resources/Fonts')
 
-# slot, raw shot, headline (the part in <em> is accented), subline, night look
-SHOTS = [
-    (1, 's2-log', 'Every feed, nap and diaper <em>on one timeline.</em>', 'The whole day at a glance', False),
-    (2, 's1-today', 'One tap to start. <em>Mochi keeps the time.</em>', 'Feeds, naps, diapers and pumping, live', False),
-    (3, 's7-night', 'Night colours <em>for night feeds.</em>', 'A dark screen and big buttons for one hand', True),
-    (4, 's4-stats', 'Your baby’s average day, <em>7, 14 or 30 days.</em>', 'Milk, feeds, sleep, diapers and pumping', False),
-    (5, 's3-zoom', 'Sleep that runs <em>past midnight.</em>', 'Zoom into any hours of the day or night', False),
-    (6, 's6-advisor', 'Questions about your baby? <em>Ask the Advisor.</em>', 'AI answers that know your baby’s log · not medical advice', False),
-]
+# slot, raw shot (store-assets/raw/<language>/), night look. The captions, per language, are in captions.json:
+# headline, its accented second part, subline.
+SHOTS = [(1, 's1-timer', False), (2, 's2-log', False), (3, 's3-night', True), (4, 's4-stats', False), (5, 's5-zoom', False), (6, 's6-advisor', False)]
+CAPTIONS = json.load(open(os.path.join(ROOT, '_src', 'captions.json'), encoding='utf-8'))
 
 def font_face():
     css = ''
@@ -41,20 +36,22 @@ def render(html, out, width, height):
 
 FACES = font_face()
 
-def phone(slot, shot, headline, subline, night):
+def phone(language, slot, shot, night):
+    first, second, subline = CAPTIONS[language][slot - 1]
+    headline = f'{first} <em>{second}</em>'
     ground, ink, ink2, accent = ('#121511', '#E6EDD9', '#97A486', '#A3C47F') if night else ('#EEEEE6', '#262A22', '#62685A', '#4A7036')
     html = f"""<!doctype html><html><head><meta charset="utf-8"><style>{FACES}
     html,body{{margin:0;width:1080px;height:1920px;background:{ground};font-family:Figtree;overflow:hidden}}
     .cap{{position:absolute;top:96px;left:80px;right:80px;text-align:center}}
-    h1{{margin:0;font-size:68px;line-height:1.12;font-weight:700;color:{ink};letter-spacing:-0.5px}}
+    h1{{margin:0;font-size:68px;line-height:1.12;font-weight:700;color:{ink};letter-spacing:-0.5px;text-wrap:balance}}
     h1 em{{font-style:normal;color:{accent}}}
     p{{margin:26px 0 0;font-size:34px;color:{ink2}}}
     .phone{{position:absolute;left:50%;top:430px;transform:translateX(-50%);width:640px;height:1436px;border-radius:64px;
       overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,{0.5 if night else 0.18});border:14px solid {'#000' if night else '#262A22'}}}
     .phone img{{width:100%;display:block}}
     </style></head><body><div class="cap"><h1>{headline}</h1><p>{subline}</p></div>
-    <div class="phone"><img src="data:image/png;base64,{b64(os.path.join(ROOT, 'raw', shot + '.png'))}"></div></body></html>"""
-    render(html, os.path.join(ROOT, 'phone', f'phone-{slot}-{shot[3:]}.png'), 1080, 1920)
+    <div class="phone"><img src="data:image/png;base64,{b64(os.path.join(ROOT, 'raw', language, shot + '.png'))}"></div></body></html>"""
+    render(html, os.path.join(ROOT, 'phone', language, f'phone-{slot}-{shot[3:]}.png'), 1080, 1920)
 
 def icon_svg():
     # The launcher icon as one square (eng/gen-brand.py), soft flat on the matcha glow.
@@ -87,8 +84,10 @@ def feature():
 if __name__ == '__main__':
     import sys
     if 'brand' not in sys.argv[1:]:
-        os.makedirs(os.path.join(ROOT, 'phone'), exist_ok=True)
-        for s in SHOTS:
-            phone(*s)
+        for language in [a for a in sys.argv[1:] if a in CAPTIONS] or CAPTIONS:
+            os.makedirs(os.path.join(ROOT, 'phone', language), exist_ok=True)
+            for s in SHOTS:
+                phone(language, *s)
+        sys.exit()
     icon()
     feature()
