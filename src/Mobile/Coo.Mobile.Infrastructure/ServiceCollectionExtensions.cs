@@ -78,7 +78,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ISyncApi>(sp => sp.GetRequiredService<SyncClient>());
         services.AddSingleton<IConsentApi>(sp => sp.GetRequiredService<SyncClient>());
 
-        services.AddSingleton<Coo.Mobile.Application.AppVersion.IAppVersionApi>(sp => new VersionClient(Authenticated(sp)));
+        // Without the session: most phones have no account, and the refreshing handler answers those 401 by itself.
+        services.AddSingleton<Coo.Mobile.Application.AppVersion.IAppVersionApi>(_ => new VersionClient(new HttpClient { BaseAddress = apiBaseAddress, Timeout = HttpTimeout }));
 
         // Members and invitations (Spec 011b §10.1): the same refreshing handler.
         services.AddSingleton<IHouseholdApi>(sp => new HouseholdClient(Authenticated(sp)));

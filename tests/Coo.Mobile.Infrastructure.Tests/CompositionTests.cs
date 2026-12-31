@@ -69,4 +69,39 @@ public sealed class CompositionTests : IDisposable
         families.Should().NotBeNull();
         api.Should().NotBeNull();
     }
+
+    [Fact]
+    public async Task AppVersion_NobodySignedIn_StillAsksTheServer()
+    {
+        // Arrange: a server that answers one request; signed out, the refreshing handler would never have reached it.
+        using var server = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        server.Start();
+        var port = ((System.Net.IPEndPoint)server.LocalEndpoint).Port;
+        var services = new ServiceCollection();
+        services.AddSingleton<TimeProvider>(new ManualTimeProvider(new DateTimeOffset(2026, 12, 31, 12, 0, 0, TimeSpan.Zero)));
+        services.AddSingleton<ISecretStore>(new MemorySecrets());
+        services.AddMobileApplication();
+        services.AddMobileInfrastructure(Path.Combine(_folder, "coo.db"), "1.18.0", new Uri($"http://127.0.0.1:{port}/"));
+        using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = false, ValidateScopes = true });
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var answering = AnswerOnceAsync(server, """{"latest":39,"minimum":37,"isForced":false}""", limit.Token);
+
+        // Act
+        var policy = await provider.GetRequiredService<Coo.Mobile.Application.AppVersion.IAppVersionApi>().GetAsync(limit.Token);
+
+        // Assert
+        policy.Should().Be(new Coo.Mobile.Application.AppVersion.AppVersionPolicy(39, 37));
+        (await answering).Should().StartWith("GET /api/app-version ");
+    }
+
+    private static async Task<string> AnswerOnceAsync(System.Net.Sockets.TcpListener server, string json, CancellationToken cancellationToken)
+    {
+        using var client = await server.AcceptTcpClientAsync(cancellationToken);
+        await using var stream = client.GetStream();
+        var buffer = new byte[4096];
+        var read = await stream.ReadAsync(buffer, cancellationToken);
+        var answer = $"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {json.Length}\r\nConnection: close\r\n\r\n{json}";
+        await stream.WriteAsync(System.Text.Encoding.ASCII.GetBytes(answer), cancellationToken);
+        return System.Text.Encoding.ASCII.GetString(buffer, 0, read);
+    }
 }

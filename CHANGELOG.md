@@ -20,6 +20,10 @@ Every build that leaves this machine (Play upload, a phone other than the owner'
 - **Check for updates** in Settings, under the version. It asks Google Play and the server at once and always answers: start
   the update, restart to install it, "you have the newest version", or that it could not check.
 
+### Fixed
+- **Phones without an account never heard of a new version from the server**, neither the daily suggestion nor a required
+  update: the question went out only with a sign-in (since 2026-10-08).
+
 ## 1.17.0 (code 39) — 2026-12-31
 
 Premium is easier to find, without locking anything that is free. No server change is needed.
