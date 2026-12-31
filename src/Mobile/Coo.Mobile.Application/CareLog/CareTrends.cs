@@ -122,8 +122,9 @@ public sealed class GetCareTrends(ICareLogStore store)
     };
 
     /// <summary>Each day from <paramref name="from"/> to <paramref name="to"/>, as the trends count it.</summary>
-    /// <param name="until">Counts each day only up to this time of day, so today can be compared with other days "by
-    /// now" (UX review, 2026-11-06); null for whole days.</param>
+    /// <param name="until">Counts each day before today only up to this time of day, so today can be compared with them
+    /// "by now" (UX review, 2026-11-06); null for whole days. Today is never cut: <paramref name="now"/> may be the start
+    /// of the minute, and a bottle logged seconds ago was missing from the total (owner's finding, 2026-12-31).</param>
     /// <param name="without">Entries to leave out: a delete that can still be undone.</param>
     public async Task<IReadOnlyDictionary<DateOnly, DayCare>> DaysAsync(
         HouseholdId household,
@@ -148,7 +149,8 @@ public sealed class GetCareTrends(ICareLogStore store)
         var days = new Dictionary<DateOnly, Tally>();
         Tally On(DateOnly date) => days.TryGetValue(date, out var t) ? t : days[date] = new Tally();
         bool InRange(DateOnly date) => date >= from && date <= to;
-        DateTimeOffset CutOff(DateOnly date) => until is { } u ? DayMath.Day(date, zone).Start + u.ToTimeSpan() : DateTimeOffset.MaxValue;
+        var today = DayMath.DateOf(now, zone);
+        DateTimeOffset CutOff(DateOnly date) => until is { } u && date < today ? DayMath.Day(date, zone).Start + u.ToTimeSpan() : DateTimeOffset.MaxValue;
 
         foreach (var entry in entries)
         {

@@ -311,6 +311,24 @@ public sealed class CareTrendsTests
         days[new DateOnly(2026, 10, 21)].Sleeps.Should().Be(0);
     }
 
+    [Fact]
+    public async Task DaysAsync_UntilATimeOfDay_CountsWhatWasLoggedThisMinute()
+    {
+        // Arrange: Log passes the start of the minute as now; a bottle and a diaper 20 seconds later are today's all the same.
+        var justNow = Now.AddSeconds(20);
+        var trends = Trends([Bottle(At(22, 10), 90), Bottle(justNow, 105), Diaper(justNow, DiaperContents.Wet)]);
+
+        // Act
+        var days = await trends.DaysAsync(Household, Baby, new DateOnly(2026, 10, 21), new DateOnly(2026, 10, 22), Amsterdam, Now, CancellationToken.None, new TimeOnly(14, 0));
+
+        // Assert
+        var today = days[new DateOnly(2026, 10, 22)];
+        today.Feeds.Should().Be(2);
+        today.Bottles.Should().Be(2);
+        today.BottleMl.Should().Be(195);
+        today.Wet.Should().Be(1);
+    }
+
     private static DateTimeOffset At(int day, int hour) => new(2026, 10, day, hour, 0, 0, Cest);
 
     private static GetCareTrends Trends(IReadOnlyList<CareEntry> entries)

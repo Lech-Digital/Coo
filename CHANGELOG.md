@@ -21,6 +21,8 @@ Every build that leaves this machine (Play upload, a phone other than the owner'
   the update, restart to install it, "you have the newest version", or that it could not check.
 
 ### Fixed
+- **A bottle logged this minute was missing from the milk total on Log.** The tile said "10 feeds" and, under it, "breast 6 ·
+  bottle 3": the split was counted only up to the start of the minute. The same held for diapers.
 - **Phones without an account never heard of a new version from the server**, neither the daily suggestion nor a required
   update: the question went out only with a sign-in (since 2026-10-08).
 
