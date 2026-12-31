@@ -77,13 +77,13 @@ public sealed class AvatarPickerSheet : Grid
         };
         handle.SetDynamicResource(BoxView.ColorProperty, "Line");
 
-        var title = Ui.Text("Choose Baby Avatar", "H2").Tap(l =>
+        var title = Ui.Text(Strings.Get("Avatar.Preset"), "H2").Tap(l =>
         {
             l.HorizontalOptions = LayoutOptions.Center;
             l.Margin = new Thickness(0, 0, 0, 4);
         });
 
-        var subtitle = Ui.Text("Pick an illustrated avatar for your baby's profile", "Body", "Ink2").Tap(l =>
+        var subtitle = Ui.Text(Strings.Get("Avatar.PresetHint"), "Body", "Ink2").Tap(l =>
         {
             l.HorizontalOptions = LayoutOptions.Center;
             l.Margin = new Thickness(0, 0, 0, 20);

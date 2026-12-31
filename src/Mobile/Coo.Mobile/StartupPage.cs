@@ -39,8 +39,8 @@ public sealed class StartupPage : ContentPage
 
         if (await _startup.RunAsync(CancellationToken.None) == StartupResult.DatabaseFromNewerApp)
         {
-            // Nothing was touched. Localized wording arrives with the real screens (ADR 0006).
-            _status.Text = "This data was saved by a newer version of Mochi. Please update the app.";
+            // Nothing was touched.
+            _status.Text = Coo.Mobile.Presentation.Localization.Strings.Get("Update.NewerData");
             return;
         }
 

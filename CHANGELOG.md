@@ -27,8 +27,11 @@ Premium is easier to find, without locking anything that is free. No server chan
 
 ### Changed
 - The Premium page starts with the sleep plan written by the Advisor; it was part of Premium but not listed.
+- On the Premium page the plans and the button stay in view under the benefits; the button was below the screen.
 
 ### Fixed
+- The baby picture's screens (choosing, adjusting, drawing from a photo) were in English in every language.
+- The lifetime price no longer breaks a word in two.
 - **A second breast feed at the same time.** When both parents started a feed before their phones synced, two timers ran
   and each had to be stopped. Now it shows once and ends once, like sleep. A feed that already has its own side switch or
   pause is kept, so nothing logged is lost.

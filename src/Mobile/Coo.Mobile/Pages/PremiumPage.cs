@@ -10,6 +10,12 @@ public sealed class PremiumPage : ContentPage
     private readonly PremiumViewModel _model;
     private readonly ContentView _body = new();
 
+    /// <summary>The plans, the button and its terms under the scrolling benefits, so buying never needs a scroll.</summary>
+    private readonly ContentView _buy = new();
+
+    /// <summary>Shorter than this (a small phone, large text), the plans scroll with the page instead of covering it.</summary>
+    private const double MinHeightToPin = 680;
+
     public PremiumPage(PremiumViewModel model, IServiceProvider services)
     {
         _model = model;
@@ -21,8 +27,16 @@ public sealed class PremiumPage : ContentPage
         
         var root = new Grid();
         root.Add(new Backdrop());
-        root.Add(new ScrollView { Content = _body });
+        var rows = new Grid { RowDefinitions = [new(GridLength.Star), new(GridLength.Auto)] };
+        rows.Add(new ScrollView { Content = _body }, 0, 0);
+        rows.Add(_buy, 0, 1);
+        root.Add(rows);
         Content = root;
+        SizeChanged += (_, _) =>
+        {
+            if (Pins != _pinned)
+                Dispatcher.Dispatch(Render);
+        };
     }
 
     protected override bool OnBackButtonPressed()
@@ -59,7 +73,7 @@ public sealed class PremiumPage : ContentPage
     /// <summary>Mochi with a gold crown: the Premium page's picture (design canvas, 2026-11-05).</summary>
     private static View CrownedMochi()
     {
-        const double size = 96;
+        const double size = 72;
         var grid = new Grid { WidthRequest = size, HeightRequest = size, HorizontalOptions = LayoutOptions.Center };
         grid.Add(new Image { Source = "mochi_awake.png", WidthRequest = size, HeightRequest = size });
         var crown = new Microsoft.Maui.Controls.Shapes.Path
@@ -89,9 +103,15 @@ public sealed class PremiumPage : ContentPage
         return row;
     }
 
+    private bool _pinned;
+
+    private bool Pins => Height / TextScale.Factor >= MinHeightToPin;
+
     private void Render()
     {
-        var stack = new VerticalStackLayout { Spacing = 14, Padding = new Thickness(PageFrame.Side, 16, PageFrame.Side, 96) };
+        _pinned = Pins;
+        _buy.Content = null;
+        var stack = new VerticalStackLayout { Spacing = 14, Padding = new Thickness(PageFrame.Side, 16, PageFrame.Side, _pinned ? 24 : 96) };
         stack.Add(Ui.BackHeader("", () => Navigation.PopAsync()));
         stack.Add(CrownedMochi());
         var mark = CooBrand.CreateMark(isPremium: true, isNight: false, fontSize: 30);
@@ -149,14 +169,17 @@ public sealed class PremiumPage : ContentPage
                 plans.Add(PlanCard(_model.Plans[i], _model.Plans[i].Plan == _model.SelectedPlan), i);
             }
 
-            stack.Add(plans);
+            var buy = _pinned ? new VerticalStackLayout { Spacing = 10, Padding = new Thickness(PageFrame.Side, 10, PageFrame.Side, 12) } : stack;
+            if (_pinned)
+                _buy.Content = buy;
+            buy.Add(plans);
 
             // Without Play's prices (offline, or Play not set up on this phone) there is nothing to buy yet.
             if (_model.Selected is not null)
             {
                 // Coo's loading page under Google Play's sheet, until the server has confirmed the purchase.
-                stack.Add(PageFrame.Primary(_model.BuyLabel, () => LoadingOverlay.RunAsync(Strings.Get("Loading.Premium"), () => _model.PurchaseCommand.ExecuteAsync(null))));
-                stack.Add(Ui.Text(_model.IsSignedIn ? _model.Terms : Strings.Get("Premium.SignInWhy"), "Meta", "Ink2").Tap(l => l.HorizontalTextAlignment = TextAlignment.Center));
+                buy.Add(PageFrame.Primary(_model.BuyLabel, () => LoadingOverlay.RunAsync(Strings.Get("Loading.Premium"), () => _model.PurchaseCommand.ExecuteAsync(null))));
+                buy.Add(Ui.Text(_model.IsSignedIn ? _model.Terms : Strings.Get("Premium.SignInWhy"), "Meta", "Ink2").Tap(l => l.HorizontalTextAlignment = TextAlignment.Center));
             }
         }
 
@@ -191,7 +214,11 @@ public sealed class PremiumPage : ContentPage
             l.MaxLines = 2;
         });
         stack.Add(Line(plan.Title, "BodyStrong", 13));
-        stack.Add(Line(plan.Price, "BodyStrong", 18).Tap(l => l.StyleClass = [Tabular.StyleClass]));
+        // "€59.99, once": the amount large, what it is for small under it; on one line the longer words broke in two.
+        var cut = Math.Max(plan.Price.LastIndexOf(" / ", StringComparison.Ordinal), plan.Price.LastIndexOf(", ", StringComparison.Ordinal));
+        stack.Add(Line(cut > 0 ? plan.Price[..cut] : plan.Price, "BodyStrong", 18).Tap(l => l.StyleClass = [Tabular.StyleClass]));
+        if (cut > 0)
+            stack.Add(Line(plan.Price[(cut + 1)..].Trim(), "Meta", 12, "Ink2"));
         if (plan.Badge is { } badge)
             stack.Add(Line(badge, "Meta", 11, "Ink2"));
         var card = Ui.Rounded(stack, chosen ? "AccentSoft" : "Glass", 18, new Thickness(6, 12), chosen ? "Accent" : "GlassLine");

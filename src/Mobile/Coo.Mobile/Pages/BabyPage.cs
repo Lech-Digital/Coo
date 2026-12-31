@@ -44,9 +44,9 @@ public sealed class BabyPage : ContentPage
             HeightRequest = 48,
             HorizontalOptions = LayoutOptions.Center,
         };
-        var loadingText = Ui.Text("Creating Magic AI Avatar…", "Body", "Ink");
+        var loadingText = Ui.Text(Strings.Get("Avatar.Drawing"), "Body", "Ink");
         loadingText.HorizontalOptions = LayoutOptions.Center;
-        var loadingSubtext = Ui.Text("Analyzing photo and illustrating baby features", "Label", "Ink2");
+        var loadingSubtext = Ui.Text(Strings.Get("Avatar.DrawingHint"), "Label", "Ink2");
         loadingSubtext.HorizontalOptions = LayoutOptions.Center;
 
         var loadingCard = new Card(new VerticalStackLayout
@@ -179,7 +179,7 @@ public sealed class BabyPage : ContentPage
             Children = { avatar, editBadge }
         };
 
-        var label = Ui.Text("Change Avatar or Photo", "Label", "Ink2");
+        var label = Ui.Text(Strings.Get("Avatar.Title"), "Label", "Ink2");
         label.HorizontalOptions = LayoutOptions.Center;
 
         var stack = new VerticalStackLayout

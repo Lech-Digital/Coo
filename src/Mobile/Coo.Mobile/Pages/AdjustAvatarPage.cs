@@ -34,13 +34,13 @@ public sealed class AdjustAvatarPage : ContentPage
     private View BuildUi()
     {
         // 1. Header
-        var title = Ui.Text("Adjust Photo", "Title");
+        var title = Ui.Text(Strings.Get("Avatar.Adjust"), "Title");
         title.HorizontalOptions = LayoutOptions.Center;
         title.VerticalOptions = LayoutOptions.Center;
 
         var cancelBtn = new Button
         {
-            Text = "Cancel",
+            Text = Strings.Get("Action.Cancel"),
             FontFamily = "FigtreeMedium",
             FontSize = 15,
             Command = new Command(async () => await Navigation.PopAsync()),
@@ -49,7 +49,7 @@ public sealed class AdjustAvatarPage : ContentPage
 
         var saveBtn = new Button
         {
-            Text = "Save",
+            Text = Strings.Get("Action.Save"),
             FontFamily = "FigtreeBold",
             FontSize = 15,
             Padding = new Thickness(16, 0),
@@ -144,7 +144,7 @@ public sealed class AdjustAvatarPage : ContentPage
         viewportBorder.GestureRecognizers.Add(pan);
 
         // 3. Zoom Slider
-        var zoomLabel = Ui.Text("Zoom & Position", "Label", "Ink2");
+        var zoomLabel = Ui.Text(Strings.Get("Avatar.Zoom"), "Label", "Ink2");
         zoomLabel.HorizontalOptions = LayoutOptions.Center;
 
         var zoomSlider = new Slider
@@ -200,7 +200,7 @@ public sealed class AdjustAvatarPage : ContentPage
         sliderRow.Children.Add(maxLabel);
 
         // 4. Action Buttons (Rotate & Reset)
-        var rotateLabel = Ui.Text("🔄 Rotate 90°", "BodyStrong");
+        var rotateLabel = Ui.Text("🔄 " + Strings.Get("Avatar.Rotate"), "BodyStrong");
         rotateLabel.VerticalOptions = LayoutOptions.Center;
         var rotateButton = Ui.Rounded(rotateLabel, "Surface", 999, new Thickness(16, 8), "Line");
         rotateButton.GestureRecognizers.Add(new TapGestureRecognizer
@@ -212,7 +212,7 @@ public sealed class AdjustAvatarPage : ContentPage
             })
         });
 
-        var resetLabel = Ui.Text("Reset", "BodyStrong", "Ink2");
+        var resetLabel = Ui.Text(Strings.Get("Avatar.Reset"), "BodyStrong", "Ink2");
         resetLabel.VerticalOptions = LayoutOptions.Center;
         var resetButton = Ui.Rounded(resetLabel, "Surface", 999, new Thickness(16, 8), "Line");
         resetButton.GestureRecognizers.Add(new TapGestureRecognizer
@@ -240,7 +240,7 @@ public sealed class AdjustAvatarPage : ContentPage
             Children = { rotateButton, resetButton }
         };
 
-        var hint = Ui.Text("Drag to center baby's face in the circle", "Meta", "Ink2");
+        var hint = Ui.Text(Strings.Get("Avatar.Drag"), "Meta", "Ink2");
         hint.HorizontalOptions = LayoutOptions.Center;
 
         var body = new VerticalStackLayout
@@ -267,7 +267,7 @@ public sealed class AdjustAvatarPage : ContentPage
             return;
         _saving = true;
         saveBtn.IsEnabled = false;
-        saveBtn.Text = "Saving…";
+        saveBtn.Text = Strings.Get("Avatar.Saving");
 
         try
         {
@@ -281,7 +281,7 @@ public sealed class AdjustAvatarPage : ContentPage
         {
             await Components.CooDialog.AlertAsync(this, Coo.Mobile.Presentation.Localization.Strings.Get("Avatar.Title"), Coo.Mobile.Presentation.Localization.Strings.Get("Error.Generic"));
             saveBtn.IsEnabled = true;
-            saveBtn.Text = "Save";
+            saveBtn.Text = Strings.Get("Action.Save");
             _saving = false;
         }
     }

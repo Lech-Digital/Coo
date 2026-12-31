@@ -102,6 +102,14 @@
   <data name="Avatar.PremiumOnly" xml:space="preserve"><value>Les illustrations font partie de Mochi Premium.</value></data>
   <data name="Avatar.Preset" xml:space="preserve"><value>Choisir une illustration</value></data>
   <data name="Avatar.Remove" xml:space="preserve"><value>Retirer la photo</value></data>
+  <data name="Avatar.Drag" xml:space="preserve"><value>Faites glisser la photo pour placer le visage dans le cercle</value></data>
+  <data name="Avatar.Drawing" xml:space="preserve"><value>Dessin en cours…</value></data>
+  <data name="Avatar.DrawingHint" xml:space="preserve"><value>À partir de votre photo. Cela peut prendre jusqu’à une minute.</value></data>
+  <data name="Avatar.PresetHint" xml:space="preserve"><value>Elle s’affiche sur le profil de votre bébé et sur l’écran du jour.</value></data>
+  <data name="Avatar.Reset" xml:space="preserve"><value>Réinitialiser</value></data>
+  <data name="Avatar.Rotate" xml:space="preserve"><value>Pivoter de 90°</value></data>
+  <data name="Avatar.Saving" xml:space="preserve"><value>Enregistrement…</value></data>
+  <data name="Avatar.Zoom" xml:space="preserve"><value>Zoom et position</value></data>
   <data name="Avatar.Title" xml:space="preserve"><value>Photo de bébé</value></data>
   <data name="Averages.Bottles" xml:space="preserve"><value>Biberons par jour : {0}{1}</value></data>
   <data name="Averages.Breastfeeds" xml:space="preserve"><value>{0} au sein, {1} en moyenne</value></data>
@@ -1151,6 +1159,7 @@ Fonctionne hors ligne. Pas besoin de compte pour commencer.</value></data>
   <data name="Update.Downloaded" xml:space="preserve"><value>Une nouvelle version de Mochi est prête. Redémarrez pour l’installer, cela prend quelques secondes.</value></data>
   <data name="Update.Forced" xml:space="preserve"><value>Cette version de Mochi est trop ancienne pour synchroniser votre journal. Mettez-la à jour dans Google Play.</value></data>
   <data name="Update.Later" xml:space="preserve"><value>Plus tard</value></data>
+  <data name="Update.NewerData" xml:space="preserve"><value>Ces données ont été enregistrées par une version plus récente de Mochi. Mettez l’application à jour.</value></data>
   <data name="Update.Restart" xml:space="preserve"><value>Redémarrer</value></data>
   <data name="Update.Title" xml:space="preserve"><value>Mise à jour disponible</value></data>
   <data name="Warn.before-birth" xml:space="preserve"><value>C’est avant la naissance de {0}.</value></data>

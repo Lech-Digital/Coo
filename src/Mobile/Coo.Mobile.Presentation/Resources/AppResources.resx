@@ -102,6 +102,14 @@
   <data name="Avatar.PremiumOnly" xml:space="preserve"><value>Illustrated pictures are part of Mochi Premium.</value></data>
   <data name="Avatar.Preset" xml:space="preserve"><value>Choose an illustration</value></data>
   <data name="Avatar.Remove" xml:space="preserve"><value>Remove the picture</value></data>
+  <data name="Avatar.Drag" xml:space="preserve"><value>Drag the photo until the face is in the circle</value></data>
+  <data name="Avatar.Drawing" xml:space="preserve"><value>Drawing the picture…</value></data>
+  <data name="Avatar.DrawingHint" xml:space="preserve"><value>From your photo. It can take up to a minute.</value></data>
+  <data name="Avatar.PresetHint" xml:space="preserve"><value>It shows on your baby’s profile and on Today.</value></data>
+  <data name="Avatar.Reset" xml:space="preserve"><value>Reset</value></data>
+  <data name="Avatar.Rotate" xml:space="preserve"><value>Rotate 90°</value></data>
+  <data name="Avatar.Saving" xml:space="preserve"><value>Saving…</value></data>
+  <data name="Avatar.Zoom" xml:space="preserve"><value>Zoom and position</value></data>
   <data name="Avatar.Title" xml:space="preserve"><value>Baby’s picture</value></data>
   <data name="Averages.Bottles" xml:space="preserve"><value>Bottles a day: {0}{1}</value></data>
   <data name="Averages.Breastfeeds" xml:space="preserve"><value>{0} at the breast, {1} each on average</value></data>
@@ -1151,6 +1159,7 @@ Works offline. No account needed to start.</value></data>
   <data name="Update.Downloaded" xml:space="preserve"><value>A new version of Mochi is ready. Restart to install it; it takes a few seconds.</value></data>
   <data name="Update.Forced" xml:space="preserve"><value>This version of Mochi is too old to keep your log in sync. Please update it in Google Play.</value></data>
   <data name="Update.Later" xml:space="preserve"><value>Later</value></data>
+  <data name="Update.NewerData" xml:space="preserve"><value>This data was saved by a newer version of Mochi. Please update the app.</value></data>
   <data name="Update.Restart" xml:space="preserve"><value>Restart</value></data>
   <data name="Update.Title" xml:space="preserve"><value>Update available</value></data>
   <data name="Warn.before-birth" xml:space="preserve"><value>This is before {0} was born.</value></data>
