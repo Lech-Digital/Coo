@@ -14,6 +14,12 @@ Every build that leaves this machine (Play upload, a phone other than the owner'
   Play's "What's new". That text, in all seven languages and ready to paste, goes in
   `store-assets/releases/<version>.md`.
 
+## 1.18.0 (code 40) — in progress
+
+### Added
+- **Check for updates** in Settings, under the version. It asks Google Play and the server at once and always answers: start
+  the update, restart to install it, "you have the newest version", or that it could not check.
+
 ## 1.17.0 (code 39) — 2026-12-31
 
 Premium is easier to find, without locking anything that is free. No server change is needed.

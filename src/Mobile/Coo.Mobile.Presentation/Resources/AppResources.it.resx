@@ -896,6 +896,7 @@ Mochi {0} ({1}), Android {2}</value></data>
   <data name="Settings.KindMedicine" xml:space="preserve"><value>Farmaci e vitamine</value></data>
   <data name="Settings.Language" xml:space="preserve"><value>Lingua</value></data>
   <data name="Settings.LanguageSystem" xml:space="preserve"><value>Sistema ({0})</value></data>
+  <data name="Settings.CheckUpdate" xml:space="preserve"><value>Cerca aggiornamenti</value></data>
   <data name="Settings.Licences" xml:space="preserve"><value>Licenze open source</value></data>
   <data name="Settings.Privacy" xml:space="preserve"><value>Informativa sulla privacy</value></data>
   <data name="Settings.QuietFrom" xml:space="preserve"><value>Dalle</value></data>
@@ -1161,6 +1162,11 @@ Funziona offline. Per iniziare non serve un account.</value></data>
   <data name="Update.Forced" xml:space="preserve"><value>Questa versione di Mochi è troppo vecchia per sincronizzare il registro. Aggiornala su Google Play.</value></data>
   <data name="Update.Later" xml:space="preserve"><value>Più tardi</value></data>
   <data name="Update.NewerData" xml:space="preserve"><value>Questi dati sono stati salvati da una versione più recente di Mochi. Aggiorna l’app.</value></data>
+  <data name="Update.Checking" xml:space="preserve"><value>Controllo in corso…</value></data>
+  <data name="Update.UpToDate" xml:space="preserve"><value>Hai la versione più recente di Mochi.</value></data>
+  <data name="Update.CheckFailed" xml:space="preserve"><value>Il controllo non è riuscito. Sei online? Puoi anche guardare su Google Play.</value></data>
+  <data name="Update.OpenPlay" xml:space="preserve"><value>Apri Google Play</value></data>
+  <data name="Update.Downloading" xml:space="preserve"><value>La nuova versione si sta scaricando. Mochi ti chiederà di riavviare quando sarà pronta.</value></data>
   <data name="Update.Restart" xml:space="preserve"><value>Riavvia</value></data>
   <data name="Update.Title" xml:space="preserve"><value>Aggiornamento disponibile</value></data>
   <data name="Warn.before-birth" xml:space="preserve"><value>Questo è prima della nascita di {0}.</value></data>

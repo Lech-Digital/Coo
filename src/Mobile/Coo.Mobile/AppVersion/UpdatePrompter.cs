@@ -88,6 +88,75 @@ public sealed class UpdatePrompter(TimeProvider time, IAppVersionApi versions) :
         }
     }
 
+    /// <summary>"Check for updates" in Settings: asks now, whatever was asked before, and always answers.</summary>
+    public async Task CheckNowAsync(Page page)
+    {
+        var play = PlayInfoAsync();
+        var asked = ServerAsync();
+        var info = await play;
+        var server = await asked;
+        var status = info?.InstallStatus();
+        var code = int.TryParse(AppInfo.BuildString, out var parsed) ? parsed : int.MaxValue;
+        var check = UpdatePolicy.Check(
+            code,
+            server,
+            info is null ? null : info.UpdateAvailability() == UpdateAvailability.UpdateAvailable,
+            status is InstallStatus.Pending or InstallStatus.Downloading or InstallStatus.Installing,
+            status == InstallStatus.Downloaded);
+
+        switch (check)
+        {
+            case UpdateCheck.Ready:
+                PromptRestart();
+                break;
+            case UpdateCheck.Downloading:
+                await Components.CooDialog.AlertAsync(page, Strings.Get("Settings.CheckUpdate"), Strings.Get("Update.Downloading"));
+                break;
+            case UpdateCheck.InPlay when StartPlayUpdate(info!):
+                break;
+            case UpdateCheck.InPlay or UpdateCheck.InStore:
+                if (await Components.CooDialog.ConfirmAsync(page, Strings.Get("Update.Title"), Strings.Get("Update.Available"), Strings.Get("Update.Button"), Strings.Get("Update.Later")))
+                    await Launcher.Default.OpenAsync(new Uri(StoreUrl));
+                break;
+            case UpdateCheck.UpToDate:
+                await Components.CooDialog.AlertAsync(page, Strings.Get("Settings.CheckUpdate"), Strings.Get("Update.UpToDate"));
+                break;
+            default:
+                if (await Components.CooDialog.ConfirmAsync(page, Strings.Get("Settings.CheckUpdate"), Strings.Get("Update.CheckFailed"), Strings.Get("Update.OpenPlay"), Strings.Get("Action.Cancel")))
+                    await Launcher.Default.OpenAsync(new Uri(StoreUrl));
+                break;
+        }
+    }
+
+    private async Task<AppVersionPolicy?> ServerAsync()
+    {
+        try
+        {
+            return await versions.GetAsync(CancellationToken.None);
+        }
+#pragma warning disable CA1031 // Play's answer still counts.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            System.Diagnostics.Debug.WriteLine($"Server version failed: {ex.GetType().Name}");
+            return null;
+        }
+    }
+
+    /// <summary>Play's own update sheet: in the background when it may, else full screen. False when it cannot be shown.</summary>
+    private bool StartPlayUpdate(AppUpdateInfo info)
+    {
+        if (Microsoft.Maui.ApplicationModel.Platform.CurrentActivity is not { } activity)
+            return false;
+        var type = info.IsUpdateTypeAllowed(AppUpdateType.Flexible) ? AppUpdateType.Flexible
+            : info.IsUpdateTypeAllowed(AppUpdateType.Immediate) ? AppUpdateType.Immediate
+            : (int?)null;
+        if (type is not { } allowed)
+            return false;
+        _flexibleOffered = true;
+        return _manager!.StartUpdateFlowForResult(info, activity, AppUpdateOptions.NewBuilder(allowed).Build(), RequestCode);
+    }
+
     /// <summary>What Play offers this copy; null when Play cannot say (not installed from Play, no Play services, offline).</summary>
     private async Task<AppUpdateInfo?> PlayInfoAsync()
     {

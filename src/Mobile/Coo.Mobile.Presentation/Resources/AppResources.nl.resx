@@ -896,6 +896,7 @@ Mochi {0} ({1}), Android {2}</value></data>
   <data name="Settings.KindMedicine" xml:space="preserve"><value>Medicijnen en vitamines</value></data>
   <data name="Settings.Language" xml:space="preserve"><value>Taal</value></data>
   <data name="Settings.LanguageSystem" xml:space="preserve"><value>Systeem ({0})</value></data>
+  <data name="Settings.CheckUpdate" xml:space="preserve"><value>Controleren op updates</value></data>
   <data name="Settings.Licences" xml:space="preserve"><value>Opensourcelicenties</value></data>
   <data name="Settings.Privacy" xml:space="preserve"><value>Privacybeleid</value></data>
   <data name="Settings.QuietFrom" xml:space="preserve"><value>Van</value></data>
@@ -1161,6 +1162,11 @@ Werkt offline. Geen account nodig om te beginnen.</value></data>
   <data name="Update.Forced" xml:space="preserve"><value>Deze versie van Mochi is te oud om je logboek te synchroniseren. Werk hem bij in Google Play.</value></data>
   <data name="Update.Later" xml:space="preserve"><value>Later</value></data>
   <data name="Update.NewerData" xml:space="preserve"><value>Deze gegevens zijn opgeslagen door een nieuwere versie van Mochi. Werk de app bij.</value></data>
+  <data name="Update.Checking" xml:space="preserve"><value>Bezig met controleren…</value></data>
+  <data name="Update.UpToDate" xml:space="preserve"><value>Je hebt de nieuwste versie van Mochi.</value></data>
+  <data name="Update.CheckFailed" xml:space="preserve"><value>Controleren is niet gelukt. Ben je online? Je kunt ook in Google Play kijken.</value></data>
+  <data name="Update.OpenPlay" xml:space="preserve"><value>Google Play openen</value></data>
+  <data name="Update.Downloading" xml:space="preserve"><value>De nieuwe versie wordt gedownload. Mochi vraagt je opnieuw te starten zodra die klaar is.</value></data>
   <data name="Update.Restart" xml:space="preserve"><value>Herstarten</value></data>
   <data name="Update.Title" xml:space="preserve"><value>Update beschikbaar</value></data>
   <data name="Warn.before-birth" xml:space="preserve"><value>Dit is vóór de geboorte van {0}.</value></data>

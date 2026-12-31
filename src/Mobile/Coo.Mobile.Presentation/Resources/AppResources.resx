@@ -896,6 +896,7 @@ Mochi {0} ({1}), Android {2}</value></data>
   <data name="Settings.KindMedicine" xml:space="preserve"><value>Medicine and vitamins</value></data>
   <data name="Settings.Language" xml:space="preserve"><value>Language</value></data>
   <data name="Settings.LanguageSystem" xml:space="preserve"><value>System ({0})</value></data>
+  <data name="Settings.CheckUpdate" xml:space="preserve"><value>Check for updates</value></data>
   <data name="Settings.Licences" xml:space="preserve"><value>Open-source licences</value></data>
   <data name="Settings.Privacy" xml:space="preserve"><value>Privacy policy</value></data>
   <data name="Settings.QuietFrom" xml:space="preserve"><value>From</value></data>
@@ -1161,6 +1162,11 @@ Works offline. No account needed to start.</value></data>
   <data name="Update.Forced" xml:space="preserve"><value>This version of Mochi is too old to keep your log in sync. Please update it in Google Play.</value></data>
   <data name="Update.Later" xml:space="preserve"><value>Later</value></data>
   <data name="Update.NewerData" xml:space="preserve"><value>This data was saved by a newer version of Mochi. Please update the app.</value></data>
+  <data name="Update.Checking" xml:space="preserve"><value>Checking…</value></data>
+  <data name="Update.UpToDate" xml:space="preserve"><value>You have the newest version of Mochi.</value></data>
+  <data name="Update.CheckFailed" xml:space="preserve"><value>The check didn’t work. Are you online? You can also look in Google Play.</value></data>
+  <data name="Update.OpenPlay" xml:space="preserve"><value>Open Google Play</value></data>
+  <data name="Update.Downloading" xml:space="preserve"><value>The new version is downloading. Mochi will ask you to restart when it is ready.</value></data>
   <data name="Update.Restart" xml:space="preserve"><value>Restart</value></data>
   <data name="Update.Title" xml:space="preserve"><value>Update available</value></data>
   <data name="Warn.before-birth" xml:space="preserve"><value>This is before {0} was born.</value></data>

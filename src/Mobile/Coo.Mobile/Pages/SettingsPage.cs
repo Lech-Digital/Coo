@@ -347,6 +347,8 @@ public sealed class SettingsPage : ContentPage, ITabPage
 
         views.Add(Header("Settings.About"));
         views.Add(_versionLabel.Tap(l => l.Margin = new Thickness(4, 0)));
+        var update = Ui.Text(Strings.Get("Settings.CheckUpdate"), "Body");
+        views.Add(Row(update, () => CheckForUpdateAsync(update)));
         // "How Coo works": the tour from the first start, again (owner, 2026-11-03).
         views.Add(Row(Ui.Text(Strings.Get("Tour.Title"), "Body"), async () =>
         {
@@ -376,6 +378,25 @@ public sealed class SettingsPage : ContentPage, ITabPage
         _rendering = false;
 
         UpdateInPlace();
+    }
+
+    private bool _checkingUpdate;
+
+    private async Task CheckForUpdateAsync(Label label)
+    {
+        if (_checkingUpdate)
+            return;
+        _checkingUpdate = true;
+        label.Text = Strings.Get("Update.Checking");
+        try
+        {
+            await _services.GetRequiredService<AppVersion.UpdatePrompter>().CheckNowAsync(this);
+        }
+        finally
+        {
+            label.Text = Strings.Get("Settings.CheckUpdate");
+            _checkingUpdate = false;
+        }
     }
 
     private void UpdateInPlace()

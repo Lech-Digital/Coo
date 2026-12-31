@@ -132,4 +132,23 @@ public sealed class AppUpdatePolicyTests
         recently.Should().BeFalse();
         often.Should().BeFalse();
     }
+
+    [Theory]
+    [InlineData(39, 39, true, false, false, UpdateCheck.InPlay)]
+    [InlineData(38, 39, false, false, false, UpdateCheck.InStore)]
+    [InlineData(38, 39, null, false, false, UpdateCheck.InStore)]
+    [InlineData(39, 39, false, false, false, UpdateCheck.UpToDate)]
+    [InlineData(39, 39, null, false, false, UpdateCheck.UpToDate)]
+    [InlineData(39, null, false, false, false, UpdateCheck.UpToDate)]
+    [InlineData(39, null, null, false, false, UpdateCheck.Unknown)]
+    [InlineData(38, 39, false, true, false, UpdateCheck.Downloading)]
+    [InlineData(38, 39, false, false, true, UpdateCheck.Ready)]
+    public void Check_AskedFromSettings_AlwaysHasAnAnswer(int versionCode, int? latest, bool? playOffers, bool downloading, bool downloaded, UpdateCheck expected)
+    {
+        // Act
+        var check = UpdatePolicy.Check(versionCode, latest is { } l ? new AppVersionPolicy(l, 15) : null, playOffers, downloading, downloaded);
+
+        // Assert
+        check.Should().Be(expected);
+    }
 }

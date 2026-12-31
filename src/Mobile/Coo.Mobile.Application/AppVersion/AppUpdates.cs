@@ -27,6 +27,24 @@ public enum UpdateAction
     OpenStore,
 }
 
+/// <summary>The answer to "Check for updates" in Settings.</summary>
+public enum UpdateCheck
+{
+    /// <summary>Neither Play nor the server answered.</summary>
+    Unknown,
+    UpToDate,
+
+    /// <summary>Play offers it inside the app.</summary>
+    InPlay,
+
+    /// <summary>The server knows a newer version that Play does not offer inside the app: the store page has it.</summary>
+    InStore,
+    Downloading,
+
+    /// <summary>Downloaded; a restart installs it.</summary>
+    Ready,
+}
+
 /// <summary>When to update, from what Play offers, its priority (0–5, set per release) and the server's minimum.</summary>
 public static class UpdatePolicy
 {
@@ -50,6 +68,20 @@ public static class UpdatePolicy
         }
 
         return required ? UpdateAction.OpenStore : UpdateAction.None;
+    }
+
+    /// <summary>What to tell a parent who asked. <paramref name="playOffersUpdate"/> is null when Play did not answer.</summary>
+    public static UpdateCheck Check(int versionCode, AppVersionPolicy? server, bool? playOffersUpdate, bool downloading, bool downloaded)
+    {
+        if (downloaded)
+            return UpdateCheck.Ready;
+        if (downloading)
+            return UpdateCheck.Downloading;
+        if (playOffersUpdate == true)
+            return UpdateCheck.InPlay;
+        if (server is { } s && versionCode < Math.Max(s.Latest, s.Minimum))
+            return UpdateCheck.InStore;
+        return playOffersUpdate is null && server is null ? UpdateCheck.Unknown : UpdateCheck.UpToDate;
     }
 
     /// <summary>
