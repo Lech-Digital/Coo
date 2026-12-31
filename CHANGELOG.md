@@ -14,7 +14,7 @@ Every build that leaves this machine (Play upload, a phone other than the owner'
   Play's "What's new". That text, in all seven languages and ready to paste, goes in
   `store-assets/releases/<version>.md`.
 
-## 1.16.0 (code 38) — in progress
+## 1.16.0 (code 38) — 2026-12-31
 
 One sleep at a time, and fewer taps for a tired parent. No server change is needed.
 
