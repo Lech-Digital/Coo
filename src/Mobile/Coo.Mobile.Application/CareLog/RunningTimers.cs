@@ -28,23 +28,30 @@ public static class RunningTimers
             .Where(e => e.Id != entry.Id && IsTimer(e) && e.Kind == entry.Kind && e.Subject == entry.Subject)];
 
     /// <summary>
-    /// The same sleep or tummy time started again on another phone: later than <paramref name="ended"/>, before its end, and
-    /// with nothing of its own (a note, a wake) to lose.
+    /// The same feed, sleep or tummy time started again on another phone: later than <paramref name="ended"/>, before its
+    /// end, and with nothing of its own to lose (<see cref="IsBare"/>).
     /// </summary>
     internal static bool IsRepeatOf(CareEntry other, CareEntry ended) =>
-        other.Details is TummyDetails or SleepDetails { Wakes.Count: 0 }
-        && other.Note is null
+        IsBare(other)
         && ended.Timing is SessionTiming { Range: { End: { } end } range }
         && other.Timing.OccurredAt >= range.Start
         && other.Timing.OccurredAt < end;
 
-    /// <summary>The running entries as Today shows them: a sleep or a tummy time that runs twice is one, the earlier.</summary>
+    /// <summary>Only a start: no note, no wake, no second side or pause. A feed that has them is its own, and is kept.</summary>
+    private static bool IsBare(CareEntry entry) =>
+        entry.Note is null
+        && entry.Details is TummyDetails or SleepDetails { Wakes.Count: 0 } or BreastFeed { Segments: [{ IsOpen: true }] };
+
+    /// <summary>
+    /// The running entries as Today shows them: a sleep or a tummy time that runs twice is one, the earlier. So is a feed,
+    /// unless the later one has a side or a pause of its own.
+    /// </summary>
     internal static IReadOnlyList<CareEntry> Shown(IEnumerable<CareEntry> entries)
     {
         var shown = new List<CareEntry>();
         foreach (var entry in entries.Where(e => e.Timing.IsInProgress).OrderBy(e => e.Timing.OccurredAt).ThenBy(e => e.Id.Value))
         {
-            if (entry.Details is SleepDetails or TummyDetails && shown.Any(s => s.Kind == entry.Kind && s.Subject == entry.Subject))
+            if ((entry.Details is SleepDetails or TummyDetails || (entry.Details is BreastFeed && IsBare(entry))) && shown.Any(s => s.Kind == entry.Kind && s.Subject == entry.Subject))
                 continue;
             shown.Add(entry);
         }

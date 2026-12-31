@@ -14,6 +14,13 @@ Every build that leaves this machine (Play upload, a phone other than the owner'
   Play's "What's new". That text, in all seven languages and ready to paste, goes in
   `store-assets/releases/<version>.md`.
 
+## Next — not released
+
+### Fixed
+- **A second breast feed at the same time.** When both parents started a feed before their phones synced, two timers ran
+  and each had to be stopped. Now it shows once and ends once, like sleep. A feed that already has its own side switch or
+  pause is kept, so nothing logged is lost.
+
 ## 1.16.0 (code 38) — 2026-12-31
 
 One sleep at a time, and fewer taps for a tired parent. No server change is needed.

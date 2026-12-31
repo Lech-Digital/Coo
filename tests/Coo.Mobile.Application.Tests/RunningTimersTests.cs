@@ -219,6 +219,79 @@ public sealed class RunningTimersTests
         second.Error!.Code.Should().Be(ApplicationErrors.AlreadyRunning);
     }
 
+    [Fact]
+    public async Task LogEntry_BreastFeedWhileOneRunsOrIsPaused_IsRefused()
+    {
+        // Arrange: the feed is paused, which still counts as running.
+        _entries.Add(Make(Baby, BreastFeed.Start(BreastSide.Left, Now.AddMinutes(-10)).Pause(Now.AddMinutes(-2)).Value, null));
+
+        // Act
+        var second = await LogAsync(BreastFeed.Start(BreastSide.Right, Now), null);
+
+        // Assert
+        second.Error!.Code.Should().Be(ApplicationErrors.AlreadyRunning);
+        _entries.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task LogEntry_TwoTapsAtOnce_StartOneBreastFeed()
+    {
+        // Act
+        var results = await Task.WhenAll(LogAsync(BreastFeed.Start(BreastSide.Left, Now), null), LogAsync(BreastFeed.Start(BreastSide.Right, Now), null));
+
+        // Assert
+        results.Count(r => r.IsSuccess).Should().Be(1);
+        _entries.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task BreastFeed_StartedOnTwoPhones_ShowsOnceAndEndsOnce()
+    {
+        // Arrange: both parents tapped before their phones synced.
+        var first = Make(Baby, BreastFeed.Start(BreastSide.Left, Now.AddMinutes(-20)), null);
+        _entries.AddRange([Make(Baby, BreastFeed.Start(BreastSide.Right, Now.AddMinutes(-19)), null), first]);
+
+        // Act
+        var today = await new GetToday(_store).ExecuteAsync(Household, Baby, TimeZoneInfo.Utc, Now, CancellationToken.None);
+        await EndFeedAsync(first.Id);
+
+        // Assert
+        today.Running.Should().ContainSingle().Which.Id.Should().Be(first.Id);
+        _entries.Should().ContainSingle().Which.Id.Should().Be(first.Id);
+        _entries[0].Timing.IsInProgress.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task BreastFeed_SecondPhonesFeedHasItsOwnSides_IsShownAndKept()
+    {
+        // Arrange: the later feed switched sides, so it holds something the first one does not.
+        var first = Make(Baby, BreastFeed.Start(BreastSide.Left, Now.AddMinutes(-20)), null);
+        var second = Make(Baby, BreastFeed.Start(BreastSide.Left, Now.AddMinutes(-19)).SwitchSide(Now.AddMinutes(-5)).Value, null);
+        _entries.AddRange([first, second]);
+
+        // Act
+        var today = await new GetToday(_store).ExecuteAsync(Household, Baby, TimeZoneInfo.Utc, Now, CancellationToken.None);
+        await EndFeedAsync(first.Id);
+
+        // Assert
+        today.Running.Should().HaveCount(2);
+        _entries.Should().Contain(e => e.Id == second.Id);
+    }
+
+    [Fact]
+    public async Task BreastFeed_OfTwins_BothRun()
+    {
+        // Arrange
+        var twins = new[] { Make(Baby, BreastFeed.Start(BreastSide.Left, Now.AddMinutes(-5)), null), Make(Twin, BreastFeed.Start(BreastSide.Right, Now.AddMinutes(-5)), null) };
+        _entries.AddRange(twins);
+
+        // Act
+        await EndFeedAsync(twins[0].Id);
+
+        // Assert
+        _entries.Single(e => e.Id == twins[1].Id).Timing.IsInProgress.Should().BeTrue();
+    }
+
     private void Keep(CareEntry entry)
     {
         _entries.RemoveAll(e => e.Id == entry.Id);
@@ -237,6 +310,9 @@ public sealed class RunningTimersTests
 
     private Task<Result<CareEntry>> EndAsync(EntryId id, DateTimeOffset at) => new ReviseEntry(_store, _clock, new FixedTime(Now)).ExecuteAsync(
         id, (e, v, now) => e.Retime(EntryTiming.Session(TimeRange.Create(((SessionTiming)e.Timing).Range.Start, at).Value), v, now), CancellationToken.None);
+
+    private Task<Result<CareEntry>> EndFeedAsync(EntryId id) => new ReviseEntry(_store, _clock, new FixedTime(Now)).ExecuteAsync(
+        id, (e, v, now) => e.Revise<BreastFeed>(d => d.Complete(Now), v, now), CancellationToken.None);
 
     private CareEntry Make(BabyId baby, EntryDetails details, EntryTiming? timing) => CareEntry.Create(
         new EntryId(Guid.CreateVersion7(Now.AddMilliseconds(++_wall))), Household, EntrySubject.Baby(baby), details, timing,
