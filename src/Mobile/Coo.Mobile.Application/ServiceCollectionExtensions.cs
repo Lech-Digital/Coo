@@ -69,6 +69,8 @@ public static class ServiceCollectionExtensions
         // Sign-in and sessions (Spec 010 §6).
         services.AddSingleton<Account>();
         services.AddSingleton<Billing.EntitlementRefresher>();
+        services.AddSingleton<Billing.PremiumInvite>();
+        services.AddTransient<Billing.PremiumCard>();
         services.AddTransient<SignIn>();
         services.AddTransient<SignOut>();
         services.AddTransient<DeleteAccount>();

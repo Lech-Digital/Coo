@@ -52,6 +52,8 @@ public sealed partial class TodayViewModel : ObservableObject
     private readonly Coo.Mobile.Application.Insights.GetFeedPrediction? _getFeed;
     private readonly Coo.Mobile.Application.Insights.GetWeekNote? _getWeek;
     private Coo.Mobile.Application.Insights.WeekNote? _week;
+    private readonly Coo.Mobile.Application.Billing.PremiumCard? _premiumCard;
+    private bool _offerPremium;
     private (Coo.Domain.Common.BabyId Baby, DateOnly Day, int Entries)? _weekKey;
     private readonly Coo.Mobile.Application.CareLog.GetAway? _getAway;
     private Coo.Mobile.Application.Insights.LastNight? _night;
@@ -140,8 +142,10 @@ public sealed partial class TodayViewModel : ObservableObject
         Coo.Mobile.Application.Insights.GetLastNight? getNight = null,
         Coo.Mobile.Application.CareLog.GetAway? getAway = null,
         Coo.Mobile.Application.Insights.GetFeedPrediction? getFeed = null,
-        Coo.Mobile.Application.Insights.GetWeekNote? getWeek = null)
+        Coo.Mobile.Application.Insights.GetWeekNote? getWeek = null,
+        Coo.Mobile.Application.Billing.PremiumCard? premiumCard = null)
     {
+        _premiumCard = premiumCard;
         _addBag = addBag;
         (_getNight, _getAway, _getFeed, _getWeek) = (getNight, getAway, getFeed, getWeek);
         _getStash = getStash;
@@ -278,6 +282,15 @@ public sealed partial class TodayViewModel : ObservableObject
     {
         await _preferences.SetAwaySinceAsync(null, CancellationToken.None);
         await RefreshAsync();
+    }
+
+    /// <summary>"Not now" on the Premium card, or it was opened: it never comes back.</summary>
+    public async Task ClosePremiumCardAsync()
+    {
+        if (_premiumCard is not null)
+            await _premiumCard.CloseAsync(CancellationToken.None);
+        _offerPremium = false;
+        Tick();
     }
 
     private async Task<IReadOnlyList<Coo.Mobile.Application.CareLog.HandoverDay>> AwayAsync()
@@ -435,6 +448,8 @@ public sealed partial class TodayViewModel : ObservableObject
             ? await _getPlan.ExecuteAsync(_household.Id, _baby, Zone(), _time.GetLocalNow(), CancellationToken.None)
             : null;
         IsViewOnly = _logAccess is not null && !await _logAccess.CanLogAsync(_household.Id, CancellationToken.None);
+        _offerPremium = _premiumCard is not null && _baby.IsBorn && !IsViewOnly && _summary is not null
+            && await _premiumCard.ShouldShowAsync(_household.Id, _time.GetLocalNow(), _summary.TodayEntries.Count, _summary.Running.Count > 0, CancellationToken.None);
         _attentionCount = (await _attention.ExecuteAsync(_household.Id, _time.GetLocalNow(), CancellationToken.None)).Count;
         _who = await _whoSource.ForAsync(_household.Id);
         _currentLocalDay = _time.GetLocalNow().Date;
@@ -730,7 +745,7 @@ public sealed partial class TodayViewModel : ObservableObject
         Tick();
     }
 
-    private HomeSnapshot Snapshot() => new(_household!, _baby!, _summary, _time.GetLocalNow(), _theme.Current, Formats(), _attentionCount, _who, _billing.IsPremiumCached, _avatarRef, _sleep, IsViewOnly, _plan, _sleepRecord, _siblingGlances, _logForAll, _stash, _handover, _night, _away, _backToSleep, _nextFeed, _baby?.IsBorn == true ? _week : null);
+    private HomeSnapshot Snapshot() => new(_household!, _baby!, _summary, _time.GetLocalNow(), _theme.Current, Formats(), _attentionCount, _who, _billing.IsPremiumCached, _avatarRef, _sleep, IsViewOnly, _plan, _sleepRecord, _siblingGlances, _logForAll, _stash, _handover, _night, _away, _backToSleep, _nextFeed, _baby?.IsBorn == true ? _week : null, _offerPremium);
 
     private Formats Formats() => new(_clock.Is24Hour, _household?.VolumeUnit ?? VolumeUnit.Millilitres);
 

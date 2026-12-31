@@ -242,11 +242,20 @@ public sealed class AdvisorPage : ContentPage, ITabPage
                 };
                 textLabel.SetBinding(Label.TextProperty, "Text");
 
+                // The day's free questions are used up: the way to more, in the message itself. Made only for that message.
+                var premium = new ContentView();
+                premium.SetBinding(VisualElement.IsVisibleProperty, nameof(AdvisorMessageItem.OffersPremium));
+                premium.BindingContextChanged += (_, _) =>
+                {
+                    if (premium.BindingContext is AdvisorMessageItem { OffersPremium: true })
+                        premium.Content ??= PremiumLink.Create();
+                };
+
                 var bubble = new Border
                 {
                     StrokeShape = new RoundRectangle { CornerRadius = 14 },
                     Padding = new Thickness(14, 10),
-                    Content = textLabel
+                    Content = new VerticalStackLayout { Spacing = 8, Children = { textLabel, premium } }
                 };
 
                 bubble.SetBinding(View.HorizontalOptionsProperty, new Binding("IsUser", converter: new BoolToLayoutOptionsConverter()));
@@ -445,9 +454,16 @@ public sealed class AdvisorPage : ContentPage, ITabPage
         var voiceMessage = Ui.Text("", "Meta", "AccentInk");
         voiceMessage.SetBinding(Label.TextProperty, nameof(AdvisorViewModel.VoiceMessage));
         voiceMessage.SetBinding(VisualElement.IsVisibleProperty, new Binding(nameof(AdvisorViewModel.VoiceMessage), converter: new NotEmptyConverter()));
+        var voicePremium = new ContentView();
+        voicePremium.SetBinding(VisualElement.IsVisibleProperty, nameof(AdvisorViewModel.VoiceOffersPremium));
+        _model.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(AdvisorViewModel.VoiceOffersPremium) && _model.VoiceOffersPremium)
+                Dispatcher.Dispatch(() => voicePremium.Content ??= PremiumLink.Create());
+        };
         var bottomContainer = new ContentView
         {
-            Content = new VerticalStackLayout { Spacing = 4, Children = { inputRow, voiceMessage, disclaimer } }
+            Content = new VerticalStackLayout { Spacing = 4, Children = { inputRow, voiceMessage, voicePremium, disclaimer } }
         };
         bottomContainer.SetBinding(VisualElement.IsVisibleProperty, new Binding("IsHistoryOpen", converter: new InverseBoolConverter()));
 

@@ -110,6 +110,7 @@ public sealed class PremiumPage : ContentPage
         var peach = EventAppearance.For("feeding");
         stack.Add(PageFrame.Group(
         [
+            Benefit("Premium.Benefit.Plan", IconGeometry.Sleep, "AccentSoft", "Accent"),
             Benefit("Premium.Benefit.Advisor", IconGeometry.Sparkle, "AccentSoft", "Accent"),
             Benefit("Premium.Benefit.TellCoo", IconGeometry.Mic, "AccentSoft", "Accent"),
             Benefit("Premium.Benefit.Avatar", IconGeometry.Camera, peach.Tint, peach.Ink),

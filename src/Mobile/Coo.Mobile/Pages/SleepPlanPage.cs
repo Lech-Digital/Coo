@@ -133,7 +133,13 @@ public sealed class SleepPlanPage : ContentPage
 
         AddTexts(stack, plan.Approach);
         if (!_model.IsPremium)
-            stack.Add(Ui.Text(Strings.Format("Plan.PersonalHint", _model.BabyName), "Meta", "Ink2"));
+        {
+            stack.Add(new Card(new VerticalStackLayout
+            {
+                Spacing = 8,
+                Children = { Ui.Text(Strings.Format("Plan.PersonalHint", _model.BabyName), "Body", "Ink2"), PremiumLink.Create() },
+            }));
+        }
 
         if (_model.CanChange)
         {

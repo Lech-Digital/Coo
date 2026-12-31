@@ -336,6 +336,8 @@ public sealed class StatsPage : ContentPage, ITabPage
         else
             stack.Add(Ui.Text(Strings.Get("Summary.Hint"), "Meta", "Ink2"));
 
+        if (!_summary.IsWriting && _summary.OffersPremium)
+            stack.Add(PremiumLink.Create());
         if (!_summary.IsWriting && (_summary.Text.Length == 0 || _summary.IsError))
         {
             var write = new Button { Text = Strings.Get("Summary.Write"), Command = _summary.WriteCommand, HorizontalOptions = LayoutOptions.Start };

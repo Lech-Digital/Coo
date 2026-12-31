@@ -707,6 +707,15 @@ Dagen licht en levendig, nachten donker en rustig; nachtvoedingen rustig en kort
   <data name="Premium.SignInWhy" xml:space="preserve"><value>Log eerst in met Google: dan hoort Premium bij je gezin, op elke telefoon ervan.</value></data>
   <data name="Premium.StartTrial" xml:space="preserve"><value>7 dagen gratis proberen</value></data>
   <data name="Premium.Subscribe" xml:space="preserve"><value>Abonneren</value></data>
+  <data name="Premium.Benefit.Plan" xml:space="preserve">
+    <value>Het slaapplan van je baby en elke check-in, door de Adviseur geschreven uit je logboek</value>
+  </data>
+  <data name="Premium.Card" xml:space="preserve">
+    <value>Met Premium schrijft de Adviseur het slaapplan van je baby uit je logboek en beantwoordt tot 20 vragen per dag. Loggen en delen met je gezin blijven gratis.</value>
+  </data>
+  <data name="Premium.See" xml:space="preserve">
+    <value>Bekijk Mochi Premium</value>
+  </data>
   <data name="Premium.Title" xml:space="preserve"><value>Mochi Premium</value></data>
   <data name="Premium.TrialTerms" xml:space="preserve"><value>7 dagen gratis, daarna {0}. Wordt automatisch verlengd; zeg voor het einde van de proefperiode op in Google Play en je betaalt niets.</value></data>
   <data name="Premium.ViaFamily" xml:space="preserve"><value>Premium is gekocht door iemand in je gezin. Die kan het wijzigen of opzeggen in Google Play.</value></data>

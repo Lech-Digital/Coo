@@ -934,6 +934,23 @@ public sealed partial class DailyProgressSection : ObservableObject, IHomeSectio
     };
 }
 
+/// <summary>The one Premium card (<see cref="Coo.Mobile.Application.Billing.PremiumCard"/>): under the day's facts, by day only, gone while a timer runs.</summary>
+public sealed partial class PremiumSection : ObservableObject, IHomeSection
+{
+    public int Order => 37;
+
+    [ObservableProperty]
+    private bool _isShown;
+
+    public bool AppliesTo(HomeStage stage, PaletteKind palette) => stage == HomeStage.Born && palette == PaletteKind.Day;
+
+    public void Update(HomeSnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        IsShown = snapshot is { OfferPremium: true, IsPremium: false, ViewOnly: false } && snapshot.Today?.Running.Count is null or 0;
+    }
+}
+
 /// <summary>Tip of the day from Advisor knowledge base for the baby's exact age.</summary>
 public sealed partial class AdvisorTipSection : ObservableObject, IHomeSection
 {

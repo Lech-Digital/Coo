@@ -29,6 +29,10 @@ public partial class AdvisorViewModel(
     [ObservableProperty]
     private string _voiceMessage = "";
 
+    /// <summary>The day's free voice messages are used up: the message has a button to Premium.</summary>
+    [ObservableProperty]
+    private bool _voiceOffersPremium;
+
     public bool CanSpeak => recorder?.IsAvailable == true && transcribe is not null;
 
     /// <summary>
@@ -42,7 +46,7 @@ public partial class AdvisorViewModel(
             return;
         if (EnsureConsentAsync is { } consent && !await consent())
             return;
-        VoiceMessage = "";
+        (VoiceMessage, VoiceOffersPremium) = ("", false);
         IsRecording = true;
         Coo.Mobile.Application.AiLogging.VoiceRecording? recording;
         try
@@ -76,6 +80,7 @@ public partial class AdvisorViewModel(
 
         if (voice.ErrorCode is { } error)
         {
+            VoiceOffersPremium = error == "ai.voice-free-limit";
             VoiceMessage = error switch
             {
                 "ai.voice-free-limit" => Strings.Format("Quick.Error.voice-free-limit", voice.Limit ?? 5),
@@ -455,6 +460,7 @@ public partial class AdvisorViewModel(
                     Text = answerText,
                     IsUser = false,
                     IsError = failed,
+                    OffersPremium = response?.ErrorCode == FreeLimit,
                     Timestamp = nowMsg
                 };
                 Messages.Add(assistantMsg);
@@ -493,10 +499,13 @@ public partial class AdvisorViewModel(
         }
     }
 
+    /// <summary>The server's answer when the day's free questions are used up.</summary>
+    internal const string FreeLimit = "advisor.free-limit";
+
     internal static string ErrorText(string? code, int? limit) => code switch
     {
         "advisor.daily-limit" => Strings.Format("Advisor.Error.daily-limit", limit ?? 20),
-        "advisor.free-limit" => Strings.Format("Advisor.Error.free-limit", limit ?? 3),
+        FreeLimit => Strings.Format("Advisor.Error.free-limit", limit ?? 3),
         _ => Strings.Get("Advisor.Error.unavailable"),
     };
 }

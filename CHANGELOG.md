@@ -14,7 +14,19 @@ Every build that leaves this machine (Play upload, a phone other than the owner'
   Play's "What's new". That text, in all seven languages and ready to paste, goes in
   `store-assets/releases/<version>.md`.
 
-## Next — not released
+## 1.17.0 (code 39) — in progress
+
+Premium is easier to find, without locking anything that is free. No server change is needed.
+
+### Added
+- **A button where a limit is met**: after the day's free Advisor questions, "Tell Mochi" tries, voice messages or the week
+  in words, on the sleep plan and for the illustrated avatar. It says "Try 7 days free" only when Google Play still has the
+  trial for this account.
+- **One Premium card on Today**, after a week of use, on a day with at least three entries. It shows for one day, never at
+  night, never while a timer runs, never to a nanny, and "Not now" closes it for good.
+
+### Changed
+- The Premium page starts with the sleep plan written by the Advisor; it was part of Premium but not listed.
 
 ### Fixed
 - **A second breast feed at the same time.** When both parents started a feed before their phones synced, two timers ran

@@ -707,6 +707,15 @@ Journées claires et animées, nuits sombres et calmes ; tétées de nuit calmes
   <data name="Premium.SignInWhy" xml:space="preserve"><value>Connectez-vous d’abord avec Google : Premium appartient alors à votre famille, sur chacun de ses téléphones.</value></data>
   <data name="Premium.StartTrial" xml:space="preserve"><value>Essayer 7 jours gratuitement</value></data>
   <data name="Premium.Subscribe" xml:space="preserve"><value>S’abonner</value></data>
+  <data name="Premium.Benefit.Plan" xml:space="preserve">
+    <value>Le plan de sommeil de votre bébé et chaque bilan, écrits par le Conseiller à partir du journal</value>
+  </data>
+  <data name="Premium.Card" xml:space="preserve">
+    <value>Avec Premium, le Conseiller écrit le plan de sommeil de votre bébé à partir du journal et répond à 20 questions par jour au maximum. Le suivi et le partage en famille restent gratuits.</value>
+  </data>
+  <data name="Premium.See" xml:space="preserve">
+    <value>Voir Mochi Premium</value>
+  </data>
   <data name="Premium.Title" xml:space="preserve"><value>Mochi Premium</value></data>
   <data name="Premium.TrialTerms" xml:space="preserve"><value>Gratuit pendant 7 jours, puis {0}. Renouvelé automatiquement ; résiliez dans Google Play avant la fin de l’essai et vous ne payez rien.</value></data>
   <data name="Premium.ViaFamily" xml:space="preserve"><value>Premium a été acheté par un membre de votre famille, qui peut le modifier ou l’annuler dans Google Play.</value></data>

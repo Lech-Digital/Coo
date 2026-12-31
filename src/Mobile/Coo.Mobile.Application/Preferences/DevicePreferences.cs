@@ -73,6 +73,11 @@ public interface IDevicePreferences
     Task<DateTimeOffset?> GetAwaySinceAsync(CancellationToken cancellationToken) => Task.FromResult<DateTimeOffset?>(null);
 
     Task SetAwaySinceAsync(DateTimeOffset? since, CancellationToken cancellationToken) => Task.CompletedTask;
+
+    /// <summary>The one Premium card on Today: when it may show, showed, or was closed.</summary>
+    Task<Billing.PremiumCardState> GetPremiumCardAsync(CancellationToken cancellationToken) => Task.FromResult(Billing.PremiumCardState.None);
+
+    Task SetPremiumCardAsync(Billing.PremiumCardState state, CancellationToken cancellationToken) => Task.CompletedTask;
 }
 
 /// <summary>Whether the phone shows 24-hour times. It follows the Android setting, not the language (ADR 0006 §5).</summary>

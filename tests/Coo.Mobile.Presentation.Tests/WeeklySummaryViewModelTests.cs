@@ -64,6 +64,7 @@ public sealed class WeeklySummaryViewModelTests : IDisposable
         // Assert
         model.IsError.Should().BeTrue();
         model.Text.Should().Contain("3");
+        model.OffersPremium.Should().BeTrue();
         await _api.Received(2).AskAsync(Arg.Any<AskAdvisorRequest>(), Arg.Any<CancellationToken>());
     }
 

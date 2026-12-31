@@ -26,6 +26,9 @@ public sealed partial class WeeklySummaryViewModel(
     [ObservableProperty]
     private bool _isError;
 
+    /// <summary>The day's free questions are used up: the card has a button to Premium.</summary>
+    public bool OffersPremium { get; private set; }
+
     /// <summary>Asked before the first summary, as before the first Advisor question; false stops.</summary>
     public Func<Task<bool>>? EnsureConsentAsync { get; set; }
 
@@ -51,6 +54,7 @@ public sealed partial class WeeklySummaryViewModel(
         if (key == _forKey && !IsError && Text.Length > 0)
             return;
 
+        OffersPremium = false;
         (IsWriting, IsError) = (true, false);
         try
         {
@@ -68,6 +72,7 @@ public sealed partial class WeeklySummaryViewModel(
                 },
                 CancellationToken.None);
             var failed = response.ErrorCode is not null || string.IsNullOrWhiteSpace(response.Answer);
+            OffersPremium = response.ErrorCode == AdvisorViewModel.FreeLimit;
             (Text, IsError, _forKey) = (failed ? AdvisorViewModel.ErrorText(response.ErrorCode, response.Limit) : response.Answer!.Trim(), failed, failed ? null : key);
         }
 #pragma warning disable CA1031 // A summary that cannot be written says so; it never breaks Stats.

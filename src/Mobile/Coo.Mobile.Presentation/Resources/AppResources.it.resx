@@ -707,6 +707,15 @@ Giornate luminose e vivaci, notti buie e tranquille; poppate notturne calme e br
   <data name="Premium.SignInWhy" xml:space="preserve"><value>Prima accedi con Google: così Premium appartiene alla tua famiglia, su ogni suo telefono.</value></data>
   <data name="Premium.StartTrial" xml:space="preserve"><value>Prova 7 giorni gratis</value></data>
   <data name="Premium.Subscribe" xml:space="preserve"><value>Abbonati</value></data>
+  <data name="Premium.Benefit.Plan" xml:space="preserve">
+    <value>Il piano del sonno del tuo bambino e ogni controllo, scritti dal Consulente a partire dal diario</value>
+  </data>
+  <data name="Premium.Card" xml:space="preserve">
+    <value>Con Premium, il Consulente scrive il piano del sonno del tuo bambino a partire dal diario e risponde fino a 20 domande al giorno. Registro e condivisione in famiglia restano gratuiti.</value>
+  </data>
+  <data name="Premium.See" xml:space="preserve">
+    <value>Vedi Mochi Premium</value>
+  </data>
   <data name="Premium.Title" xml:space="preserve"><value>Mochi Premium</value></data>
   <data name="Premium.TrialTerms" xml:space="preserve"><value>Gratis per 7 giorni, poi {0}. Si rinnova automaticamente; disdici su Google Play prima della fine della prova e non paghi nulla.</value></data>
   <data name="Premium.ViaFamily" xml:space="preserve"><value>Premium è stato acquistato da qualcuno della tua famiglia, che può modificarlo o annullarlo in Google Play.</value></data>

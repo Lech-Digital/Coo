@@ -71,6 +71,14 @@ public sealed partial class QuickLogViewModel(
     [ObservableProperty]
     private string _message = "";
 
+    /// <summary>Set just before <see cref="Message"/>: the day's free tries are used up.</summary>
+    private bool _atFreeLimit;
+
+    /// <summary>The message says the day's free tries are used up, so it has a button to Premium.</summary>
+    public bool OffersPremium { get; private set; }
+
+    partial void OnMessageChanged(string value) => (OffersPremium, _atFreeLimit) = (_atFreeLimit, false);
+
     [ObservableProperty]
     private IReadOnlyList<QuickLogRow> _rows = [];
 
@@ -198,6 +206,7 @@ public sealed partial class QuickLogViewModel(
         if (voice.ErrorCode is { } error)
         {
             Stage = QuickLogStage.Input;
+            _atFreeLimit = error == "ai.voice-free-limit";
             Message = error switch
             {
                 "ai.voice-free-limit" => Strings.Format("Quick.Error.voice-free-limit", voice.Limit ?? 5),
@@ -335,6 +344,7 @@ public sealed partial class QuickLogViewModel(
         if (prepared.Review is not { } review)
         {
             Stage = QuickLogStage.Input;
+            _atFreeLimit = prepared.ErrorCode == "ai.free-limit";
             Message = prepared.ErrorCode switch
             {
                 "ai.free-limit" => Strings.Format("Quick.Error.free-limit", prepared.Limit ?? 5),

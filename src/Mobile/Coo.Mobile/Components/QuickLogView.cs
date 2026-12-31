@@ -27,6 +27,9 @@ public sealed class QuickLogView : ContentView
     private readonly Border _micFace;
     private readonly Label _listeningLabel;
     private readonly Label _message;
+
+    /// <summary>To Premium, under the message that the day's free tries are used up; made when first needed.</summary>
+    private readonly ContentView _premium = new() { IsVisible = false };
     private bool _queued;
     private bool _inputShown;
     private long _pressedAt;
@@ -133,6 +136,7 @@ public sealed class QuickLogView : ContentView
 
         _body.Add(_inputRow);
         _body.Add(_message);
+        _body.Add(_premium);
         UpdateInput();
 
         if (_model.PendingNotes.Count > 0)
@@ -226,6 +230,9 @@ public sealed class QuickLogView : ContentView
         _listeningLabel.SetDynamicResource(Label.TextColorProperty, listening ? "Accent" : "Ink2");
         _message.Text = _model.Message;
         _message.IsVisible = !string.IsNullOrEmpty(_model.Message);
+        _premium.IsVisible = _message.IsVisible && _model.OffersPremium;
+        if (_premium.IsVisible)
+            _premium.Content ??= PremiumLink.Create();
     }
 
     // Press: starts listening, or, while listening, finishes it (the tap that ends a tapped start).
@@ -254,6 +261,10 @@ public sealed class QuickLogView : ContentView
     private void AddMessage()
     {
         if (!string.IsNullOrEmpty(_model.Message))
+        {
             _body.Add(Ui.Text(_model.Message, "Body", "AccentInk"));
+            if (_model.OffersPremium)
+                _body.Add(PremiumLink.Create());
+        }
     }
 }

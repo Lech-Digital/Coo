@@ -27,6 +27,9 @@ public sealed class AdvisorMessageItem
 
     /// <summary>The app's own message (a refusal, no connection): shown, never sent back to the Advisor as history.</summary>
     public bool IsError { get; set; }
+
+    /// <summary>The day's free questions are used up: the message has a button to Premium.</summary>
+    public bool OffersPremium { get; set; }
 }
 
 public interface IAdvisorThreadStore

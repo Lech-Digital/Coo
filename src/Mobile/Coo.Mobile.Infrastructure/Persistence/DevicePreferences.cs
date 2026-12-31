@@ -81,6 +81,19 @@ internal sealed class DevicePreferences(LocalDatabase database) : IDevicePrefere
 
     public Task SetAwaySinceAsync(DateTimeOffset? since, CancellationToken cancellationToken) => SetInstantAsync("away_since", since, cancellationToken);
 
+    public async Task<Application.Billing.PremiumCardState> GetPremiumCardAsync(CancellationToken cancellationToken) => new(
+        await GetInstantAsync("premium_card.since", cancellationToken),
+        await GetInstantAsync("premium_card.shown", cancellationToken),
+        await GetInstantAsync("premium_card.closed", cancellationToken) is not null);
+
+    public async Task SetPremiumCardAsync(Application.Billing.PremiumCardState state, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        await SetInstantAsync("premium_card.since", state.Since, cancellationToken);
+        await SetInstantAsync("premium_card.shown", state.Shown, cancellationToken);
+        await SetInstantAsync("premium_card.closed", state.Closed ? DateTimeOffset.UnixEpoch : null, cancellationToken);
+    }
+
     private async Task<DateTimeOffset?> GetInstantAsync(string key, CancellationToken cancellationToken)
     {
         await using var connection = await database.OpenAsync(cancellationToken);

@@ -251,6 +251,28 @@ public sealed class TodayTests
     private static HouseholdSettings Settings() =>
         HouseholdSettings.Create(Household, VolumeUnit.Millilitres, "Europe/Amsterdam", new HlcStamp(1, 0, Device)).Value;
 
+    [Fact]
+    public void PremiumSection_ShowsOnlyWithoutPremiumAndWithNothingRunning()
+    {
+        // Arrange
+        var section = new PremiumSection();
+        var feed = Entry(BreastFeed.Start(BreastSide.Right, Now.AddMinutes(-8)));
+        var idle = Snapshot(new TodaySummary([], null, null, null, null, null, [], DayMath.Day(new DateOnly(2026, 10, 1), TimeZoneInfo.Utc)), PaletteKind.Day);
+
+        // Act and Assert
+        Shows(idle).Should().BeFalse();
+        Shows(idle with { OfferPremium = true }).Should().BeTrue();
+        Shows(idle with { OfferPremium = true, IsPremium = true }).Should().BeFalse();
+        Shows(idle with { OfferPremium = true, Today = idle.Today! with { Running = [feed] } }).Should().BeFalse();
+        section.AppliesTo(HomeStage.Born, PaletteKind.Night).Should().BeFalse();
+
+        bool Shows(HomeSnapshot snapshot)
+        {
+            section.Update(snapshot);
+            return section.IsShown;
+        }
+    }
+
     private static HomeSnapshot Snapshot(TodaySummary summary, PaletteKind palette)
     {
         var baby = BabyProfile.Create(Baby, Household, "Zosia", [], new DateOnly(2026, 5, 1), null, new HlcStamp(1, 0, Device), new DateOnly(2026, 10, 1)).Value;

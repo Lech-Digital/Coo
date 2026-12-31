@@ -222,7 +222,9 @@ public sealed class BabyPage : ContentPage
         {
             if (!isPremium)
             {
-                await Components.CooDialog.AlertAsync(this, "Mochi Premium", Strings.Get("Avatar.PremiumOnly"));
+                if (await Components.CooDialog.ConfirmAsync(
+                    this, Strings.Get("Premium.Title"), Strings.Get("Avatar.PremiumOnly"), await Components.PremiumLink.LabelAsync(), Strings.Get("Advisor.ConsentLater")))
+                    await Components.PremiumLink.OpenAsync(this);
                 return;
             }
 

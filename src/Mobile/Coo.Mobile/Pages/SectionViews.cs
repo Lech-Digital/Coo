@@ -137,6 +137,7 @@ internal static class SectionViews
         LogTilesSection s => Live(s, () => Tiles(s, host)),
         NextUpSection s => Live(s, () => NextUp(s, host)),
         WeekSection s => Live(s, () => Week(s)),
+        PremiumSection s => Live(s, () => Premium(s, host)),
         DailyProgressSection s => Live(s, () => DailyProgress(s)),
         AdvisorTipSection s => Live(s, () => AdvisorTip(s, host)),
         RecentActivitySection s => Live(s, () => RecentActivity(s, host)),
@@ -673,6 +674,23 @@ internal static class SectionViews
         }
 
         return new Card(stack).Tap(c => c.Margin = new Thickness(PageFrame.Side, 12, PageFrame.Side, 0));
+    }
+
+    private static View Premium(PremiumSection s, SectionHost host)
+    {
+        if (!s.IsShown)
+            return new ContentView();
+        var later = new Button { Text = Strings.Get("Advisor.ConsentLater") };
+        later.SetDynamicResource(VisualElement.StyleProperty, "GhostButton");
+        later.Clicked += async (_, _) => await host.Today.ClosePremiumCardAsync();
+        var buttons = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap, JustifyContent = Microsoft.Maui.Layouts.FlexJustify.SpaceBetween };
+        buttons.Add(later);
+        buttons.Add(PremiumLink.Create(thenAsync: host.Today.ClosePremiumCardAsync));
+        return new Card(new VerticalStackLayout
+        {
+            Spacing = 10,
+            Children = { Ui.Text(Strings.Get("Premium.Title"), "BodyStrong"), Ui.Text(Strings.Get("Premium.Card"), "Body", "Ink2"), buttons },
+        }).Tap(c => c.Margin = new Thickness(PageFrame.Side, 12, PageFrame.Side, 0));
     }
 
     private static View ViewOnly(ViewOnlySection s)

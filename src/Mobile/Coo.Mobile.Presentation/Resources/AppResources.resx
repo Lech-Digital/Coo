@@ -707,6 +707,15 @@ Days bright and lively, nights dark and quiet; night feeds calm and short.</valu
   <data name="Premium.SignInWhy" xml:space="preserve"><value>Sign in with Google first: Premium then belongs to your family, on every phone in it.</value></data>
   <data name="Premium.StartTrial" xml:space="preserve"><value>Start 7 days free</value></data>
   <data name="Premium.Subscribe" xml:space="preserve"><value>Subscribe</value></data>
+  <data name="Premium.Benefit.Plan" xml:space="preserve">
+    <value>Your baby’s sleep plan and each check-in, written by the Advisor from your log</value>
+  </data>
+  <data name="Premium.Card" xml:space="preserve">
+    <value>With Premium, the Advisor writes your baby’s sleep plan from your log and answers up to 20 questions a day. Logging and family sharing stay free.</value>
+  </data>
+  <data name="Premium.See" xml:space="preserve">
+    <value>See Mochi Premium</value>
+  </data>
   <data name="Premium.Title" xml:space="preserve"><value>Mochi Premium</value></data>
   <data name="Premium.TrialTerms" xml:space="preserve"><value>Free for 7 days, then {0}. Renews automatically; cancel anytime in Google Play before the trial ends and you pay nothing.</value></data>
   <data name="Premium.ViaFamily" xml:space="preserve"><value>Premium was bought by someone in your family. They can change or cancel it in Google Play.</value></data>
