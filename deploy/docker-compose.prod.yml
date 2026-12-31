@@ -47,7 +47,7 @@ services:
       # update once a day); Minimum forces it (phones below it get the update screen). Raise Minimum only once that version
       # is live on Play, or older phones are locked out with nothing to install. Both are set here, not in the server's
       # .env, so a release only needs these lines and a deploy.
-      AppUpdates__Latest: "39"
+      AppUpdates__Latest: "40"
       AppUpdates__Minimum: "37"
       # Invitation codes (Spec 011b §10.3): the pepper of their stored hashes. The API refuses to start without it.
       Invitations__CodePepper: ${INVITATIONS_CODE_PEPPER:?set INVITATIONS_CODE_PEPPER in .env}
