@@ -14,7 +14,7 @@ Every build that leaves this machine (Play upload, a phone other than the owner'
   Play's "What's new". That text, in all seven languages and ready to paste, goes in
   `store-assets/releases/<version>.md`.
 
-## 1.18.0 (code 40) — in progress
+## 1.18.0 (code 40) — 2026-12-31
 
 ### Added
 - **Check for updates** in Settings, under the version. It asks Google Play and the server at once and always answers: start
