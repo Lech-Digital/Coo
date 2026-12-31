@@ -14,7 +14,7 @@ public sealed class PremiumPage : ContentPage
     private readonly ContentView _buy = new();
 
     /// <summary>Shorter than this (a small phone, large text), the plans scroll with the page instead of covering it.</summary>
-    private const double MinHeightToPin = 680;
+    private const double MinHeightToPin = 480;
 
     public PremiumPage(PremiumViewModel model, IServiceProvider services)
     {
@@ -209,7 +209,8 @@ public sealed class PremiumPage : ContentPage
         var stack = new VerticalStackLayout { Spacing = 2, VerticalOptions = LayoutOptions.Center };
         Label Line(string text, string style, double size, string ink = "Ink") => Ui.Text(text, style, ink).Tap(l =>
         {
-            l.FontSize = size;
+            // Three cards in a row: past 1.25 the plan names broke in the middle of a word.
+            l.FontSize = size * Math.Min(1, 1.25 / TextScale.Factor);
             l.HorizontalTextAlignment = TextAlignment.Center;
             l.MaxLines = 2;
         });
