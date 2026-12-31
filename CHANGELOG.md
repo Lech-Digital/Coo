@@ -14,7 +14,7 @@ Every build that leaves this machine (Play upload, a phone other than the owner'
   Play's "What's new". That text, in all seven languages and ready to paste, goes in
   `store-assets/releases/<version>.md`.
 
-## 1.15.1 (code 37) — unreleased
+## 1.15.1 (code 37) — 2026-12-31
 
 Crashes and notifications. No server change is needed.
 
