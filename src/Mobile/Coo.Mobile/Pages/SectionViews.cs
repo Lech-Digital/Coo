@@ -887,6 +887,9 @@ internal static class SectionViews
                 var q = rows[r][c];
                 var look = EventAppearance.For(q.KindCode);
                 var button = new Button { Text = q.Label, Command = q.Command, CornerRadius = 20, MinimumHeightRequest = 68, FontFamily = "FigtreeSemiBold", FontSize = 16 };
+                // "Mokra i brudna" takes two lines; cut to "Mokra i" it would say something else.
+                button.LineBreakMode = LineBreakMode.WordWrap;
+                button.Padding = new Thickness(6, 4);
                 button.SetDynamicResource(VisualElement.BackgroundColorProperty, look.Tint);
                 button.SetDynamicResource(Button.TextColorProperty, look.Ink);
                 if (q.Suggested)

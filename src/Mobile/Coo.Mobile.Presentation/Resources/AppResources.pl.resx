@@ -530,7 +530,7 @@ Jeśli link nie otworzy Mochi, przejdź w Mochi do Ustawienia → Rodzina → Do
   <data name="Kind.SleepPlan" xml:space="preserve"><value>Plan snu</value></data>
   <data name="Kind.Solids" xml:space="preserve"><value>Posiłek stały</value></data>
   <data name="Kind.Temperature" xml:space="preserve"><value>Temperatura</value></data>
-  <data name="Kind.Tummy" xml:space="preserve"><value>Leżenie na brzuszku</value></data>
+  <data name="Kind.Tummy" xml:space="preserve"><value>Na brzuszku</value></data>
   <data name="Kind.Vaccine" xml:space="preserve"><value>Szczepienie</value></data>
   <data name="Kind.Visit" xml:space="preserve"><value>Wizyta lekarska</value></data>
   <data name="Loading.Family" xml:space="preserve"><value>Wczytuję dziennik Twojej rodziny…</value></data>

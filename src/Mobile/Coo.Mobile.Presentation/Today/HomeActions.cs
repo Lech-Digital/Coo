@@ -213,6 +213,8 @@ public sealed class HomeActions(LogEntry log, ReviseEntry revise, TimeProvider t
         if (RunningEntry(id)?.Details is Coo.Domain.CareLog.Kinds.Development.TummyDetails && AsksHowLong(id, () => EndSessionAsync(id)))
             return;
         var end = EndOf(id);
+        var what = RunningEntry(id)?.Details is Coo.Domain.CareLog.Kinds.Development.TummyDetails ? "Kind.Tummy"
+            : yield is null && !IsPump(id) ? "Action.WokeUp" : "Kind.Pump";
         if (yield is not null)
         {
             var withYield = await revise.ExecuteAsync(id, (e, v, now) => e.Revise<PumpDetails>(d => d.WithYield(yield), v, now), CancellationToken.None);
@@ -227,7 +229,7 @@ public sealed class HomeActions(LogEntry log, ReviseEntry revise, TimeProvider t
         {
             var range = TimeRange.Create(((SessionTiming)e.Timing).Range.Start, end);
             return range.IsFailure ? range : e.Retime(EntryTiming.Session(range.Value), v, now);
-        }, Strings.Get(yield is null && !IsPump(id) ? "Action.WokeUp" : "Kind.Pump"));
+        }, Strings.Get(what));
     }
 
     /// <summary>Set by Today: which running entries are pumping sessions, for the toast text.</summary>

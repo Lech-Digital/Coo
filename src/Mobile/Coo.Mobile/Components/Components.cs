@@ -99,7 +99,7 @@ public sealed class LogTile : ContentView
         if (split > 0)
         {
             stack.Add(Ui.Text(lastAt[..split], "Meta", look.Ink).Tap(l => { l.LineBreakMode = LineBreakMode.TailTruncation; l.FontSize = 13; }));
-            stack.Add(Ui.Text(lastAt[(split + 3)..], "Meta", look.Ink).Tap(l => { l.LineBreakMode = LineBreakMode.TailTruncation; l.FontSize = 13; }));
+            stack.Add(Ui.Text(lastAt[(split + 3)..], "Meta", look.Ink).Tap(l => { l.MaxLines = 2; l.LineBreakMode = LineBreakMode.WordWrap; l.FontSize = 13; }));
         }
         else
         {

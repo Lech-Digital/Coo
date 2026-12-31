@@ -133,7 +133,7 @@ public sealed class MilkStashPage : ContentPage
         }
         else if (_model.CanChange)
         {
-            var buttons = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap };
+            var buttons = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap, AlignItems = Microsoft.Maui.Layouts.FlexAlignItems.Start };
             if (bag.Freshness != MilkFreshness.Expired)
                 buttons.Add(Button(Strings.Get("Stash.Use"), "PrimaryButton", () => _model.ChangeAsync(bag.Id, MilkBagChange.Use)));
             if (bag.Place == MilkPlace.Fridge && !bag.IsThawed && bag.Freshness != MilkFreshness.Expired)
@@ -169,7 +169,7 @@ public sealed class MilkStashPage : ContentPage
         form.Add(Ui.Text(Strings.Get("Stash.Number"), "Meta", "Ink2"));
         form.Add(number);
         form.Add(label);
-        var buttons = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap };
+        var buttons = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap, AlignItems = Microsoft.Maui.Layouts.FlexAlignItems.Start };
         buttons.Add(Button(Strings.Get("Stash.Save"), "PrimaryButton", _model.SaveEditAsync));
         buttons.Add(Button(Strings.Get("Action.Cancel"), "GhostButton", () =>
         {
@@ -235,7 +235,7 @@ public sealed class MilkStashPage : ContentPage
     /// <summary>Bag, bottle or container: the chosen one filled, the others outlined, like the fridge and freezer choice.</summary>
     private static FlexLayout ContainerChoice(MilkContainer current, Action<MilkContainer> choose)
     {
-        var row = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap };
+        var row = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap, AlignItems = Microsoft.Maui.Layouts.FlexAlignItems.Start };
         foreach (var container in Enum.GetValues<MilkContainer>())
         {
             var chosen = container;
@@ -251,7 +251,7 @@ public sealed class MilkStashPage : ContentPage
 
     private static Button Button(string text, string style, Func<Task> action)
     {
-        var button = new Button { Text = text, Margin = new Thickness(0, 4, 8, 0) };
+        var button = new Button { Text = text, Margin = new Thickness(0, 0, 8, 8) };
         button.SetDynamicResource(StyleProperty, style);
         // Never narrower than its word: a row that is full goes on in the next line.
         button.LineBreakMode = LineBreakMode.NoWrap;
