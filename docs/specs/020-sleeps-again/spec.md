@@ -4,6 +4,9 @@ Status: Accepted
 
 Date: 2026-12-10
 
+Update, 2026-12-31 (1.15.1): the owner took "Sleeps again" off the app (the card, the night button, the notification and the
+widget slot, §3): it got in the way after every waking. Saved wakes, sleep merging and the "woke once" text stay.
+
 ## 1. Why
 
 A baby who stirs between sleep cycles is often back asleep within minutes. Parents tap "Woke up", the baby settles,

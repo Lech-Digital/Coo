@@ -60,9 +60,15 @@ public sealed class Formats(bool is24Hour, VolumeUnit unit)
     }
 
     /// <summary>"120 ml", or "4 oz" in an ounces household.</summary>
-    public string Volume(Volume volume) => unit == VolumeUnit.Ounces
-        ? $"{Math.Round(volume.Ounces, 1).ToString("0.#", Strings.Culture)} {Strings.Get("Unit.Oz")}"
-        : $"{Math.Round(volume.Millilitres).ToString("0", Strings.Culture)} {Strings.Get("Unit.Ml")}";
+    public string Volume(Volume volume) => Millilitres(volume.Millilitres);
+
+    /// <summary>
+    /// A total over a day or an average, in the household's unit. Not a <see cref="Coo.Domain.CareLog.Volume"/>: that is one
+    /// bottle or one pumping, at most a litre, and a day can be more.
+    /// </summary>
+    public string Millilitres(decimal millilitres) => unit == VolumeUnit.Ounces
+        ? $"{Math.Round(millilitres / Coo.Domain.CareLog.Volume.MillilitresPerUsFluidOunce, 1).ToString("0.#", Strings.Culture)} {Strings.Get("Unit.Oz")}"
+        : $"{Math.Round(millilitres).ToString("0", Strings.Culture)} {Strings.Get("Unit.Ml")}";
 
     public static string Side(BreastSide side, bool shortForm) =>
         Strings.Get(shortForm ? (side == BreastSide.Left ? "Side.L" : "Side.R") : (side == BreastSide.Left ? "Side.Left" : "Side.Right"));

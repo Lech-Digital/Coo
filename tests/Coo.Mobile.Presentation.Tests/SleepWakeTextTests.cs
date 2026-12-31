@@ -15,9 +15,9 @@ using NSubstitute;
 
 namespace Coo.Mobile.Presentation.Tests;
 
-/// <summary>Spec 020: "Sleeps again" on Today, by night and in the notification; a sleep's title names its wakes.</summary>
+/// <summary>Spec 020: a sleep's title names its wakes, and its clock skips them. "Sleeps again" is no longer offered (1.15.1).</summary>
 [Collection(nameof(StringsState))]
-public sealed class SleepsAgainTests : IDisposable
+public sealed class SleepWakeTextTests : IDisposable
 {
     private static readonly DateTimeOffset Now = new(2026, 10, 1, 14, 0, 0, TimeSpan.FromHours(2));
     private static readonly HouseholdId Household = new(Guid.Parse("7a1c0000-0000-7000-8000-0000000000a1"));
@@ -29,7 +29,7 @@ public sealed class SleepsAgainTests : IDisposable
     private readonly IVersionClock _clock = Substitute.For<IVersionClock>();
     private long _wall = 10;
 
-    public SleepsAgainTests()
+    public SleepWakeTextTests()
     {
         Strings.Use(new LanguagePreference("en"), null);
         _clock.NextAsync(Arg.Any<CancellationToken>()).Returns(_ => new HlcStamp(++_wall, 0, Device));
@@ -74,72 +74,6 @@ public sealed class SleepsAgainTests : IDisposable
     }
 
     [Fact]
-    public void Section_WokeTwentySecondsAgo_SaysZeroMinutesAsAwakeForDoes()
-    {
-        // Arrange: seen on the emulator, "Woke at … · 1 m ago" under "Awake for 0 m".
-        var section = new SleepsAgainSection(Actions());
-        var sleep = Sleep(Now.AddHours(-2), Now.AddSeconds(-20));
-
-        // Act
-        section.Update(Snapshot(Summary(sleep, []), PaletteKind.Day, Now));
-
-        // Assert
-        section.Title.Should().EndWith(" · 0 m ago");
-    }
-
-    [Fact]
-    public void Section_JustWoke_ShowsTheCardForThirtyMinutes()
-    {
-        // Arrange
-        var section = new SleepsAgainSection(Actions());
-        var sleep = Sleep(Now.AddHours(-2), Now.AddMinutes(-6));
-
-        // Act
-        section.Update(Snapshot(Summary(sleep, []), PaletteKind.Day, Now));
-
-        // Assert
-        section.IsShown.Should().BeTrue();
-        section.Title.Should().Be($"Woke at {Hm(Now.AddMinutes(-6))} · 6 m ago");
-        section.Button.Should().Be("Sleeps again");
-
-        // Act: past the window, or once a new sleep runs.
-        section.Update(Snapshot(Summary(sleep, []), PaletteKind.Day, Now.AddMinutes(25)));
-        section.IsShown.Should().BeFalse();
-        section.Update(Snapshot(Summary(sleep, [Sleep(Now.AddMinutes(-1), null)]), PaletteKind.Day, Now));
-        section.IsShown.Should().BeFalse();
-    }
-
-    [Fact]
-    public async Task Section_Tap_ContinuesTheSameSleepWithTheWake()
-    {
-        // Arrange
-        var sleep = Sleep(Now.AddHours(-2), Now.AddMinutes(-6));
-        _store.FindAsync(sleep.Id, Arg.Any<CancellationToken>()).Returns(new LiveEntry(sleep));
-        var section = new SleepsAgainSection(Actions());
-        section.Update(Snapshot(Summary(sleep, []), PaletteKind.Day, Now));
-
-        // Act
-        await section.Command.ExecuteAsync(null);
-
-        // Assert
-        await _store.Received(1).SaveAsync(Arg.Is<CareEntry>(e => e.Id == sleep.Id && e.Timing.IsInProgress
-            && ((SleepDetails)e.Details).Wakes.Count == 1), Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public void Night_JustWoke_OffersSleepsAgainRinged()
-    {
-        // Arrange
-        var section = new NightSection(Actions());
-
-        // Act
-        section.Update(Snapshot(Summary(Sleep(Now.AddHours(-2), Now.AddMinutes(-3)), []), PaletteKind.Night, Now));
-
-        // Assert
-        section.Quick.Should().Contain(q => q.Label == "Sleeps again" && q.Suggested);
-    }
-
-    [Fact]
     public void Running_SleepWithAWake_CountsOnlyTheTimeAsleep()
     {
         // Arrange: asleep since 12:00, awake 13:00–13:10, asleep again since.
@@ -156,7 +90,7 @@ public sealed class SleepsAgainTests : IDisposable
     }
 
     [Fact]
-    public void Notification_JustWoke_OffersSleepsAgainUntilTheWindowEnds_AndTheSleepClockSkipsTheWake()
+    public void Notification_JustWoke_ShowsNothing_AndTheSleepClockSkipsTheWake()
     {
         // Arrange
         var woke = Sleep(Now.AddHours(-2), Now.AddMinutes(-10));
@@ -167,19 +101,14 @@ public sealed class SleepsAgainTests : IDisposable
         var asleep = ReminderRefresher.Running(Summary(null, [running]), Ml, TimeZoneInfo.Utc, Now);
 
         // Assert
-        var timer = afterWaking.Should().ContainSingle().Which;
-        timer.Kind.Should().Be(RunningKind.JustWoke);
-        timer.Lasts.Should().Be(TimeSpan.FromMinutes(20));
+        afterWaking.Should().BeEmpty();
         asleep.Should().ContainSingle().Which.Since.Should().Be(Now.AddMinutes(-50));
     }
-
-    /// <summary>The time as the phone shows it: in the phone's zone, which a test run cannot fix (TZ=UTC in CI).</summary>
-    private static string Hm(DateTimeOffset at) => at.ToLocalTime().ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
 
     private HomeActions Actions()
     {
         var time = new FixedTime(Now);
-        return new HomeActions(new LogEntry(_store, _clock, time), new ReviseEntry(_store, _clock, time), time, null, new SleepAgain(_store, _clock, time))
+        return new HomeActions(new LogEntry(_store, _clock, time), new ReviseEntry(_store, _clock, time), time)
         {
             Context = new HomeContext(Household, Baby),
         };

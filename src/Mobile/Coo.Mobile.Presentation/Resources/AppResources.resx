@@ -548,10 +548,6 @@ If the link doesn't open Mochi, go to Settings → Family → Join a family in M
   <data name="Sleep.MergeRefused" xml:space="preserve"><value>These sleeps can't be merged any more.</value></data>
   <data name="Sleep.Wakes.one" xml:space="preserve"><value>woke once for {1}</value></data>
   <data name="Sleep.Wakes.other" xml:space="preserve"><value>woke {0} times · {1} awake</value></data>
-  <data name="SleepsAgain.Hint" xml:space="preserve"><value>Fell back asleep? Keep it one sleep: the time awake is not counted as sleep.</value></data>
-  <data name="SleepsAgain.Woke" xml:space="preserve"><value>Woke at {0} · {1} ago</value></data>
-  <data name="Timers.JustWoke" xml:space="preserve"><value>Woke up at {0}</value></data>
-  <data name="Timers.JustWokeText" xml:space="preserve"><value>Asleep again? Tap Sleeps again.</value></data>
   <data name="Toast.SleepsMerged" xml:space="preserve"><value>Merged into one sleep</value></data>
   <data name="Today.BackToSleep" xml:space="preserve"><value>Back to sleep {0}</value></data>
   <data name="Night.LastFeed" xml:space="preserve"><value>Last feed</value></data>

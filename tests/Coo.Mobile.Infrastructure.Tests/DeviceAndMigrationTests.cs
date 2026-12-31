@@ -6,6 +6,20 @@ namespace Coo.Mobile.Infrastructure.Tests;
 public sealed class DeviceAndMigrationTests
 {
     [Fact]
+    public async Task Startup_TwoAtOnce_BothFindTheDatabaseReady()
+    {
+        // Arrange: after an update the background sync and the first page can start together.
+        await using var db = await TestDatabase.CreateAsync("1.0.0");
+        using var startup = new AppStartup(db.Database, new DataMigrationRunner([], db.Time), db.Device, "1.0.1");
+
+        // Act
+        var results = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Task.Run(() => startup.RunAsync(CancellationToken.None))));
+
+        // Assert
+        results.Should().OnlyContain(r => r == Coo.Mobile.Application.CareLog.StartupResult.Ready);
+    }
+
+    [Fact]
     public async Task VersionClock_AcrossRestarts_KeepsIncreasing()
     {
         // Arrange

@@ -466,8 +466,17 @@ public sealed class StartupPage : ContentPage
     /// </summary>
     private async Task PrewarmTabsAsync()
     {
-        await _services.GetRequiredService<Coo.Mobile.Presentation.Log.LogViewModel>().RefreshAsync();
-        await _services.GetRequiredService<Coo.Mobile.Presentation.Settings.SettingsViewModel>().RefreshAsync();
+        try
+        {
+            await _services.GetRequiredService<Coo.Mobile.Presentation.Log.LogViewModel>().RefreshAsync();
+            await _services.GetRequiredService<Coo.Mobile.Presentation.Settings.SettingsViewModel>().RefreshAsync();
+        }
+#pragma warning disable CA1031 // Only a head start: the tab loads by itself when it is opened. Thrown on, it ended the app at start.
+        catch (Exception e)
+#pragma warning restore CA1031
+        {
+            global::Android.Util.Log.Warn("Coo", $"Tabs not loaded ahead: {e}");
+        }
 
         // Whether the family on screen has Premium (ADR 0004), in the background; again on resume and on sign-in (App).
         _ = Task.Run(async () =>

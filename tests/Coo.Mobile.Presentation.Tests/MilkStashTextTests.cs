@@ -65,6 +65,21 @@ public sealed class MilkStashTextTests : IDisposable
         plurals.Should().OnlyContain(p => !p.Contains("Stash.", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [MemberData(nameof(Languages))]
+    public void AddedText_FridgeAndFreezer_NamesTheContainerInEveryLanguage(string language)
+    {
+        // Arrange: after a pumping the container was left out, and formatting the text ended the app (1.14.0).
+        Strings.Use(new LanguagePreference(language), null);
+        var amount = Volume.FromMillilitres(110).Value;
+
+        // Act
+        var texts = new[] { MilkPlace.Fridge, MilkPlace.Freezer }.Select(p => MilkStashViewModel.AddedText(MilkBagDetails.Create(amount, p).Value, Ml)).ToList();
+
+        // Assert
+        texts.Should().OnlyContain(t => t.Contains("110", StringComparison.Ordinal) && !t.Contains('{'));
+    }
+
     [Fact]
     public void Lines_AStashWithAnOldFridgeBag_TotalsWarnsAndShowsOnToday()
     {

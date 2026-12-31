@@ -109,7 +109,6 @@ public sealed class HomeWidget : IHomeWidget
         var feeding = running.Any(k => k is RunningKind.FeedLeft or RunningKind.FeedRight);
         var paused = running.Contains(RunningKind.FeedPaused);
         var sleeping = running.Contains(RunningKind.Sleep);
-        var justWoke = running.Contains(RunningKind.JustWoke);
         var pumping = running.Contains(RunningKind.Pump);
         string L(string key, string fallback) => stored.Label(key, fallback);
 
@@ -119,7 +118,7 @@ public sealed class HomeWidget : IHomeWidget
             feeding ? (QuickAction.PauseFeed, L(WidgetLabels.Pause, "Pause"), "feed") : (QuickAction.FeedRight, L(WidgetLabels.FeedRight, "Right"), "feed"),
             feeding || paused ? (QuickAction.StopFeed, L(WidgetLabels.Stop, "Stop"), "feed")
                 : sleeping ? (QuickAction.WokeUp, L(WidgetLabels.WokeUp, "Woke up"), "sleep")
-                : justWoke ? (QuickAction.SleepAgain, L(WidgetLabels.SleepAgain, "Sleeps again"), "sleep") : (QuickAction.Sleep, L(WidgetLabels.Sleep, "Sleep"), "sleep"),
+                : (QuickAction.Sleep, L(WidgetLabels.Sleep, "Sleep"), "sleep"),
             (QuickAction.Wet, L(WidgetLabels.Wet, "Wet"), "diaper"),
             (QuickAction.Dirty, L(WidgetLabels.Dirty, "Dirty"), "diaper"),
             pumping ? (QuickAction.StopPump, L(WidgetLabels.StopPump, "Stop pump"), "pump") : (QuickAction.Pump, L(WidgetLabels.Pump, "Pump"), "pump"),
@@ -315,8 +314,44 @@ public sealed class QuickActionReceiver : BroadcastReceiver
 /// <summary>What a process started for a widget, a notification or a background job needs before it composes words.</summary>
 internal static class Background
 {
+    /// <summary>The sync's share of the few seconds an alarm has.</summary>
+    private static readonly TimeSpan SyncFor = TimeSpan.FromSeconds(4);
+
+    /// <summary>
+    /// Whether a reminder that is about to show still asks for something. The log on this phone first; then a quick sync,
+    /// because the other parent may have done it a minute ago.
+    /// </summary>
+    public static async Task<bool> IsReminderStillDueAsync(string id, DateTimeOffset at, CancellationToken cancellationToken)
+    {
+        if (IPlatformApplication.Current?.Services is not { } services)
+            return true;
+        await PrepareAsync(services);
+        var reminders = services.GetRequiredService<Coo.Mobile.Presentation.Notifications.ReminderRefresher>();
+        if (!await reminders.IsStillDueAsync(id, at, cancellationToken))
+            return false;
+        try
+        {
+            await services.GetRequiredService<Coo.Mobile.Application.Sync.SyncEngine>().SyncNowAsync(cancellationToken).WaitAsync(SyncFor, cancellationToken);
+        }
+        catch (TimeoutException)
+        {
+            // Slow network: what this phone knows decides.
+        }
+
+        if (await reminders.IsStillDueAsync(id, at, cancellationToken))
+            return true;
+
+        // The other parent's entry moved the plan too: the next reminder counts from it.
+        await reminders.RefreshAsync(cancellationToken);
+        return false;
+    }
+
     public static async Task PrepareAsync(IServiceProvider services)
     {
+        // After an update this process can be the first of the new version, before the app was opened: the database is
+        // brought up to date here too, and never by two at once.
+        if (await services.GetRequiredService<IAppStartup>().RunAsync(CancellationToken.None) != StartupResult.Ready)
+            throw new InvalidOperationException("The database is from a newer version.");
         var language = services.GetRequiredService<Coo.Mobile.Presentation.Localization.LanguageController>();
         if (!language.IsStarted)
             await language.StartAsync(CultureInfo.CurrentUICulture, CancellationToken.None);

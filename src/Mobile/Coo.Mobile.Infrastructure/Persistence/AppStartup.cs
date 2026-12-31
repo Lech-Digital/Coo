@@ -7,11 +7,32 @@ namespace Coo.Mobile.Infrastructure.Persistence;
 /// Everything that runs once before the first page (Spec 004 §7): schema migrations, data migrations, the
 /// integrity scan once per app version, and the device identity.
 /// </summary>
-internal sealed class AppStartup(LocalDatabase database, DataMigrationRunner dataMigrations, DeviceState device, string appVersion) : IAppStartup
+internal sealed class AppStartup(LocalDatabase database, DataMigrationRunner dataMigrations, DeviceState device, string appVersion) : IAppStartup, IDisposable
 {
     private const int ScanBatchSize = 500;
 
+    private readonly SemaphoreSlim _gate = new(1, 1);
+
+    public void Dispose() => _gate.Dispose();
+
+    /// <summary>
+    /// One at a time: after an update the background sync and the first page can both be here, and two migrating the same
+    /// database would fail one of them. The second finds everything done.
+    /// </summary>
     public async Task<StartupResult> RunAsync(CancellationToken cancellationToken)
+    {
+        await _gate.WaitAsync(cancellationToken);
+        try
+        {
+            return await RunOnceAsync(cancellationToken);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private async Task<StartupResult> RunOnceAsync(CancellationToken cancellationToken)
     {
         await using var connection = await database.OpenAsync(cancellationToken);
         try

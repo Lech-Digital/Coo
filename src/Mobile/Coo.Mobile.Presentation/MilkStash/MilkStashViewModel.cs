@@ -155,8 +155,7 @@ public sealed partial class MilkStashViewModel(
 
         ResetForm();
         var details = (MilkBagDetails)result.Value.Details;
-        Added = Strings.Format(details.Place == MilkPlace.Freezer ? "Stash.AddedFreezer" : "Stash.AddedFridge", details.Number ?? 0, _formats.Volume(details.Volume),
-            ContainerName(details.Container));
+        Added = AddedText(details, _formats);
         await LoadAsync();
         return true;
     }
@@ -176,6 +175,15 @@ public sealed partial class MilkStashViewModel(
     public void ChooseContainer(MilkContainer container) => Container = container;
 
     /// <summary>"Bag", "Bottle" or "Container", in the app's language.</summary>
+    /// <summary>"In the fridge as number 12", with the amount and what to write it on: from the stash page and after a pumping.</summary>
+    public static string AddedText(MilkBagDetails details, Formats formats)
+    {
+        ArgumentNullException.ThrowIfNull(details);
+        ArgumentNullException.ThrowIfNull(formats);
+        return Strings.Format(details.Place == MilkPlace.Freezer ? "Stash.AddedFreezer" : "Stash.AddedFridge",
+            details.Number ?? 0, formats.Volume(details.Volume), ContainerName(details.Container));
+    }
+
     public static string ContainerName(MilkContainer container) => Strings.Get($"Stash.Container.{container}");
 
     /// <summary>Opens a bag's edit with what it holds now.</summary>

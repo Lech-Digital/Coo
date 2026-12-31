@@ -548,10 +548,6 @@ Als de link Mochi niet opent, ga in Mochi naar Instellingen → Gezin → Aanslu
   <data name="Sleep.MergeRefused" xml:space="preserve"><value>Deze slaap kan niet meer worden samengevoegd.</value></data>
   <data name="Sleep.Wakes.one" xml:space="preserve"><value>{0} keer wakker, {1}</value></data>
   <data name="Sleep.Wakes.other" xml:space="preserve"><value>{0} keer wakker · samen {1}</value></data>
-  <data name="SleepsAgain.Hint" xml:space="preserve"><value>Weer in slaap gevallen? Het blijft één slaap: de wakkere tijd telt niet als slaap.</value></data>
-  <data name="SleepsAgain.Woke" xml:space="preserve"><value>Wakker om {0} · {1} geleden</value></data>
-  <data name="Timers.JustWoke" xml:space="preserve"><value>Wakker geworden om {0}</value></data>
-  <data name="Timers.JustWokeText" xml:space="preserve"><value>Weer in slaap? Tik op ‘Slaapt weer’.</value></data>
   <data name="Toast.SleepsMerged" xml:space="preserve"><value>Samengevoegd tot één slaap</value></data>
   <data name="Today.BackToSleep" xml:space="preserve"><value>Slaapt {0} weer</value></data>
   <data name="Night.LastFeed" xml:space="preserve"><value>Laatste voeding</value></data>

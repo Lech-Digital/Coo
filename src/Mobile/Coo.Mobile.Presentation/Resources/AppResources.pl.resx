@@ -575,10 +575,6 @@ Jeśli link nie otworzy Mochi, przejdź w Mochi do Ustawienia → Rodzina → Do
   <data name="Sleep.Wakes.few" xml:space="preserve"><value>{0} pobudki · razem {1}</value></data>
   <data name="Sleep.Wakes.many" xml:space="preserve"><value>{0} pobudek · razem {1}</value></data>
   <data name="Sleep.Wakes.one" xml:space="preserve"><value>{0} pobudka na {1}</value></data>
-  <data name="SleepsAgain.Hint" xml:space="preserve"><value>Znowu śpi? Zostaje jeden sen: czas czuwania nie liczy się jako sen.</value></data>
-  <data name="SleepsAgain.Woke" xml:space="preserve"><value>Pobudka o {0} · {1} temu</value></data>
-  <data name="Timers.JustWoke" xml:space="preserve"><value>Pobudka o {0}</value></data>
-  <data name="Timers.JustWokeText" xml:space="preserve"><value>Znowu śpi? Stuknij „Znowu śpi”.</value></data>
   <data name="Toast.SleepsMerged" xml:space="preserve"><value>Połączono w jeden sen</value></data>
   <data name="Today.BackToSleep" xml:space="preserve"><value>Zaśnie {0}</value></data>
   <data name="Night.LastFeed" xml:space="preserve"><value>Ostatnie karmienie</value></data>

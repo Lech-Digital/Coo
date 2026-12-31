@@ -59,6 +59,42 @@ public class MainActivity : MauiAppCompatActivity
             Offer(Intent);
     }
 
+    /// <summary>
+    /// Shell's fragments go first, while the window's services still live. MAUI disposes those services and only then lets
+    /// Android destroy the fragments, whose <c>ShellFragmentContainer.OnDestroy</c> asks for them: an
+    /// ObjectDisposedException that ended the app whenever Android closed the window (an update from Google Play, Mochi
+    /// swiped away from Recents). Reproduced on the emulator, 2026-12-31.
+    /// </summary>
+    protected override void OnDestroy()
+    {
+        try
+        {
+            if (SupportFragmentManager is { IsDestroyed: false, Fragments: { Count: > 0 } open } fragments
+                && fragments.BeginTransaction() is { } transaction)
+            {
+                foreach (var fragment in open)
+                    transaction.Remove(fragment);
+                transaction.CommitNowAllowingStateLoss();
+            }
+        }
+#pragma warning disable CA1031 // The window is going either way.
+        catch (Exception e)
+#pragma warning restore CA1031
+        {
+            global::Android.Util.Log.Warn("Coo", $"Fragments not removed: {e.GetType().Name}");
+        }
+
+        try
+        {
+            base.OnDestroy();
+        }
+        catch (ObjectDisposedException e)
+        {
+            // Android's own part of the teardown has run by now; what is left belongs to a window nobody sees.
+            global::Android.Util.Log.Warn("Coo", $"Window teardown: {e.ObjectName}");
+        }
+    }
+
     protected override void OnNewIntent(Intent? intent)
     {
         base.OnNewIntent(intent);

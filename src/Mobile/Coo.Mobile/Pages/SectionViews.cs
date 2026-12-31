@@ -133,7 +133,6 @@ internal static class SectionViews
         DueDateSection s => Live(s, () => DueDate(s)),
         StatusHeroSection s => Live(s, () => Hero(s), nameof(StatusHeroSection.Eyebrow), nameof(StatusHeroSection.Value), nameof(StatusHeroSection.Context)),
         RunningSection s => Live(s, () => RunningCards(s.Items, night: false, host)),
-        SleepsAgainSection s => Live(s, () => SleepsAgain(s)),
         AttentionSection s => Live(s, () => Attention(s, host)),
         LogTilesSection s => Live(s, () => Tiles(s, host)),
         NextUpSection s => Live(s, () => NextUp(s, host)),
@@ -339,34 +338,6 @@ internal static class SectionViews
         grid.Add(mochi, 0);
         grid.Add(text, 1);
         return new Card(grid).Tap(c => c.Margin = new Thickness(PageFrame.Side, 12, PageFrame.Side, 0));
-    }
-
-    /// <summary>
-    /// Right after "Woke up" (Spec 020 §3): when she woke, how long ago, and one big "Sleeps again" that keeps it one sleep.
-    /// In the sleep colour, under the status card, for half an hour.
-    /// </summary>
-    private static View SleepsAgain(SleepsAgainSection s)
-    {
-        if (!s.IsShown)
-            return new ContentView();
-        var look = EventAppearance.For("sleep");
-        var dot = new Ellipse { WidthRequest = 8, HeightRequest = 8, VerticalOptions = LayoutOptions.Center };
-        dot.SetDynamicResource(Shape.FillProperty, look.Mark + "Brush");
-        var title = Ui.Text(s.Title, "BodyStrong");
-        title.VerticalOptions = LayoutOptions.Center;
-        var button = new Button { Text = s.Button, Command = s.Command };
-        button.SetDynamicResource(VisualElement.StyleProperty, "PrimaryButton");
-        var stack = new VerticalStackLayout
-        {
-            Spacing = 10,
-            Children =
-            {
-                new HorizontalStackLayout { Spacing = 8, Children = { dot, title } },
-                Ui.Text(s.Hint, "Meta", "Ink2"),
-                button,
-            },
-        };
-        return new Card(stack).Tap(c => c.Margin = new Thickness(PageFrame.Side, 12, PageFrame.Side, 0));
     }
 
     internal static View RunningCards(IReadOnlyList<RunningItem> items, bool night, SectionHost host)
@@ -906,22 +877,12 @@ internal static class SectionViews
         // "Woke up" is already on the sleep's own card: no second one under the quick buttons.
         var sleeping = s.Timers.Any(t => t.KindCode == "sleep");
         var buttons = s.Quick.Where(q => !(sleeping && q.KindCode == "sleep")).ToList();
-        // Three to a row. "Sleeps again" (Spec 020 §3) takes a row of its own: its label does not fit a third of the
-        // width, and right after waking it is the one to find. A button alone on its row (sleep, Spec 009 §3.8) takes
-        // the whole row: a bigger target at 3 AM.
-        var rows = new List<List<QuickItem>>();
-        foreach (var q in buttons)
-        {
-            var alone = q.KindCode == "sleep" && q.Suggested;
-            if (alone || rows.Count == 0 || rows[^1].Count == 3 || (rows[^1] is [{ KindCode: "sleep", Suggested: true }]))
-                rows.Add([]);
-            rows[^1].Add(q);
-        }
-
+        // Three to a row. A button alone on its row (sleep, Spec 009 §3.8) takes the whole row: a bigger target at 3 AM.
+        var rows = buttons.Chunk(3).ToList();
         for (var r = 0; r < rows.Count; r++)
         {
             quick.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            for (var c = 0; c < rows[r].Count; c++)
+            for (var c = 0; c < rows[r].Length; c++)
             {
                 var q = rows[r][c];
                 var look = EventAppearance.For(q.KindCode);
@@ -930,13 +891,13 @@ internal static class SectionViews
                 button.SetDynamicResource(Button.TextColorProperty, look.Ink);
                 if (q.Suggested)
                 {
-                    // The next breast side, or "Sleeps again", ringed in the kind's colour.
+                    // The next breast side, ringed in the kind's colour.
                     button.BorderWidth = 2;
                     button.SetDynamicResource(Button.BorderColorProperty, look.Mark);
                 }
 
                 quick.Add(button, c, r);
-                if (rows[r].Count == 1)
+                if (rows[r].Length == 1)
                     Grid.SetColumnSpan(button, 3);
             }
         }

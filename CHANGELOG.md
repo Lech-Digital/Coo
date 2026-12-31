@@ -14,6 +14,25 @@ Every build that leaves this machine (Play upload, a phone other than the owner'
   Play's "What's new". That text, in all seven languages and ready to paste, goes in
   `store-assets/releases/<version>.md`.
 
+## 1.15.1 (code 37) — unreleased
+
+Crashes and notifications. No server change is needed.
+
+### Fixed
+- **Mochi stopped once after an update.** When Android closed the app's window (an update from Google Play, Mochi swiped
+  away from Recents) MAUI's Shell asked for services that were already gone. The window now goes down in order.
+- **Pumping into the milk stash** ended the app: the text about the new bag was missing the container.
+- **More than a litre in a day** (bottles, or the usual amount pumped) ended the app when it opened or on the Log tab.
+- **Notifications with two parents.** A reminder goes away once the feed, change, bath, dose or sleep it asks for is
+  logged, by either parent; when its time comes, Mochi first checks whether the other parent has just done it. The other
+  parent's running timers no longer appear on this phone's notification bar (the widget and Today still show them), and
+  a timer notification that was swiped away stays away.
+- After an update, background sync and the first screen can no longer prepare the database at the same time.
+
+### Removed
+- **"Sleeps again"**: the card on Today, the night button, the notification and the widget slot. Sleeps already saved with
+  wakes keep them.
+
 ## 1.15.0 (code 36) — 2026-12-30
 
 Recommending Mochi from the app, and a calmer first feed. No server change is needed.

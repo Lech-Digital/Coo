@@ -548,10 +548,6 @@ Se il link non apre Mochi, vai su Impostazioni → Famiglia → Unisciti a una f
   <data name="Sleep.MergeRefused" xml:space="preserve"><value>Questi sonni non si possono più unire.</value></data>
   <data name="Sleep.Wakes.one" xml:space="preserve"><value>{0} risveglio di {1}</value></data>
   <data name="Sleep.Wakes.other" xml:space="preserve"><value>{0} risvegli · {1} in tutto</value></data>
-  <data name="SleepsAgain.Hint" xml:space="preserve"><value>Di nuovo a nanna? Resta un unico sonno: il tempo di veglia non conta come sonno.</value></data>
-  <data name="SleepsAgain.Woke" xml:space="preserve"><value>Risveglio alle {0} · {1} fa</value></data>
-  <data name="Timers.JustWoke" xml:space="preserve"><value>Risveglio alle {0}</value></data>
-  <data name="Timers.JustWokeText" xml:space="preserve"><value>Di nuovo a nanna? Tocca «Si riaddormenta».</value></data>
   <data name="Toast.SleepsMerged" xml:space="preserve"><value>Uniti in un unico sonno</value></data>
   <data name="Today.BackToSleep" xml:space="preserve"><value>Si riaddormenta {0}</value></data>
   <data name="Night.LastFeed" xml:space="preserve"><value>Ultima poppata</value></data>

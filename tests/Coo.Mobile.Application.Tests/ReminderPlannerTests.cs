@@ -255,6 +255,115 @@ public sealed class ReminderPlannerTests
         later.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData(-181, true)] // Nobody has fed since.
+    [InlineData(-10, false)] // The other parent fed ten minutes ago.
+    public void StillDue_Feed_UntilANewerFeedIsLogged(int fedMinutes, bool expected)
+    {
+        // Arrange
+        var today = Today(lastFeed: Entry(Bottle(), EntryTiming.Point(Now.AddMinutes(fedMinutes))));
+        var settings = ReminderSettings.Off with { FeedEvery = TimeSpan.FromHours(3) };
+
+        // Act
+        var due = ReminderPlanner.StillDue("feed", Now.AddMinutes(-1), today, settings, Zone, Now);
+
+        // Assert
+        due.Should().Be(expected);
+    }
+
+    [Fact]
+    public void StillDue_FeedRunning_IsAnswered()
+    {
+        // Arrange
+        var feed = Entry(BreastFeed.Start(BreastSide.Left, Now.AddMinutes(-2)), null);
+        var settings = ReminderSettings.Off with { FeedEvery = TimeSpan.FromHours(3) };
+
+        // Act
+        var due = ReminderPlanner.StillDue("feed", Now.AddMinutes(-5), Today([feed], lastFeed: feed), settings, Zone, Now);
+
+        // Assert
+        due.Should().BeFalse();
+    }
+
+    [Fact]
+    public void StillDue_Timer_OnlyWhileThatTimerRuns()
+    {
+        // Arrange
+        var feed = Entry(BreastFeed.Start(BreastSide.Left, Now.AddMinutes(-50)), null);
+        var settings = ReminderSettings.Off with { TimerRunning = true };
+        var id = $"timer:{feed.Id.Value}";
+
+        // Act
+        var running = ReminderPlanner.StillDue(id, Now.AddMinutes(-5), Today([feed]), settings, Zone, Now);
+        var stopped = ReminderPlanner.StillDue(id, Now.AddMinutes(-5), Today(), settings, Zone, Now);
+
+        // Assert
+        (running, stopped).Should().Be((true, false));
+    }
+
+    [Fact]
+    public void StillDue_Nap_UntilAsleepSleptOrLongPast()
+    {
+        // Arrange: reminded half an hour ago, awake for two hours.
+        var settings = ReminderSettings.Off with { NapWindow = true };
+        var at = Now.AddMinutes(-30);
+        var asleep = Entry(new SleepDetails(), EntryTiming.Session(TimeRange.Open(Now.AddMinutes(-3))));
+        bool Due(TodaySummary today, DateTimeOffset now) => ReminderPlanner.StillDue("nap", at, today, settings, Zone, now);
+
+        // Act and assert
+        Due(Today(awakeSince: Now.AddHours(-2)), Now).Should().BeTrue();
+        Due(Today([asleep], awakeSince: Now.AddHours(-2)), Now).Should().BeFalse();
+        Due(Today(awakeSince: Now.AddMinutes(-5)), Now).Should().BeFalse();
+        Due(Today(awakeSince: Now.AddHours(-2)), Now.AddHours(3)).Should().BeFalse();
+    }
+
+    [Fact]
+    public void StillDue_DiaperBathAndMedicine_UntilLoggedAfterwards()
+    {
+        // Arrange: a dose at 13:30, a bath at 13:00, a diaper check at 13:00 (three hours after 10:00).
+        var settings = ReminderSettings.Off with
+        {
+            DiaperEvery = TimeSpan.FromHours(3),
+            BathEveryDays = 1,
+            Medicines = [new MedicineReminder("Vitamin D", null, [new TimeOnly(13, 30)])],
+        };
+        var slot = Now.AddMinutes(-30);
+        var dose = $"med:0:{slot.ToUnixTimeSeconds()}";
+        var before = Today(
+            lastDiaper: Entry(new DiaperDetails(DiaperContents.Wet), EntryTiming.Point(Now.AddHours(-4))),
+            lastBath: Entry(new BathDetails(), EntryTiming.Point(Now.AddDays(-1))),
+            medicines: [Entry(MedicineDetails.Create("Vitamin D", null).Value, EntryTiming.Point(slot.AddDays(-1)))]);
+        var after = Today(
+            lastDiaper: Entry(new DiaperDetails(DiaperContents.Wet), EntryTiming.Point(Now.AddMinutes(-2))),
+            lastBath: Entry(new BathDetails(), EntryTiming.Point(Now.AddMinutes(-2))),
+            medicines: [Entry(MedicineDetails.Create("Vitamin D", null).Value, EntryTiming.Point(Now.AddMinutes(-2)))]);
+        bool[] Due(TodaySummary today) =>
+        [
+            ReminderPlanner.StillDue("diaper", Now.AddHours(-1), today, settings, Zone, Now),
+            ReminderPlanner.StillDue("bath", Now.AddHours(-1), today, settings, Zone, Now),
+            ReminderPlanner.StillDue(dose, slot, today, settings, Zone, Now),
+        ];
+
+        // Act and assert
+        Due(before).Should().OnlyContain(d => d);
+        Due(after).Should().OnlyContain(d => !d);
+    }
+
+    [Fact]
+    public void StillDue_ReminderTurnedOff_IsAnswered()
+    {
+        // Arrange
+        var today = Today(lastFeed: Entry(Bottle(), EntryTiming.Point(Now.AddHours(-5))));
+        List<string> ids = ["feed", "timer:x", "nap", "diaper", "bath", "med:0:1"];
+
+        // Act
+        var due = ids
+            .Where(id => ReminderPlanner.StillDue(id, Now, today, ReminderSettings.Off, Zone, Now));
+
+        // Assert
+        due.Should().BeEmpty();
+    }
+
     private static BottleFeed Bottle() => BottleFeed.Of(Milk.Formula, Volume.FromMillilitres(120).Value).Value;
 
     private static TodaySummary Today(

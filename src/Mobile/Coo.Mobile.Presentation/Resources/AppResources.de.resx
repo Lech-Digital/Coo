@@ -548,10 +548,6 @@ Wenn der Link Mochi nicht öffnet, geh in Mochi zu Einstellungen → Familie →
   <data name="Sleep.MergeRefused" xml:space="preserve"><value>Diese Schlafphasen lassen sich nicht mehr zusammenführen.</value></data>
   <data name="Sleep.Wakes.one" xml:space="preserve"><value>einmal {1} wach</value></data>
   <data name="Sleep.Wakes.other" xml:space="preserve"><value>{0}-mal wach · {1}</value></data>
-  <data name="SleepsAgain.Hint" xml:space="preserve"><value>Wieder eingeschlafen? Es bleibt ein Schlaf: Die Wachzeit zählt nicht als Schlaf.</value></data>
-  <data name="SleepsAgain.Woke" xml:space="preserve"><value>Aufgewacht um {0} · vor {1}</value></data>
-  <data name="Timers.JustWoke" xml:space="preserve"><value>Aufgewacht um {0}</value></data>
-  <data name="Timers.JustWokeText" xml:space="preserve"><value>Wieder eingeschlafen? Tippe auf „Schläft wieder“.</value></data>
   <data name="Toast.SleepsMerged" xml:space="preserve"><value>Zu einem Schlaf zusammengeführt</value></data>
   <data name="Today.BackToSleep" xml:space="preserve"><value>Schläft {0} wieder ein</value></data>
   <data name="Night.LastFeed" xml:space="preserve"><value>Letzte Mahlzeit</value></data>

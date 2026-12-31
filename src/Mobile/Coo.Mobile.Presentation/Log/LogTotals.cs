@@ -29,7 +29,7 @@ public static class LogTotals
             "feeding" => Math.Round(logged.Average(d => d.Feeds)).ToString("0", Strings.Culture),
             "diaper" => Math.Round(logged.Average(d => d.Diapers)).ToString("0", Strings.Culture),
             "sleep" => Formats.Duration(TimeSpan.FromTicks((long)logged.Average(d => d.Sleep.Ticks))),
-            "pump" when pumpedMl > 0 => formats.Volume(Coo.Domain.CareLog.Volume.FromMillilitres(pumpedMl).Value),
+            "pump" when pumpedMl > 0 => formats.Millilitres(pumpedMl),
             _ => null,
         };
 
@@ -41,7 +41,7 @@ public static class LogTotals
                 ( > 0, _) => Strings.Format("Totals.BreastOnly", day.BreastFeeds),
                 (_, > 0) => Strings.Format("Totals.BottleOnly", day.Bottles),
                 _ => "",
-            } + (day.BottleMl > 0 ? ", " + formats.Volume(Coo.Domain.CareLog.Volume.FromMillilitres(day.BottleMl).Value) : ""),
+            } + (day.BottleMl > 0 ? ", " + formats.Millilitres(day.BottleMl) : ""),
             "diaper" when day.Diapers > 0 => Strings.Format("Totals.DiaperSplit", day.Wet, day.Dirty),
             "sleep" when day.Sleeps > 0 => Strings.Format("Totals.Longest", Formats.Duration(day.LongestSleep)),
             "pump" when pumpSessions > 0 => Strings.Format("Totals.Sessions", pumpSessions),

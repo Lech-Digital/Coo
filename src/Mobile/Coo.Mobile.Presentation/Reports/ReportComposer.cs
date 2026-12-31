@@ -25,7 +25,7 @@ public static class ReportComposer
         string Date(DateOnly d) => d.ToString("d MMM yyyy", Strings.Culture);
         string Day(DateOnly d) => d.ToString("ddd d MMM", Strings.Culture);
         string When(DateTimeOffset at) => $"{Day(DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(at, zone).DateTime))} {formats.Time(at, zone)}";
-        string Ml(decimal ml) => ml <= 0 ? "–" : Volume.FromMillilitres(ml) is { IsSuccess: true } v ? formats.Volume(v.Value) : "–";
+        string Ml(decimal ml) => ml <= 0 ? "–" : formats.Millilitres(ml);
 
         var birth = report.Baby.BirthDate!.Value;
         var subtitle = new List<string>

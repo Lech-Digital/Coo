@@ -40,6 +40,22 @@ public sealed class LogTotalsTests : IDisposable
     }
 
     [Fact]
+    public void For_MoreThanALitreInADay_ShowsTheTotal()
+    {
+        // Arrange: a Volume is one bottle, at most a litre; a day's total threw and ended the app (1.14.0).
+        var day = Day(Shown, feeds: 8, bottles: 8, bottleMl: 1250);
+        var before = new[] { Day(Shown.AddDays(-1)) with { PumpedMl = 1400 } };
+
+        // Act
+        var feeding = LogTotals.For("feeding", day, before, 0, NoLast, Ml);
+        var pump = LogTotals.For("pump", day, before, 0, NoLast, Ml);
+
+        // Assert
+        feeding.Item1.Should().Contain("1250 ml");
+        pump.Item2.Should().Contain("1400");
+    }
+
+    [Fact]
     public void For_OnlyBreastFeeds_LeavesTheBottlesOut()
     {
         // Arrange

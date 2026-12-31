@@ -11,11 +11,20 @@ public sealed record ReminderNotice(string Id, DateTimeOffset At, string Title, 
 /// <summary>A notification button: its words, and the one-tap log it makes; a medicine's name and dose go with "Given".</summary>
 public sealed record ReminderButton(string Label, QuickAction Action, string? Name = null, string? Dose = null);
 
+/// <summary>A reminder in the notification bar: its ID and the time it was planned for.</summary>
+public sealed record ShownReminder(string Id, DateTimeOffset At);
+
 /// <summary>Android's alarms for Coo's reminders (ADR 0007 §6).</summary>
 public interface IReminderScheduler
 {
     /// <summary>Makes what is scheduled exactly <paramref name="notices"/>: new ones added, changed ones moved, the rest cancelled.</summary>
     Task ReplaceAllAsync(IReadOnlyList<ReminderNotice> notices, CancellationToken cancellationToken);
+
+    /// <summary>The reminders put in the notification bar and not answered yet.</summary>
+    Task<IReadOnlyList<ShownReminder>> ShownAsync(CancellationToken cancellationToken);
+
+    /// <summary>Takes a shown reminder down: what it asked for has been done.</summary>
+    Task DismissAsync(string id, CancellationToken cancellationToken);
 
     /// <summary>Asks for the notification permission (Android 13+) if needed; false when the parent said no.</summary>
     Task<bool> EnsurePermissionAsync();
@@ -42,15 +51,11 @@ public enum RunningKind
     FeedPaused,
     Sleep,
     Pump,
-
-    /// <summary>A sleep just ended: "Sleeps again" is offered for a while (Spec 020 §3). <see cref="RunningTimer.Since"/> is when she woke.</summary>
-    JustWoke,
 }
 
 /// <summary>A running timer: <paramref name="Since"/> is its start, so a clock on the notification or widget counts by itself.</summary>
 /// <param name="Text">The words under the title ("Started at 23:10").</param>
-/// <param name="Lasts">How much longer it is shown, when it ends by itself ("Sleeps again"); null while it runs.</param>
-public sealed record RunningTimer(RunningKind Kind, DateTimeOffset Since, string Title, string Text, TimeSpan? Lasts = null);
+public sealed record RunningTimer(RunningKind Kind, DateTimeOffset Since, string Title, string Text);
 
 /// <summary>
 /// What the home-screen widgets show (all of them, from one refresh): three lines of absolute times that stay true until
@@ -83,7 +88,6 @@ public static class WidgetLabels
     public const string Dirty = "dirty";
     public const string Sleep = "sleep";
     public const string WokeUp = "woke-up";
-    public const string SleepAgain = "sleep-again";
     public const string Pump = "pump";
     public const string StopPump = "stop-pump";
     public const string LastFeed = "last-feed";

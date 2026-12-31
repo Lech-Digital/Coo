@@ -652,8 +652,7 @@ public sealed partial class TodayViewModel : ObservableObject
         }
 
         var details = (Coo.Domain.CareLog.Kinds.MilkStash.MilkBagDetails)bag.Value.Details;
-        _undo.Say(Strings.Format(place == Coo.Domain.CareLog.Kinds.MilkStash.MilkPlace.Freezer ? "Stash.AddedFreezer" : "Stash.AddedFridge",
-            details.Number ?? 0, Formats().Volume(total)));
+        _undo.Say(MilkStash.MilkStashViewModel.AddedText(details, Formats()));
         await RefreshAsync();
     }
 

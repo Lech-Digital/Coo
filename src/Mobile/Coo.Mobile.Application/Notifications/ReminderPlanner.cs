@@ -108,6 +108,9 @@ public static class ReminderPlanner
     /// <summary>How long a feeding or pumping timer runs before Coo asks whether it was forgotten.</summary>
     public static readonly TimeSpan TimerAfter = TimeSpan.FromMinutes(45);
 
+    /// <summary>How long a nap reminder nobody answered stays in the notification bar.</summary>
+    public static readonly TimeSpan NapFor = TimeSpan.FromHours(3);
+
     /// <param name="sleep">The predicted next sleep window; null when there is none, or without Premium.</param>
     public static IReadOnlyList<PlannedReminder> Plan(
         TodaySummary today, SleepPrediction? sleep, ReminderSettings settings, QuietHours quiet, TimeZoneInfo zone, DateTimeOffset now)
@@ -194,10 +197,7 @@ public static class ReminderPlanner
                 var at = doses[k];
                 if (at <= now || at > now.AddDays(1))
                     continue;
-                var from = at - TimeSpan.FromHours(3);
-                if (k > 0 && doses[k - 1] > from)
-                    from = doses[k - 1];
-                if (given.Any(g => g > from && g <= at))
+                if (given.Any(g => g > GivenFrom(medicine, at, zone) && g <= at))
                     continue;
                 var id = string.Create(CultureInfo.InvariantCulture, $"med:{i}:{at.ToUnixTimeSeconds()}");
                 planned.Add(new PlannedReminder(id, ReminderKind.Medicine, at, at, Medicine: medicine));
@@ -205,6 +205,63 @@ public static class ReminderPlanner
         }
 
         return planned;
+    }
+
+    /// <summary>
+    /// Whether a reminder that went off still asks for something: false once the feed, change, bath, dose or sleep it asks
+    /// for has been logged on any phone, its timer has stopped, or the parent turned it off. Then it is not shown, and one
+    /// already in the notification bar goes. An unknown reminder stays.
+    /// </summary>
+    /// <param name="id">The planned reminder's <see cref="PlannedReminder.Id"/>.</param>
+    /// <param name="at">The time it was planned for.</param>
+    public static bool StillDue(string id, DateTimeOffset at, TodaySummary today, ReminderSettings settings, TimeZoneInfo zone, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(id);
+        ArgumentNullException.ThrowIfNull(today);
+        ArgumentNullException.ThrowIfNull(settings);
+        var parts = id.Split(':');
+        var soon = now.AddMinutes(1); // An alarm on the very minute counts as due.
+        switch (parts[0])
+        {
+            case "feed":
+                return settings.FeedEvery is { } every
+                    && !today.Running.Any(e => e.Details is FeedingDetails)
+                    && today.LastFeed is { } feed && feed.Timing.OccurredAt + every <= soon;
+            case "timer":
+                return settings.TimerRunning && today.Running.Any(e => $"timer:{e.Id.Value}" == id);
+            case "nap":
+                // Slept since, or asleep now: answered. The window it speaks of is long gone after a few hours.
+                return settings.NapWindow
+                    && !today.Running.Any(e => e.Details is SleepDetails)
+                    && !(today.AwakeSince > at)
+                    && now - at < NapFor;
+            case "diaper":
+                return settings.DiaperEvery is { } check && today.LastDiaper is { } diaper && diaper.Timing.OccurredAt + check <= soon;
+            case "bath":
+                return settings.BathEveryDays is not null && !(today.LastBath is { } bath && Day(bath.Timing.OccurredAt) >= Day(at));
+            case "med" when parts.Length == 3 && int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var index):
+                if (index < 0 || index >= settings.MedicineList.Count)
+                    return false;
+                var medicine = settings.MedicineList[index];
+                return !(today.Medicines ?? []).Any(e => e.Details is MedicineDetails m && medicine.Matches(m.Name)
+                    && e.Timing.OccurredAt > GivenFrom(medicine, at, zone));
+            default:
+                return true;
+        }
+
+        DateOnly Day(DateTimeOffset moment) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(moment, zone).DateTime);
+    }
+
+    /// <summary>A dose logged after this counts for the one at <paramref name="at"/>: three hours before it, or the dose before it.</summary>
+    private static DateTimeOffset GivenFrom(MedicineReminder medicine, DateTimeOffset at, TimeZoneInfo zone)
+    {
+        var from = at - TimeSpan.FromHours(3);
+        var day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(at, zone).DateTime);
+        return new[] { day.AddDays(-1), day }
+            .SelectMany(d => medicine.Times.Select(t => At(d, t, zone)))
+            .Where(slot => slot < at && slot > from)
+            .Append(from)
+            .Max();
     }
 
     /// <summary>A clock time on a local day, as an instant; in a daylight-saving gap the offset before the change.</summary>

@@ -548,10 +548,6 @@ Si le lien n'ouvre pas Mochi, va dans Réglages → Famille → Rejoindre une fa
   <data name="Sleep.MergeRefused" xml:space="preserve"><value>Ces sommeils ne peuvent plus être fusionnés.</value></data>
   <data name="Sleep.Wakes.one" xml:space="preserve"><value>{0} réveil de {1}</value></data>
   <data name="Sleep.Wakes.other" xml:space="preserve"><value>{0} réveils · {1} au total</value></data>
-  <data name="SleepsAgain.Hint" xml:space="preserve"><value>Le sommeil reprend ? Gardez un seul sommeil : le temps éveillé ne compte pas comme sommeil.</value></data>
-  <data name="SleepsAgain.Woke" xml:space="preserve"><value>Réveil à {0} · il y a {1}</value></data>
-  <data name="Timers.JustWoke" xml:space="preserve"><value>Réveil à {0}</value></data>
-  <data name="Timers.JustWokeText" xml:space="preserve"><value>Le sommeil reprend ? Touchez « Se rendort ».</value></data>
   <data name="Toast.SleepsMerged" xml:space="preserve"><value>Fusionné en un seul sommeil</value></data>
   <data name="Today.BackToSleep" xml:space="preserve"><value>Se rendort {0}</value></data>
   <data name="Night.LastFeed" xml:space="preserve"><value>Dernier repas</value></data>

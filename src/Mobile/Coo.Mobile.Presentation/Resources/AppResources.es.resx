@@ -548,10 +548,6 @@ Si el enlace no abre Mochi, ve a Ajustes → Familia → Unirse a una familia en
   <data name="Sleep.MergeRefused" xml:space="preserve"><value>Estos sueños ya no se pueden unir.</value></data>
   <data name="Sleep.Wakes.one" xml:space="preserve"><value>{0} despertar de {1}</value></data>
   <data name="Sleep.Wakes.other" xml:space="preserve"><value>{0} despertares · {1} en total</value></data>
-  <data name="SleepsAgain.Hint" xml:space="preserve"><value>¿Vuelve a dormir? Queda como un solo sueño: el rato despierto no cuenta como sueño.</value></data>
-  <data name="SleepsAgain.Woke" xml:space="preserve"><value>Se despertó a las {0} · hace {1}</value></data>
-  <data name="Timers.JustWoke" xml:space="preserve"><value>Se despertó a las {0}</value></data>
-  <data name="Timers.JustWokeText" xml:space="preserve"><value>¿Vuelve a dormir? Toca «Vuelve a dormir».</value></data>
   <data name="Toast.SleepsMerged" xml:space="preserve"><value>Unido en un solo sueño</value></data>
   <data name="Today.BackToSleep" xml:space="preserve"><value>Vuelve a dormirse {0}</value></data>
   <data name="Night.LastFeed" xml:space="preserve"><value>Última toma</value></data>

@@ -508,53 +508,6 @@ public sealed partial class RunningSection(HomeActions actions) : ObservableObje
     }
 }
 
-/// <summary>
-/// Right after "Woke up" (Spec 020 §3): "Woke at 14:05 · 6 m ago" and a big "Sleeps again", for
-/// <see cref="SleepThresholds.SleepsAgainWindow"/>. A tap continues the same sleep; the time awake is kept as a wake.
-/// </summary>
-public sealed partial class SleepsAgainSection(HomeActions actions) : ObservableObject, IHomeSection, ILoggingSection
-{
-    private EntryId? _sleep;
-
-    public int Order => 14;
-
-    [ObservableProperty]
-    private bool _isShown;
-
-    [ObservableProperty]
-    private string _title = "";
-
-    [ObservableProperty]
-    private string _hint = "";
-
-    [ObservableProperty]
-    private string _button = "";
-
-    public IAsyncRelayCommand Command => field ??= new AsyncRelayCommand(() => _sleep is { } id ? actions.SleepAgainAsync(id) : Task.CompletedTask);
-
-    public bool AppliesTo(HomeStage stage, PaletteKind palette) => stage == HomeStage.Born && palette == PaletteKind.Day;
-
-    public void Update(HomeSnapshot snapshot)
-    {
-        ArgumentNullException.ThrowIfNull(snapshot);
-        var woke = SleepsAgain.Offer(snapshot.Today, snapshot.Now);
-        _sleep = woke?.Id;
-        if (woke?.Timing is not SessionTiming { Range.End: { } at })
-        {
-            IsShown = false;
-            return;
-        }
-
-        // Whole minutes only, so the view redraws once a minute rather than every second; rounded as "Awake for"
-        // above it is, so the two agree, also in the first half-minute ("0 m", not "1 m" under "Awake for 0 m").
-        var ago = TimeSpan.FromMinutes(Math.Max(0, Math.Round((snapshot.Now - at).TotalMinutes, MidpointRounding.AwayFromZero)));
-        Title = Strings.Format("SleepsAgain.Woke", snapshot.Formats.Time(at), Formats.Duration(ago));
-        Hint = Strings.Get("SleepsAgain.Hint");
-        Button = Strings.Get("Action.SleepsAgain");
-        IsShown = true;
-    }
-}
-
 /// <summary>Feed, Diaper, Sleep and Pump, with their "last at" lines (Spec 006 §4.4).</summary>
 public sealed partial class LogTilesSection(HomeActions actions) : ObservableObject, IHomeSection, ILoggingSection
 {
@@ -1179,11 +1132,6 @@ public sealed partial class NightSection(HomeActions actions) : ObservableObject
             sleeping is not null
                 ? new("sleep", Strings.Get("Action.WokeUp"), new AsyncRelayCommand(() => actions.EndSessionAsync(sleeping.Id)))
                 : new("sleep", Strings.Get("Kind.Sleep"), new AsyncRelayCommand(actions.StartSleepAsync)),
-
-            // Just woke: back asleep is one tap, ringed, and keeps it one sleep (Spec 020 §3).
-            .. SleepsAgain.Offer(t, s.Now) is { } woke
-                ? new QuickItem[] { new("sleep", Strings.Get("Action.SleepsAgain"), new AsyncRelayCommand(() => actions.SleepAgainAsync(woke.Id)), Suggested: true) }
-                : [],
         ];
         quick = [.. quick.Where(q => KindVisibility.IsShown(s.Household, q.KindCode))];
         if (Running.Changed(Quick, quick, q => q.Label + q.Suggested))

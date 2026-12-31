@@ -24,6 +24,14 @@ internal sealed class AndroidReminderScheduler : IReminderScheduler
         return Task.CompletedTask;
     }
 
+    public Task<IReadOnlyList<ShownReminder>> ShownAsync(CancellationToken cancellationToken) => Task.FromResult(Reminders.Shown(Context));
+
+    public Task DismissAsync(string id, CancellationToken cancellationToken)
+    {
+        Reminders.Dismiss(Context, id);
+        return Task.CompletedTask;
+    }
+
     public bool CanBeExact => Reminders.CanBeExact(Context);
 
     public void OpenExactSettings()
@@ -70,6 +78,7 @@ internal static class Reminders
     public const string ChannelId = "reminders";
     private const string Store = "coo.reminders";
     private const string Key = "scheduled";
+    private const string ShownKey = "shown";
 
     public static void Replace(Context context, IReadOnlyList<ReminderNotice> notices)
     {
@@ -92,6 +101,28 @@ internal static class Reminders
 
     /// <summary>A fired reminder leaves the stored schedule.</summary>
     public static void Forget(Context context, string id) => Save(context, [.. Load(context).Where(n => n.Id != id)]);
+
+    /// <summary>What is in the notification bar: one line per reminder, its ID and planned time.</summary>
+    public static IReadOnlyList<ShownReminder> Shown(Context context) =>
+        [.. (context.GetSharedPreferences(Store, FileCreationMode.Private)?.GetString(ShownKey, null) ?? "")
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Select(line => line.Split('\t'))
+            .Where(p => p.Length == 2 && long.TryParse(p[1], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out _))
+            .Select(p => new ShownReminder(p[0], DateTimeOffset.FromUnixTimeMilliseconds(long.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture))))];
+
+    public static void NoteShown(Context context, string id, DateTimeOffset at) =>
+        SaveShown(context, Shown(context).Where(s => s.Id != id).Append(new ShownReminder(id, at)));
+
+    /// <summary>Takes a shown reminder down; harmless when the parent has swiped it away already.</summary>
+    public static void Dismiss(Context context, string id)
+    {
+        AndroidX.Core.App.NotificationManagerCompat.From(context)?.Cancel(Code(id));
+        SaveShown(context, Shown(context).Where(s => s.Id != id));
+    }
+
+    private static void SaveShown(Context context, IEnumerable<ShownReminder> shown) =>
+        context.GetSharedPreferences(Store, FileCreationMode.Private)?.Edit()?.PutString(ShownKey, string.Join('\n', shown.Select(s =>
+            string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{s.Id}\t{s.At.ToUnixTimeMilliseconds()}"))))?.Apply();
 
     /// <summary>A stable request code per reminder ID: <see cref="string.GetHashCode()"/> changes between processes.</summary>
     public static int Code(string id)
@@ -142,7 +173,7 @@ internal static class Reminders
     {
         var intent = new Intent(context, typeof(ReminderReceiver)).SetAction(Action).PutExtra("id", id);
         if (notice is not null)
-            intent.PutExtra("title", notice.Title).PutExtra("body", notice.Body).PutExtra("buttons", WriteButtons(notice.Buttons));
+            intent.PutExtra("at", notice.At.ToUnixTimeMilliseconds()).PutExtra("title", notice.Title).PutExtra("body", notice.Body).PutExtra("buttons", WriteButtons(notice.Buttons));
         return PendingIntent.GetBroadcast(context, Code(id), intent, PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable)!;
     }
 
@@ -197,64 +228,109 @@ internal static class Reminders
     }
 }
 
-/// <summary>An alarm went off: shows the reminder. The text was composed when it was planned, in the app's language.</summary>
+/// <summary>
+/// An alarm went off: shows the reminder, unless the other parent has just done what it asks for. The text was composed
+/// when it was planned, in the app's language.
+/// </summary>
 [BroadcastReceiver(Exported = false)]
 public sealed class ReminderReceiver : BroadcastReceiver
 {
+    /// <summary>Android gives a receiver about ten seconds.</summary>
+    private static readonly TimeSpan CheckFor = TimeSpan.FromSeconds(7);
+
+    /// <summary>
+    /// Set by the app when its process starts: whether the reminder still asks for something, after a quick sync. Null, slow
+    /// or failing, the reminder shows: a late or needless one is better than none.
+    /// </summary>
+    public static Func<string, DateTimeOffset, CancellationToken, Task<bool>>? StillDue { get; set; }
+
     public override void OnReceive(Context? context, Intent? intent)
     {
         if (context is null || intent?.GetStringExtra("id") is not { } id)
             return;
+        var pending = GoAsync();
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                Reminders.Forget(context, id);
+                var at = DateTimeOffset.FromUnixTimeMilliseconds(intent.GetLongExtra("at", Java.Lang.JavaSystem.CurrentTimeMillis()));
+                if (await IsStillDueAsync(id, at))
+                    Show(context, intent, id, at);
+            }
+#pragma warning disable CA1031 // An Android callback: a reminder that cannot be shown must not crash the process.
+            catch (Exception e)
+#pragma warning restore CA1031
+            {
+                global::Android.Util.Log.Warn("Coo", $"Reminder not shown: {e.GetType().Name}");
+            }
+            finally
+            {
+                pending?.Finish();
+            }
+        });
+    }
+
+    private static async Task<bool> IsStillDueAsync(string id, DateTimeOffset at)
+    {
+        if (StillDue is not { } ask)
+            return true;
         try
         {
-            Reminders.Forget(context, id);
-            var title = intent.GetStringExtra("title") ?? "Mochi";
-            var body = intent.GetStringExtra("body") ?? "";
-            Reminders.EnsureChannel(context, ChannelName.Value);
-
-            var open = context.PackageManager?.GetLaunchIntentForPackage(context.PackageName ?? "");
-            var tap = open is null ? null : PendingIntent.GetActivity(context, Reminders.Code(id), open, PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable);
-            var icon = context.Resources?.GetIdentifier("ic_stat_coo", "drawable", context.PackageName) is > 0 and var found ? found : context.ApplicationInfo?.Icon ?? 0;
-
-            // On a locked screen only "Mochi reminder" shows (ADR 0007 §4): a child's care stays private.
-            var hidden = new AndroidX.Core.App.NotificationCompat.Builder(context, Reminders.ChannelId)
-                .SetSmallIcon(icon)!
-                .SetContentTitle("Mochi")!
-                .Build();
-            var builder = new AndroidX.Core.App.NotificationCompat.Builder(context, Reminders.ChannelId)
-                .SetSmallIcon(icon)!
-                .SetContentTitle(title)!
-                .SetContentText(body)!
-                .SetStyle(new AndroidX.Core.App.NotificationCompat.BigTextStyle().BigText(body))!
-                .SetCategory(AndroidX.Core.App.NotificationCompat.CategoryReminder)!
-                .SetVisibility(AndroidX.Core.App.NotificationCompat.VisibilityPrivate)!
-                .SetPublicVersion(hidden)!
-                .SetAutoCancel(true)!
-                .SetContentIntent(tap)!;
-
-            // "Wet", "Given", "Bath done": logged by the app's one-tap receiver, which then clears this notification.
-            var buttons = Reminders.ReadButtons(intent.GetStringExtra("buttons"));
-            for (var i = 0; i < buttons.Count; i++)
-            {
-                var button = buttons[i];
-                var quick = new Intent(Reminders.QuickAction)
-                    .SetClassName(context.PackageName ?? "", Reminders.QuickReceiver)
-                    .PutExtra("action", button.Action.ToString())
-                    .PutExtra("notification", Reminders.Code(id));
-                if (button.Name is not null)
-                    quick.PutExtra("name", button.Name).PutExtra("dose", button.Dose);
-                var pending = PendingIntent.GetBroadcast(context, Reminders.Code($"{id}:{i}"), quick, PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable);
-                builder.AddAction(0, button.Label, pending);
-            }
-
-            AndroidX.Core.App.NotificationManagerCompat.From(context)?.Notify(Reminders.Code(id), builder.Build());
+            using var enough = new CancellationTokenSource(CheckFor);
+            return await ask(id, at, enough.Token).WaitAsync(enough.Token);
         }
-#pragma warning disable CA1031 // An Android callback: a reminder that cannot be shown must not crash the process.
-        catch (Exception e)
+#pragma warning disable CA1031 // Offline, slow or broken: the reminder shows.
+        catch (Exception)
 #pragma warning restore CA1031
         {
-            global::Android.Util.Log.Warn("Coo", $"Reminder not shown: {e.GetType().Name}");
+            return true;
         }
+    }
+
+    private static void Show(Context context, Intent intent, string id, DateTimeOffset at)
+    {
+        var title = intent.GetStringExtra("title") ?? "Mochi";
+        var body = intent.GetStringExtra("body") ?? "";
+        Reminders.EnsureChannel(context, ChannelName.Value);
+
+        var open = context.PackageManager?.GetLaunchIntentForPackage(context.PackageName ?? "");
+        var tap = open is null ? null : PendingIntent.GetActivity(context, Reminders.Code(id), open, PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable);
+        var icon = context.Resources?.GetIdentifier("ic_stat_coo", "drawable", context.PackageName) is > 0 and var found ? found : context.ApplicationInfo?.Icon ?? 0;
+
+        // On a locked screen only "Mochi reminder" shows (ADR 0007 §4): a child's care stays private.
+        var hidden = new AndroidX.Core.App.NotificationCompat.Builder(context, Reminders.ChannelId)
+            .SetSmallIcon(icon)!
+            .SetContentTitle("Mochi")!
+            .Build();
+        var builder = new AndroidX.Core.App.NotificationCompat.Builder(context, Reminders.ChannelId)
+            .SetSmallIcon(icon)!
+            .SetContentTitle(title)!
+            .SetContentText(body)!
+            .SetStyle(new AndroidX.Core.App.NotificationCompat.BigTextStyle().BigText(body))!
+            .SetCategory(AndroidX.Core.App.NotificationCompat.CategoryReminder)!
+            .SetVisibility(AndroidX.Core.App.NotificationCompat.VisibilityPrivate)!
+            .SetPublicVersion(hidden)!
+            .SetAutoCancel(true)!
+            .SetContentIntent(tap)!;
+
+        // "Wet", "Given", "Bath done": logged by the app's one-tap receiver, which then clears this notification.
+        var buttons = Reminders.ReadButtons(intent.GetStringExtra("buttons"));
+        for (var i = 0; i < buttons.Count; i++)
+        {
+            var button = buttons[i];
+            var quick = new Intent(Reminders.QuickAction)
+                .SetClassName(context.PackageName ?? "", Reminders.QuickReceiver)
+                .PutExtra("action", button.Action.ToString())
+                .PutExtra("notification", Reminders.Code(id));
+            if (button.Name is not null)
+                quick.PutExtra("name", button.Name).PutExtra("dose", button.Dose);
+            var pending = PendingIntent.GetBroadcast(context, Reminders.Code($"{id}:{i}"), quick, PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable);
+            builder.AddAction(0, button.Label, pending);
+        }
+
+        AndroidX.Core.App.NotificationManagerCompat.From(context)?.Notify(Reminders.Code(id), builder.Build());
+        Reminders.NoteShown(context, id, at);
     }
 }
 

@@ -1,7 +1,9 @@
 using Coo.Domain.CareLog;
 using Coo.Domain.CareLog.Kinds.Feeding;
 using Coo.Domain.CareLog.Kinds.Sleep;
+using Coo.Domain.Common;
 using Coo.Domain.Households;
+using Coo.Mobile.Application.Auth;
 using Coo.Mobile.Application.Billing;
 using Coo.Mobile.Application.CareLog;
 using Coo.Mobile.Application.Households;
@@ -29,7 +31,8 @@ public sealed class ReminderRefresher(
     ITimerNotifications timers,
     IClockFormat clock,
     TimeProvider time,
-    GetSleepPlan? getPlan = null) : IDisposable
+    GetSleepPlan? getPlan = null,
+    ISessionStore? sessions = null) : IDisposable
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
     private int _requested;
@@ -67,6 +70,7 @@ public sealed class ReminderRefresher(
                 await scheduler.ReplaceAllAsync([], cancellationToken);
                 widget.Show(new WidgetContent("Mochi", Strings.Get("Widget.Open"), "", "", Labels: labels, HasBaby: false));
                 timers.Show([], labels);
+                await DismissAsync(_ => false, cancellationToken);
                 return;
             }
 
@@ -75,11 +79,20 @@ public sealed class ReminderRefresher(
             var formats = new Formats(clock.Is24Hour, household.VolumeUnit);
             var today = baby.IsBorn ? await getToday.ExecuteAsync(household.Id, baby.Id, zone, now, cancellationToken) : null;
 
+            // First, and only from what the log says: a timer that was stopped leaves the bar at once, whatever fails below.
+            // The other parent's timers stay on their phone (owner, 2026-12-31): here they came minutes late, with buttons
+            // for something already over. The widget and Today still show them.
+            var running = Running(today, formats, zone, now);
+            var me = sessions is null ? null : (await sessions.GetAsync(cancellationToken))?.Profile.UserId;
+            timers.Show(Running(today is null ? null : today with { Running = [.. today.Running.Where(e => IsMine(e, me))] }, formats, zone, now), labels);
+
+            var chosen = await settings.GetAsync(cancellationToken);
+            await DismissAsync(s => today is not null && ReminderPlanner.StillDue(s.Id, s.At, today, chosen, zone, now), cancellationToken);
+
             // The personal prediction, free since 1.9.3 (owner, 2026-11-03): the widget's next-sleep line and the nap reminder.
             var sleep = baby.IsBorn
                 ? await getSleep.ExecuteAsync(household.Id, baby, zone, now, cancellationToken)
                 : null;
-            var running = Running(today, formats, zone, now);
             widget.Show(Widget(baby, today, formats, zone) with
             {
                 LastFeedAt = today?.LastFeed?.Timing.OccurredAt,
@@ -91,9 +104,6 @@ public sealed class ReminderRefresher(
                     : "",
                 Labels = labels,
             });
-            timers.Show(running, labels);
-
-            var chosen = await settings.GetAsync(cancellationToken);
             if (today is null || !chosen.AnyOn)
             {
                 await scheduler.ReplaceAllAsync([], cancellationToken);
@@ -119,6 +129,36 @@ public sealed class ReminderRefresher(
             _gate.Release();
         }
     }
+
+    /// <summary>
+    /// Asked when an alarm goes off, after a quick sync: false when the other parent has already done it. True when it
+    /// cannot be told, so a reminder is never lost.
+    /// </summary>
+    public async Task<bool> IsStillDueAsync(string id, DateTimeOffset at, CancellationToken cancellationToken = default)
+    {
+        var household = (await households.ListHouseholdsAsync(cancellationToken)).FirstOrDefault(h => !h.IsDeleted);
+        var baby = household is null ? null
+            : (await households.ListBabiesAsync(household.Id, cancellationToken)).FirstOrDefault(b => !b.IsDeleted);
+        if (household is null || baby is not { IsBorn: true })
+            return true;
+        var zone = Coo.Mobile.Application.CareLog.DayMath.Zone(household.TimeZoneId, time.LocalTimeZone);
+        var now = time.GetUtcNow();
+        var today = await getToday.ExecuteAsync(household.Id, baby.Id, zone, now, cancellationToken);
+        return ReminderPlanner.StillDue(id, at, today, await settings.GetAsync(cancellationToken), zone, now);
+    }
+
+    private async Task DismissAsync(Func<ShownReminder, bool> stillDue, CancellationToken cancellationToken)
+    {
+        foreach (var shown in await scheduler.ShownAsync(cancellationToken))
+        {
+            if (!stillDue(shown))
+                await scheduler.DismissAsync(shown.Id, cancellationToken);
+        }
+    }
+
+    /// <summary>Logged on this phone, or by the same person on another of theirs.</summary>
+    private static bool IsMine(CareEntry entry, UserId? me) =>
+        entry.LoggedBy is ThisDevicesPersonRef || (entry.LoggedBy is UserPerson { UserId: var user } && user == me);
 
     /// <summary>The words of one planned reminder.</summary>
     public static ReminderNotice Notice(PlannedReminder reminder, string babyName, Formats formats, TimeZoneInfo zone)
@@ -198,11 +238,6 @@ public sealed class ReminderRefresher(
             }
         }
 
-        // Just woke: "Sleeps again" from the lock screen, for the rest of the window (Spec 020 §3).
-        if (now is { } moment && SleepsAgain.Offer(today, moment) is { Timing: SessionTiming { Range.End: { } woken } })
-            timers.Add(new RunningTimer(RunningKind.JustWoke, woken, Strings.Format("Timers.JustWoke", formats.Time(woken, zone)), Strings.Get("Timers.JustWokeText"),
-                woken + SleepThresholds.SleepsAgainWindow - moment));
-
         return timers;
     }
 
@@ -218,7 +253,6 @@ public sealed class ReminderRefresher(
         [WidgetLabels.Dirty] = Strings.Get("Diaper.Dirty"),
         [WidgetLabels.Sleep] = Strings.Get("Kind.Sleep"),
         [WidgetLabels.WokeUp] = Strings.Get("Action.WokeUp"),
-        [WidgetLabels.SleepAgain] = Strings.Get("Action.SleepsAgain"),
         [WidgetLabels.Pump] = Strings.Get("Kind.Pump"),
         [WidgetLabels.StopPump] = Strings.Get("Widget.StopPump"),
         [WidgetLabels.LastFeed] = Strings.Get("Widget.LastFeed"),

@@ -44,8 +44,11 @@ internal sealed class TestDatabase : IAsyncDisposable
         return db;
     }
 
-    public Task<Coo.Mobile.Application.CareLog.StartupResult> StartupAsync(string appVersion) =>
-        new AppStartup(Database, new DataMigrationRunner([], Time), Device, appVersion).RunAsync(CancellationToken.None);
+    public async Task<Coo.Mobile.Application.CareLog.StartupResult> StartupAsync(string appVersion)
+    {
+        using var startup = new AppStartup(Database, new DataMigrationRunner([], Time), Device, appVersion);
+        return await startup.RunAsync(CancellationToken.None);
+    }
 
     public async Task<SqliteConnection> OpenAsync() => await Database.OpenAsync(CancellationToken.None);
 
