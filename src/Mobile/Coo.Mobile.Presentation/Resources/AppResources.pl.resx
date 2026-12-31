@@ -682,7 +682,7 @@ Jeśli link nie otworzy Mochi, przejdź w Mochi do Ustawienia → Rodzina → Do
   <data name="Plan.Routine" xml:space="preserve"><value>Rytuał przed snem</value></data>
   <data name="Plan.RoutineText" xml:space="preserve"><value>Co wieczór te same kroki, 20–30 minut: mycie lub kąpiel, piżama i świeża pieluszka, karmienie, piosenka lub książeczka, potem do łóżeczka.
 W ostatniej godzinie przygaszone światło i cichy głos; rano światło dzienne zaraz po pobudce.
-Od czasu do czasu odłóż {0} sennego, ale nie śpiącego, by ćwiczyć zasypianie w łóżeczku.</value></data>
+{0}: od czasu do czasu odkładaj dziecko senne, ale jeszcze nie śpiące, by ćwiczyć zasypianie w łóżeczku.</value></data>
   <data name="Plan.SafeSleep" xml:space="preserve"><value>Bezpieczny sen, zawsze: na plecach, na twardej, płaskiej powierzchni, nic luźnego w łóżeczku, w twoim pokoju przez pierwsze 6 miesięcy.</value></data>
   <data name="Plan.Safety" xml:space="preserve"><value>Przed planem</value></data>
   <data name="Plan.See" xml:space="preserve"><value>Zobacz plan</value></data>
@@ -740,6 +740,7 @@ Dni jasne i aktywne, noce ciemne i ciche; nocne karmienia spokojne i krótkie.</
   <data name="Premium.Restore" xml:space="preserve"><value>Przywróć zakupy</value></data>
   <data name="Premium.Save" xml:space="preserve"><value>Oszczędzasz {0}%</value></data>
   <data name="Premium.SignInToBuy" xml:space="preserve"><value>Zaloguj się, aby kupić</value></data>
+  <data name="Premium.SignInTrial" xml:space="preserve"><value>Zaloguj się i wypróbuj 7 dni za darmo</value></data>
   <data name="Premium.SignInWhy" xml:space="preserve"><value>Najpierw zaloguj się przez Google: wtedy Premium należy do Twojej rodziny, na każdym jej telefonie.</value></data>
   <data name="Premium.StartTrial" xml:space="preserve"><value>Wypróbuj 7 dni za darmo</value></data>
   <data name="Premium.Subscribe" xml:space="preserve"><value>Subskrybuj</value></data>

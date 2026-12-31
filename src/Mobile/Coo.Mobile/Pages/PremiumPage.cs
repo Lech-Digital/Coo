@@ -179,7 +179,7 @@ public sealed class PremiumPage : ContentPage
             {
                 // Coo's loading page under Google Play's sheet, until the server has confirmed the purchase.
                 buy.Add(PageFrame.Primary(_model.BuyLabel, () => LoadingOverlay.RunAsync(Strings.Get("Loading.Premium"), () => _model.PurchaseCommand.ExecuteAsync(null))));
-                buy.Add(Ui.Text(_model.IsSignedIn ? _model.Terms : Strings.Get("Premium.SignInWhy"), "Meta", "Ink2").Tap(l => l.HorizontalTextAlignment = TextAlignment.Center));
+                buy.Add(Ui.Text(_model.IsSignedIn || _model.Selected.HasFreeTrial ? _model.Terms : Strings.Get("Premium.SignInWhy"), "Meta", "Ink2").Tap(l => l.HorizontalTextAlignment = TextAlignment.Center));
             }
         }
 

@@ -712,6 +712,7 @@ Giornate luminose e vivaci, notti buie e tranquille; poppate notturne calme e br
   <data name="Premium.Restore" xml:space="preserve"><value>Ripristina acquisti</value></data>
   <data name="Premium.Save" xml:space="preserve"><value>Risparmi il {0}%</value></data>
   <data name="Premium.SignInToBuy" xml:space="preserve"><value>Accedi per acquistare</value></data>
+  <data name="Premium.SignInTrial" xml:space="preserve"><value>Accedi e prova 7 giorni gratis</value></data>
   <data name="Premium.SignInWhy" xml:space="preserve"><value>Prima accedi con Google: così Premium appartiene alla tua famiglia, su ogni suo telefono.</value></data>
   <data name="Premium.StartTrial" xml:space="preserve"><value>Prova 7 giorni gratis</value></data>
   <data name="Premium.Subscribe" xml:space="preserve"><value>Abbonati</value></data>

@@ -63,7 +63,7 @@ public sealed partial class PremiumViewModel(
     public bool IsLifetime => billing.IsLifetimeCached;
 
     /// <summary>The words on the buy button for the chosen plan; signed out, it signs in first.</summary>
-    public string BuyLabel => !IsSignedIn ? Strings.Get("Premium.SignInToBuy") : Selected switch
+    public string BuyLabel => !IsSignedIn ? Strings.Get(Selected is { HasFreeTrial: true } ? "Premium.SignInTrial" : "Premium.SignInToBuy") : Selected switch
     {
         { Plan: PremiumPlan.Lifetime } => Strings.Get("Premium.BuyLifetime"),
         { HasFreeTrial: true } => Strings.Get("Premium.StartTrial"),

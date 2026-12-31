@@ -712,6 +712,7 @@ Journées claires et animées, nuits sombres et calmes ; tétées de nuit calmes
   <data name="Premium.Restore" xml:space="preserve"><value>Restaurer les achats</value></data>
   <data name="Premium.Save" xml:space="preserve"><value>Économisez {0} %</value></data>
   <data name="Premium.SignInToBuy" xml:space="preserve"><value>Se connecter pour acheter</value></data>
+  <data name="Premium.SignInTrial" xml:space="preserve"><value>Se connecter et essayer 7 jours gratuits</value></data>
   <data name="Premium.SignInWhy" xml:space="preserve"><value>Connectez-vous d’abord avec Google : Premium appartient alors à votre famille, sur chacun de ses téléphones.</value></data>
   <data name="Premium.StartTrial" xml:space="preserve"><value>Essayer 7 jours gratuitement</value></data>
   <data name="Premium.Subscribe" xml:space="preserve"><value>S’abonner</value></data>

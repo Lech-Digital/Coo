@@ -31,6 +31,8 @@ Premium is easier to find, without locking anything that is free. No server chan
 
 ### Fixed
 - The baby picture's screens (choosing, adjusting, drawing from a photo) were in English in every language.
+- Without an account, the Premium page did not mention the free trial its own button promised; now it does, with the price after it.
+- Polish sleep plan: one sentence had the baby's name in the wrong grammatical form.
 - The lifetime price no longer breaks a word in two.
 - **A second breast feed at the same time.** When both parents started a feed before their phones synced, two timers ran
   and each had to be stopped. Now it shows once and ends once, like sleep. A feed that already has its own side switch or

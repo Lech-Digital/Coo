@@ -712,6 +712,7 @@ Días luminosos y animados, noches oscuras y tranquilas; tomas nocturnas tranqui
   <data name="Premium.Restore" xml:space="preserve"><value>Restaurar compras</value></data>
   <data name="Premium.Save" xml:space="preserve"><value>Ahorra un {0} %</value></data>
   <data name="Premium.SignInToBuy" xml:space="preserve"><value>Inicia sesión para comprar</value></data>
+  <data name="Premium.SignInTrial" xml:space="preserve"><value>Inicia sesión y prueba 7 días gratis</value></data>
   <data name="Premium.SignInWhy" xml:space="preserve"><value>Primero inicia sesión con Google: así Premium es de tu familia, en todos sus teléfonos.</value></data>
   <data name="Premium.StartTrial" xml:space="preserve"><value>Probar 7 días gratis</value></data>
   <data name="Premium.Subscribe" xml:space="preserve"><value>Suscribirse</value></data>

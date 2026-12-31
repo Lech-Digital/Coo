@@ -712,6 +712,7 @@ Tage hell und lebhaft, Nächte dunkel und ruhig; nächtliches Füttern ruhig und
   <data name="Premium.Restore" xml:space="preserve"><value>Käufe wiederherstellen</value></data>
   <data name="Premium.Save" xml:space="preserve"><value>{0} % sparen</value></data>
   <data name="Premium.SignInToBuy" xml:space="preserve"><value>Anmelden und kaufen</value></data>
+  <data name="Premium.SignInTrial" xml:space="preserve"><value>Anmelden und 7 Tage gratis testen</value></data>
   <data name="Premium.SignInWhy" xml:space="preserve"><value>Melde dich zuerst mit Google an: Dann gehört Premium deiner Familie, auf jedem ihrer Handys.</value></data>
   <data name="Premium.StartTrial" xml:space="preserve"><value>7 Tage kostenlos testen</value></data>
   <data name="Premium.Subscribe" xml:space="preserve"><value>Abonnieren</value></data>

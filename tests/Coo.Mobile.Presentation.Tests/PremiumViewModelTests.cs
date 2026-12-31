@@ -105,11 +105,27 @@ public sealed class PremiumViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task InitializeAsync_SignedOutWithATrial_NamesTheTrialAndThePriceAfterIt()
+    {
+        // Arrange
+        _households.ListHouseholdsAsync(Arg.Any<CancellationToken>()).Returns([]);
+        _billing.GetOffersAsync(Arg.Any<CancellationToken>()).Returns([new PremiumOffer(PremiumPlan.Yearly, "€29.99", 29_990_000, true)]);
+        var model = NewModel();
+
+        // Act
+        await model.InitializeAsync();
+
+        // Assert
+        model.BuyLabel.Should().Be("Sign in and start 7 days free");
+        model.Terms.Should().Contain("Free for 7 days").And.Contain("€29.99 / year");
+    }
+
+    [Fact]
     public async Task InitializeAsync_SignedOut_AsksToSignInBeforeBuying()
     {
         // Arrange: a purchase made signed out could never reach the family on the server.
         _households.ListHouseholdsAsync(Arg.Any<CancellationToken>()).Returns([]);
-        _billing.GetOffersAsync(Arg.Any<CancellationToken>()).Returns([new PremiumOffer(PremiumPlan.Yearly, "€29.99", 29_990_000, true)]);
+        _billing.GetOffersAsync(Arg.Any<CancellationToken>()).Returns([new PremiumOffer(PremiumPlan.Yearly, "€29.99", 29_990_000, false)]);
         var model = NewModel();
 
         // Act

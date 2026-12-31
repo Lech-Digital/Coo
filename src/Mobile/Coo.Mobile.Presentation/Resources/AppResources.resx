@@ -712,6 +712,7 @@ Days bright and lively, nights dark and quiet; night feeds calm and short.</valu
   <data name="Premium.Restore" xml:space="preserve"><value>Restore purchases</value></data>
   <data name="Premium.Save" xml:space="preserve"><value>Save {0}%</value></data>
   <data name="Premium.SignInToBuy" xml:space="preserve"><value>Sign in to buy</value></data>
+  <data name="Premium.SignInTrial" xml:space="preserve"><value>Sign in and start 7 days free</value></data>
   <data name="Premium.SignInWhy" xml:space="preserve"><value>Sign in with Google first: Premium then belongs to your family, on every phone in it.</value></data>
   <data name="Premium.StartTrial" xml:space="preserve"><value>Start 7 days free</value></data>
   <data name="Premium.Subscribe" xml:space="preserve"><value>Subscribe</value></data>
