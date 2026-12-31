@@ -33,6 +33,7 @@ public sealed partial class GrowthViewModel(
     private IReadOnlyList<(CareEntry Entry, GrowthDetails Details)> _entries = [];
     private DateOnly? _birth;
     private Formats _formats = new(true, VolumeUnit.Millilitres);
+    private bool _imperial;
 
     [ObservableProperty]
     private GrowthMeasure _measure = GrowthMeasure.Weight;
@@ -61,8 +62,17 @@ public sealed partial class GrowthViewModel(
     /// <summary>False before the birth is recorded: no age, so no chart.</summary>
     public bool HasBirth => _birth is not null;
 
-    /// <summary>The y axis's unit, as WHO draws it.</summary>
-    public string AxisUnit => Measure == GrowthMeasure.Weight ? "kg" : "cm";
+    /// <summary>The y axis's unit: the family's, as in the list under the chart.</summary>
+    public string AxisUnit => Strings.Get((Measure == GrowthMeasure.Weight, _imperial) switch
+    {
+        (true, true) => "Unit.Lb",
+        (true, false) => "Unit.Kg",
+        (false, true) => "Unit.In",
+        _ => "Unit.Cm",
+    });
+
+    /// <summary>From WHO's kg and cm to the axis's unit.</summary>
+    private double AxisFactor => !_imperial ? 1 : Measure == GrowthMeasure.Weight ? 1 / 0.45359237 : 1 / 2.54;
 
     public async Task LoadAsync()
     {
@@ -76,6 +86,7 @@ public sealed partial class GrowthViewModel(
             _ => await preference.GetAsync(CancellationToken.None),
         };
         (BabyName, _birth) = (baby?.Name ?? "", baby?.BirthDate);
+        _imperial = household?.VolumeUnit == VolumeUnit.Ounces;
         _formats = new Formats(clock.Is24Hour, household?.VolumeUnit ?? VolumeUnit.Millilitres);
         _entries = household is null || baby?.BirthDate is not { } birth
             ? []
@@ -111,13 +122,13 @@ public sealed partial class GrowthViewModel(
             return;
         }
 
-        Points = GetGrowth.Points(_entries, Measure, sex, birth);
+        Points = [.. GetGrowth.Points(_entries, Measure, sex, birth).Select(p => p with { Value = p.Value * AxisFactor })];
         var age = WhoGrowth.AgeMonths(birth, time.GetUtcNow());
         // The first months in detail, then the chart widens with the baby: one month past today, two years at most.
         MaxAge = Math.Clamp(Math.Ceiling(Math.Max(age, Points.Count > 0 ? Points.Max(p => p.AgeMonths) : 0)) + 1, 3, WhoGrowth.MaxMonths);
         Curves = [.. WhoGrowth.Lines.Select(line => new GrowthCurve(line.Percentile, [.. Enumerable.Range(0, (int)(MaxAge * 4) + 1)
             .Select(i => i / 4.0)
-            .Select(a => (a, WhoGrowth.ValueAt(Measure, sex, a, line.Z) ?? 0))]))];
+            .Select(a => (a, (WhoGrowth.ValueAt(Measure, sex, a, line.Z) ?? 0) * AxisFactor))]))];
 
         var zone = time.LocalTimeZone;
         Rows = [.. _entries

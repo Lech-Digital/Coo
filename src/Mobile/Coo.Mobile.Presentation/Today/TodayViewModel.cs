@@ -64,6 +64,7 @@ public sealed partial class TodayViewModel : ObservableObject
     /// <summary>The pump sheet offers the stash: it can add a bag, and the family logs pumping.</summary>
     public bool CanStash => _addBag is not null && !IsViewOnly;
     private AwakeCheck? _awakeCheck;
+    private LongTimerCheck? _longTimer;
     private readonly FirstTimerStop _firstStop = new();
 
     [ObservableProperty]
@@ -188,6 +189,15 @@ public sealed partial class TodayViewModel : ObservableObject
         _actions.RunningSleep = () => _summary?.Running.FirstOrDefault(e => e.Details is Coo.Domain.CareLog.Kinds.Sleep.SleepDetails) is { } sleep
             ? (sleep.Id, sleep.Timing.OccurredAt)
             : null;
+        _actions.RunningEntry = id => _summary?.Running.FirstOrDefault(e => e.Id == id);
+        _actions.LongTimerRequested += (_, check) =>
+        {
+            _longTimer = check;
+            LongTimerLength = Coo.Mobile.Presentation.Formatting.Formats.Duration(check.Length);
+            LongTimerTitle = $"{Strings.Get(check.KindCode switch { "pump" => "Kind.Pump", "tummy" => "Kind.Tummy", _ => "Kind.Feed" })} · {LongTimerLength}";
+            Sheet = HomeSheet.LongTimer;
+        };
+        _actions.RunningBreast = () => _summary?.Running.FirstOrDefault(e => e.Details is BreastFeed);
         _actions.AwakeCheckRequested += (_, check) =>
         {
             _awakeCheck = check;
@@ -472,7 +482,28 @@ public sealed partial class TodayViewModel : ObservableObject
     private void CloseSheet()
     {
         _awakeCheck = null;
+        _longTimer = null;
         Sheet = HomeSheet.None;
+    }
+
+    /// <summary>The lengths offered for a timer that was probably forgotten, in minutes.</summary>
+    public static IReadOnlyList<int> LongTimerChoices { get; } = [5, 10, 15, 20, 30, 45];
+
+    /// <summary>"Feeding · 3 h 20 m" for the "how long was it really?" sheet.</summary>
+    public string LongTimerTitle { get; private set; } = "";
+
+    /// <summary>"3 h 20 m": the time the timer ran.</summary>
+    public string LongTimerLength { get; private set; } = "";
+
+    /// <summary>The answer to "how long was it really?": minutes, or null when the timer was right.</summary>
+    [RelayCommand]
+    private async Task ResolveLongTimer(int? minutes)
+    {
+        if (_longTimer is not { } check)
+            return;
+        _longTimer = null;
+        Sheet = HomeSheet.None;
+        await _actions.ResolveLongTimerAsync(check, minutes);
     }
 
     /// <summary>The answer to "woke up or still asleep?" (Spec 006 §5a).</summary>
@@ -510,9 +541,7 @@ public sealed partial class TodayViewModel : ObservableObject
     }
 
     /// <summary>The side to offer first on the Feed sheet: the other one than the last breastfeed ended on.</summary>
-    public BreastSide? SuggestedSide => _summary?.LastFeed?.Details is BreastFeed bf
-        ? bf.LastSide == BreastSide.Left ? BreastSide.Right : BreastSide.Left
-        : null;
+    public BreastSide? SuggestedSide => _summary?.NextSide;
 
     /// <summary>"Last feed 2 h 10 m ago · Right side" for the Feed sheet; empty before the first feed.</summary>
     public string LastFeedLine

@@ -408,6 +408,23 @@ public sealed class EditViewModelTests : IDisposable
             && w.Deletes.Single().Id == second.Id), Arg.Any<CancellationToken>());
     }
 
+    [Fact]
+    public async Task Save_TimeInTheFuture_SaysSoAndWritesNothing()
+    {
+        // Arrange: a diaper at a time that comes in an hour.
+        var model = Model();
+        await model.NewAsync("diaper");
+        var later = _time.GetLocalNow().AddHours(1);
+        (model.StartDate, model.StartTime) = (later.Date, later.TimeOfDay);
+
+        // Act
+        await model.SaveCommand.ExecuteAsync(null);
+
+        // Assert
+        model.Error.Should().Be("That time has not come yet. Check the date and time.");
+        await _store.DidNotReceiveWithAnyArgs().SaveAsync(default!, default);
+    }
+
     /// <summary>The time as the phone shows it: in the phone's zone, which a test run cannot fix (TZ=UTC in CI).</summary>
     private static string Hm(DateTimeOffset at) => at.ToLocalTime().ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
 

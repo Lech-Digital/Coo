@@ -43,7 +43,7 @@ public static class LogTotals
                 _ => "",
             } + (day.BottleMl > 0 ? ", " + formats.Millilitres(day.BottleMl) : ""),
             "diaper" when day.Diapers > 0 => Strings.Format("Totals.DiaperSplit", day.Wet, day.Dirty),
-            "sleep" when day.Sleeps > 0 => Strings.Format("Totals.Longest", Formats.Duration(day.LongestSleep)),
+            "sleep" when day.LongestInDay > TimeSpan.Zero => Strings.Format("Totals.Longest", Formats.Duration(day.LongestInDay)),
             "pump" when pumpSessions > 0 => Strings.Format("Totals.Sessions", pumpSessions),
             _ => "",
         };

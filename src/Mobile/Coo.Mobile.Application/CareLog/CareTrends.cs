@@ -19,7 +19,7 @@ public enum TrendGrain
 /// <summary>
 /// One local day's care, as the trends count it. Sleep is cut at midnight, like the Log's totals, so a night across
 /// midnight is never counted twice; a sleep's count and length belong to the day it started. Everything else belongs to
-/// the day it started on.
+/// the day it started on. <see cref="LongestInDay"/> is cut at midnight too, to stand next to the day's total.
 /// </summary>
 public sealed record DayCare(
     DateOnly Date,
@@ -35,7 +35,8 @@ public sealed record DayCare(
     int Wet,
     int Dirty,
     decimal PumpedMl,
-    int Bottles = 0);
+    int Bottles = 0,
+    TimeSpan LongestInDay = default);
 
 /// <summary>
 /// A day, week or month of the trends chart, as daily averages over <see cref="DaysCounted"/>: the days in it that
@@ -123,6 +124,7 @@ public sealed class GetCareTrends(ICareLogStore store)
     /// <summary>Each day from <paramref name="from"/> to <paramref name="to"/>, as the trends count it.</summary>
     /// <param name="until">Counts each day only up to this time of day, so today can be compared with other days "by
     /// now" (UX review, 2026-11-06); null for whole days.</param>
+    /// <param name="without">Entries to leave out: a delete that can still be undone.</param>
     public async Task<IReadOnlyDictionary<DateOnly, DayCare>> DaysAsync(
         HouseholdId household,
         BabyId baby,
@@ -131,7 +133,8 @@ public sealed class GetCareTrends(ICareLogStore store)
         TimeZoneInfo zone,
         DateTimeOffset now,
         CancellationToken cancellationToken,
-        TimeOnly? until = null)
+        TimeOnly? until = null,
+        Func<EntryId, bool>? without = null)
     {
         var first = DayMath.Day(from, zone);
         var lastDay = DayMath.Day(to, zone);
@@ -140,7 +143,7 @@ public sealed class GetCareTrends(ICareLogStore store)
         var stored = await store.ListAsync(household, first.Start.AddDays(-1), lastDay.End, cancellationToken);
         var entries = stored.OfType<LiveEntry>()
             .Select(l => l.Entry)
-            .Where(e => !e.IsDeleted && GetToday.IsAbout(e, baby));
+            .Where(e => !e.IsDeleted && GetToday.IsAbout(e, baby) && without?.Invoke(e.Id) != true);
 
         var days = new Dictionary<DateOnly, Tally>();
         Tally On(DateOnly date) => days.TryGetValue(date, out var t) ? t : days[date] = new Tally();
@@ -160,11 +163,15 @@ public sealed class GetCareTrends(ICareLogStore store)
                         var cut = CutOff(date);
                         // Asleep: the stretches inside the day, without the short wakes (Spec 020).
                         var whole = DayMath.Day(date, zone);
-                        var overlap = SleepTime.AsleepWithin(entry, whole.Start, cut < whole.End ? cut : whole.End, end);
-                        if (!InRange(date) || overlap <= TimeSpan.Zero)
+                        var dayEnd = cut < whole.End ? cut : whole.End;
+                        var parts = SleepTime.Segments(entry, end)
+                            .Select(s => new SleepSegment(s.Start > whole.Start ? s.Start : whole.Start, s.End < dayEnd ? s.End : dayEnd))
+                            .Where(s => s.End > s.Start)
+                            .ToList();
+                        if (!InRange(date) || parts.Count == 0)
                             continue;
                         var tally = On(date);
-                        tally.Sleep += overlap;
+                        tally.Asleep.AddRange(parts);
                         tally.HasEntries = true;
                     }
 
@@ -217,8 +224,8 @@ public sealed class GetCareTrends(ICareLogStore store)
         {
             var t = days.TryGetValue(date, out var found) ? found : new Tally();
             result[date] = new DayCare(
-                date, t.HasEntries, t.Sleep, t.Sleeps, t.LongestSleep, t.Feeds, t.BreastFeeds, t.BreastTime, t.BottleMl,
-                t.Diapers, t.Wet, t.Dirty, t.PumpedMl, t.Bottles);
+                date, t.HasEntries, SleepTime.AsleepWithin(t.Asleep, DateTimeOffset.MinValue, DateTimeOffset.MaxValue), t.Sleeps, t.LongestSleep, t.Feeds, t.BreastFeeds, t.BreastTime, t.BottleMl,
+                t.Diapers, t.Wet, t.Dirty, t.PumpedMl, t.Bottles, t.Asleep.Count == 0 ? TimeSpan.Zero : t.Asleep.Max(s => s.Length));
         }
 
         return result;
@@ -265,7 +272,8 @@ public sealed class GetCareTrends(ICareLogStore store)
     {
         public bool HasEntries { get; set; }
 
-        public TimeSpan Sleep { get; set; }
+        /// <summary>The stretches asleep inside the day.</summary>
+        public List<SleepSegment> Asleep { get; } = [];
 
         public int Sleeps { get; set; }
 

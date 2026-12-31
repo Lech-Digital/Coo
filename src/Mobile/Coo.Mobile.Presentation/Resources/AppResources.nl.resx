@@ -162,7 +162,7 @@
   <data name="Consent.Privacy" xml:space="preserve"><value>Privacybeleid</value></data>
   <data name="Consent.Title" xml:space="preserve"><value>Je logboek delen met je gezin?</value></data>
   <data name="Diaper.Dirty" xml:space="preserve"><value>Vies</value></data>
-  <data name="Diaper.Mixed" xml:space="preserve"><value>Beide</value></data>
+  <data name="Diaper.Mixed" xml:space="preserve"><value>Nat en vies</value></data>
   <data name="Diaper.Wet" xml:space="preserve"><value>Nat</value></data>
   <data name="Due.Arrived" xml:space="preserve"><value>De baby is geboren</value></data>
   <data name="Due.InDays.one" xml:space="preserve"><value>Nog {0} dag tot de uitgerekende datum</value></data>
@@ -300,6 +300,7 @@
   <data name="Error.plan.unwell" xml:space="preserve"><value>Er was koorts of een medicijn in de afgelopen 3 dagen. Start een plan als je baby weer beter is.</value></data>
   <data name="Error.pump.too-long" xml:space="preserve"><value>Kolven duurt hoogstens 4 uur. Controleer de tijden.</value></data>
   <data name="Error.quick.already-running" xml:space="preserve"><value>Loopt al.</value></data>
+  <data name="Error.entry.already-running" xml:space="preserve"><value>Dit loopt al. Stop het eerst.</value></data>
   <data name="Error.quick.no-baby" xml:space="preserve"><value>Open Mochi en voeg eerst je baby toe.</value></data>
   <data name="Error.quick.nothing-running" xml:space="preserve"><value>Er loopt niets.</value></data>
   <data name="Error.settings.all-kinds-hidden" xml:space="preserve"><value>Laat ten minste één soort zichtbaar.</value></data>
@@ -319,6 +320,7 @@
   <data name="Error.temperature.out-of-range" xml:space="preserve"><value>Die temperatuur lijkt niet te kloppen: controleer °C of °F.</value></data>
   <data name="Error.time.end-not-after-start" xml:space="preserve"><value>Het einde moet na het begin liggen.</value></data>
   <data name="Error.time.too-far-in-future" xml:space="preserve"><value>Die tijd ligt te ver in de toekomst.</value></data>
+  <data name="Error.time.in-future" xml:space="preserve"><value>Dat tijdstip moet nog komen. Controleer de datum en tijd.</value></data>
   <data name="Error.tummy.too-long" xml:space="preserve"><value>Langer dan twee uur buikligging? Controleer het einde.</value></data>
   <data name="Error.volume.out-of-range" xml:space="preserve"><value>Vul een hoeveelheid in boven 0 en tot 1.000 ml.</value></data>
   <data name="Expecting.Eyebrow" xml:space="preserve"><value>In verwachting</value></data>
@@ -492,7 +494,9 @@ Als de link Mochi niet opent, ga in Mochi naar Instellingen → Gezin → Aanslu
   <data name="Kind.Bath" xml:space="preserve"><value>Badje</value></data>
   <data name="Kind.Diaper" xml:space="preserve"><value>Luier</value></data>
   <data name="Kind.Feed" xml:space="preserve"><value>Voeding</value></data>
-  <data name="Kind.Growth" xml:space="preserve"><value>Groei</value></data>
+  <data name="Kind.Growth" xml:space="preserve"><value>Gewicht en lengte</value></data>
+  <data name="LongTimer.Hint" xml:space="preserve"><value>Misschien bleef de timer lopen. Hoe lang duurde het echt?</value></data>
+  <data name="LongTimer.All" xml:space="preserve"><value>Ja, het duurde {0}</value></data>
   <data name="Kind.Medicine" xml:space="preserve"><value>Medicijn</value></data>
   <data name="Kind.Milestone" xml:space="preserve"><value>Mijlpaal</value></data>
   <data name="Kind.MilkBag" xml:space="preserve"><value>Melkvoorraad</value></data>

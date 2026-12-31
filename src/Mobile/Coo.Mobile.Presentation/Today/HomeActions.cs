@@ -26,10 +26,16 @@ public enum HomeSheet
 
     /// <summary>The baby is asleep: woke up, or still asleep? (Spec 006 §5a).</summary>
     AwakeCheck,
+
+    /// <summary>A timer that ran for more than an hour is stopped: how long was it really?</summary>
+    LongTimer,
 }
 
 /// <summary>A log that waits for the answer to "woke up or still asleep?" (Spec 006 §5a).</summary>
 public sealed record AwakeCheck(EntryId Sleep, DateTimeOffset AsleepSince, Func<Task> Log);
+
+/// <summary>A stop that waits for "how long was it really?": the timer ran so long that it was probably forgotten.</summary>
+public sealed record LongTimerCheck(EntryId Timer, string KindCode, DateTimeOffset Since, TimeSpan Length, Func<Task> Stop);
 
 /// <summary>A log finished: a toast to show, or an error message.</summary>
 public sealed record ActionOutcome(bool Succeeded, string Message);
@@ -49,6 +55,9 @@ public sealed class HomeActions(LogEntry log, ReviseEntry revise, TimeProvider t
 
     /// <summary>Set by Today: the running sleep of this baby, if any (Spec 006 §5a).</summary>
     public Func<(EntryId Id, DateTimeOffset Since)?> RunningSleep { get; set; } = () => null;
+
+    /// <summary>Set by Today: this baby's running breast feed, if any, so a side tapped again never starts a second one.</summary>
+    public Func<CareEntry?> RunningBreast { get; set; } = () => null;
 
     /// <summary>"Woke up" ends the sleep now and then logs; "still asleep" only logs.</summary>
     public async Task ResolveAwakeCheckAsync(AwakeCheck check, bool wokeUp)
@@ -70,6 +79,44 @@ public sealed class HomeActions(LogEntry log, ReviseEntry revise, TimeProvider t
         await check.Log();
     }
 
+    /// <summary>A feed, a pumping session or tummy time rarely takes longer: a timer stopped after this was probably forgotten.</summary>
+    public static readonly TimeSpan LongTimerAfter = TimeSpan.FromHours(1);
+
+    /// <summary>The answers to <see cref="LongTimerRequested"/>, until the timer ends: when it really ended, or null for now.</summary>
+    private readonly Dictionary<EntryId, DateTimeOffset?> _reallyEnded = [];
+
+    /// <summary>Raised instead of stopping a timer that ran for more than an hour; Today asks, then calls <see cref="ResolveLongTimerAsync"/>.</summary>
+    public event EventHandler<LongTimerCheck>? LongTimerRequested;
+
+    /// <summary>Set by Today: a running entry by its ID.</summary>
+    public Func<EntryId, CareEntry?> RunningEntry { get; set; } = _ => null;
+
+    /// <summary>Stops the timer as if it had ended <paramref name="minutes"/> after its start; null keeps the whole time.</summary>
+    public Task ResolveLongTimerAsync(LongTimerCheck check, int? minutes)
+    {
+        ArgumentNullException.ThrowIfNull(check);
+        _reallyEnded[check.Timer] = minutes is { } m ? check.Since.AddMinutes(m) : null;
+        return check.Stop();
+    }
+
+    /// <summary>Asks first when the timer was probably forgotten; true when it asked, and the stop follows the answer.</summary>
+    private bool AsksHowLong(EntryId id, Func<Task> stop)
+    {
+        if (_reallyEnded.ContainsKey(id) || LongTimerRequested is not { } ask || RunningEntry(id) is not { } entry)
+            return false;
+
+        var now = time.GetLocalNow();
+        // A paused feed counts its time already; only the side that runs can have been forgotten.
+        var since = entry.Details is BreastFeed feed ? feed.Segments[^1] is { End: null } open ? open.Start : now : entry.Timing.OccurredAt;
+        if (now - since < LongTimerAfter)
+            return false;
+        ask(this, new LongTimerCheck(id, entry.KindCode.Value, entry.Timing.OccurredAt, now - entry.Timing.OccurredAt, stop));
+        return true;
+    }
+
+    /// <summary>When the timer ended: the answer to "how long was it really?", or now.</summary>
+    private DateTimeOffset EndOf(EntryId id) => _reallyEnded.Remove(id, out var at) && at is { } ended ? ended : time.GetLocalNow();
+
     /// <summary>"Woke up" is ending the sleep, and what the parent tapped is logged right after.</summary>
     public bool IsResolvingAwakeCheck { get; private set; }
 
@@ -78,7 +125,18 @@ public sealed class HomeActions(LogEntry log, ReviseEntry revise, TimeProvider t
 
     public void RequestSheet(HomeSheet sheet) => SheetRequested?.Invoke(this, (sheet, null));
 
-    public void RequestPumpYield(EntryId id) => SheetRequested?.Invoke(this, (HomeSheet.PumpYield, id));
+    public void RequestPumpYield(EntryId id)
+    {
+        _reallyEnded.Remove(id);
+        if (!AsksHowLong(id, OpenYield))
+            _ = OpenYield();
+
+        Task OpenYield()
+        {
+            SheetRequested?.Invoke(this, (HomeSheet.PumpYield, id));
+            return Task.CompletedTask;
+        }
+    }
 
     public void RequestRecordBirth() => SheetRequested?.Invoke(this, (HomeSheet.RecordBirth, null));
 
@@ -88,6 +146,15 @@ public sealed class HomeActions(LogEntry log, ReviseEntry revise, TimeProvider t
     /// </summary>
     public Task StartBreastAsync(BreastSide side)
     {
+        // A feed runs already: a paused one goes on, and the other side is a switch.
+        if (RunningBreast() is { Details: BreastFeed feed } running)
+        {
+            if (feed.Segments[^1].End is not null)
+                return ResumeBreastAsync(running.Id, side);
+            if (feed.LastSide != side)
+                return SwitchSideAsync(running.Id);
+        }
+
         var now = time.GetLocalNow();
         var other = side == BreastSide.Left ? BreastSide.Right : BreastSide.Left;
         return NeedsAwake(() => LogAsync(
@@ -123,8 +190,19 @@ public sealed class HomeActions(LogEntry log, ReviseEntry revise, TimeProvider t
     public Task ResumeBreastAsync(EntryId id, BreastSide side) =>
         ReviseAsync(id, (e, v, now) => e.Revise<BreastFeed>(d => d.Resume(side, time.GetLocalNow()), v, now), Strings.Get(side == BreastSide.Left ? "Hero.FeedingLeft" : "Hero.FeedingRight"));
 
-    public Task StopBreastAsync(EntryId id) =>
-        ReviseAsync(id, (e, v, now) => e.Revise<BreastFeed>(d => d.Complete(time.GetLocalNow()), v, now), Strings.Get("Kind.Feed"));
+    public Task StopBreastAsync(EntryId id)
+    {
+        if (AsksHowLong(id, () => StopBreastAsync(id)))
+            return Task.CompletedTask;
+        var end = EndOf(id);
+        return ReviseAsync(id, (e, v, now) => e.Revise<BreastFeed>(d => d.Complete(AfterStart(d, end)), v, now), Strings.Get("Kind.Feed"));
+
+        // The answer counts from the feed's start: with an earlier side in it, the last one keeps at least a minute.
+        static DateTimeOffset AfterStart(BreastFeed feed, DateTimeOffset end) =>
+            feed.Segments[^1] is { End: null } open && end < open.Start.AddMinutes(1) && feed.Segments.Count > 1
+                ? open.Start.AddMinutes(1)
+                : end;
+    }
 
     /// <summary>
     /// Ends a sleep, or a pumping session with its yield (null when skipped). The yield is a separate revision with its
@@ -132,6 +210,9 @@ public sealed class HomeActions(LogEntry log, ReviseEntry revise, TimeProvider t
     /// </summary>
     public async Task EndSessionAsync(EntryId id, PumpYield? yield = null)
     {
+        if (RunningEntry(id)?.Details is Coo.Domain.CareLog.Kinds.Development.TummyDetails && AsksHowLong(id, () => EndSessionAsync(id)))
+            return;
+        var end = EndOf(id);
         if (yield is not null)
         {
             var withYield = await revise.ExecuteAsync(id, (e, v, now) => e.Revise<PumpDetails>(d => d.WithYield(yield), v, now), CancellationToken.None);
@@ -144,7 +225,7 @@ public sealed class HomeActions(LogEntry log, ReviseEntry revise, TimeProvider t
 
         await ReviseAsync(id, (e, v, now) =>
         {
-            var range = TimeRange.Create(((SessionTiming)e.Timing).Range.Start, time.GetLocalNow());
+            var range = TimeRange.Create(((SessionTiming)e.Timing).Range.Start, end);
             return range.IsFailure ? range : e.Retime(EntryTiming.Session(range.Value), v, now);
         }, Strings.Get(yield is null && !IsPump(id) ? "Action.WokeUp" : "Kind.Pump"));
     }
@@ -170,6 +251,7 @@ public sealed class HomeActions(LogEntry log, ReviseEntry revise, TimeProvider t
         var context = Context ?? throw new InvalidOperationException("Today has no household or baby yet.");
         BabyId[] babies = caregiver || !forAll || context.Also is not { Count: > 0 } also ? [context.Baby] : [context.Baby, .. also];
         var created = new List<EntryId>();
+        var logged = new List<BabyId>();
         Result<CareEntry>? failed = null;
         for (var i = 0; i < babies.Length; i++)
         {
@@ -177,16 +259,20 @@ public sealed class HomeActions(LogEntry log, ReviseEntry revise, TimeProvider t
             var result = await log.ExecuteAsync(
                 new LogEntryCommand(context.Household, subject, perBaby?.Invoke(i) ?? details, timing, PersonRef.ThisDevicesPerson, source),
                 CancellationToken.None);
-            if (result.IsSuccess)
-                created.Add(result.Value.Id);
-            else
+            if (result.IsFailure)
+            {
                 failed ??= result;
+                continue;
+            }
+
+            created.Add(result.Value.Id);
+            logged.Add(babies[i]);
         }
 
         var succeeded = created.Count > 0;
         var message = succeeded ? Strings.Format("Toast.Logged", what) : Strings.Error(failed?.Error?.Code);
         if (succeeded && babies.Length > 1 && BabyNames is { } names)
-            message += " · " + string.Join(", ", babies.Select(names));
+            message += " · " + string.Join(", ", logged.Select(names));
 
         // A quick log can be undone for 5 seconds; Undo writes a tombstone for each (Spec 007 §5).
         if (succeeded && undo is not null)

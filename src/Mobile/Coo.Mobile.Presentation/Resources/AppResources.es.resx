@@ -162,7 +162,7 @@
   <data name="Consent.Privacy" xml:space="preserve"><value>Política de privacidad</value></data>
   <data name="Consent.Title" xml:space="preserve"><value>¿Compartir tu registro con tu familia?</value></data>
   <data name="Diaper.Dirty" xml:space="preserve"><value>Sucio</value></data>
-  <data name="Diaper.Mixed" xml:space="preserve"><value>Ambos</value></data>
+  <data name="Diaper.Mixed" xml:space="preserve"><value>Mojado y sucio</value></data>
   <data name="Diaper.Wet" xml:space="preserve"><value>Mojado</value></data>
   <data name="Due.Arrived" xml:space="preserve"><value>El bebé ya ha nacido</value></data>
   <data name="Due.InDays.one" xml:space="preserve"><value>Faltan {0} día</value></data>
@@ -300,6 +300,7 @@
   <data name="Error.plan.unwell" xml:space="preserve"><value>Ha habido fiebre o un medicamento en los últimos 3 días. Empieza un plan cuando tu bebé esté bien.</value></data>
   <data name="Error.pump.too-long" xml:space="preserve"><value>La extracción dura como máximo 4 horas. Revisa las horas.</value></data>
   <data name="Error.quick.already-running" xml:space="preserve"><value>Ya está en marcha.</value></data>
+  <data name="Error.entry.already-running" xml:space="preserve"><value>Ya está en marcha. Termínalo primero.</value></data>
   <data name="Error.quick.no-baby" xml:space="preserve"><value>Abre Mochi y añade primero a tu bebé.</value></data>
   <data name="Error.quick.nothing-running" xml:space="preserve"><value>No hay nada en marcha.</value></data>
   <data name="Error.settings.all-kinds-hidden" xml:space="preserve"><value>Deja al menos un tipo visible.</value></data>
@@ -319,6 +320,7 @@
   <data name="Error.temperature.out-of-range" xml:space="preserve"><value>Esa temperatura parece incorrecta: revisa °C o °F.</value></data>
   <data name="Error.time.end-not-after-start" xml:space="preserve"><value>El final debe ser posterior al inicio.</value></data>
   <data name="Error.time.too-far-in-future" xml:space="preserve"><value>Esa hora está demasiado en el futuro.</value></data>
+  <data name="Error.time.in-future" xml:space="preserve"><value>Esa hora aún no ha llegado. Revisa la fecha y la hora.</value></data>
   <data name="Error.tummy.too-long" xml:space="preserve"><value>¿Más de dos horas boca abajo? Revisa el final.</value></data>
   <data name="Error.volume.out-of-range" xml:space="preserve"><value>Escribe una cantidad mayor que 0 y hasta 1.000 ml.</value></data>
   <data name="Expecting.Eyebrow" xml:space="preserve"><value>Ya queda poco</value></data>
@@ -492,7 +494,9 @@ Si el enlace no abre Mochi, ve a Ajustes → Familia → Unirse a una familia en
   <data name="Kind.Bath" xml:space="preserve"><value>Baño</value></data>
   <data name="Kind.Diaper" xml:space="preserve"><value>Pañal</value></data>
   <data name="Kind.Feed" xml:space="preserve"><value>Toma</value></data>
-  <data name="Kind.Growth" xml:space="preserve"><value>Crecimiento</value></data>
+  <data name="Kind.Growth" xml:space="preserve"><value>Peso y talla</value></data>
+  <data name="LongTimer.Hint" xml:space="preserve"><value>Quizá el temporizador se quedó encendido. ¿Cuánto duró en realidad?</value></data>
+  <data name="LongTimer.All" xml:space="preserve"><value>Sí, duró {0}</value></data>
   <data name="Kind.Medicine" xml:space="preserve"><value>Medicina</value></data>
   <data name="Kind.Milestone" xml:space="preserve"><value>Hito</value></data>
   <data name="Kind.MilkBag" xml:space="preserve"><value>Reserva de leche</value></data>

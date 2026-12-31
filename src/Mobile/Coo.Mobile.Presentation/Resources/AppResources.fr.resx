@@ -60,7 +60,7 @@
   <data name="Advisor.New" xml:space="preserve"><value>Nouveau</value></data>
   <data name="Advisor.NewConversation" xml:space="preserve"><value>Nouvelle conversation</value></data>
   <data name="Advisor.NoHistory" xml:space="preserve"><value>Aucune conversation pour l’instant.</value></data>
-  <data name="Advisor.Placeholder" xml:space="preserve"><value>Posez une question sur votre bébé…</value></data>
+  <data name="Advisor.Placeholder" xml:space="preserve"><value>Votre question…</value></data>
   <data name="Advisor.ShowGuide" xml:space="preserve"><value>Voir le guide complet</value></data>
   <data name="Advisor.SignIn" xml:space="preserve"><value>Connectez-vous avec Google dans Réglages pour interroger le Conseiller.</value></data>
   <data name="Advisor.StartNew" xml:space="preserve"><value>Nouvelle conversation</value></data>
@@ -162,7 +162,7 @@
   <data name="Consent.Privacy" xml:space="preserve"><value>Politique de confidentialité</value></data>
   <data name="Consent.Title" xml:space="preserve"><value>Partager votre journal avec votre famille ?</value></data>
   <data name="Diaper.Dirty" xml:space="preserve"><value>Selles</value></data>
-  <data name="Diaper.Mixed" xml:space="preserve"><value>Les deux</value></data>
+  <data name="Diaper.Mixed" xml:space="preserve"><value>Mouillée + selles</value></data>
   <data name="Diaper.Wet" xml:space="preserve"><value>Mouillée</value></data>
   <data name="Due.Arrived" xml:space="preserve"><value>Le bébé est né</value></data>
   <data name="Due.InDays.one" xml:space="preserve"><value>Prévu dans {0} jour</value></data>
@@ -300,6 +300,7 @@
   <data name="Error.plan.unwell" xml:space="preserve"><value>Il y a eu de la fièvre ou un médicament ces 3 derniers jours. Commencez un plan quand votre bébé ira mieux.</value></data>
   <data name="Error.pump.too-long" xml:space="preserve"><value>Le tire-lait dure au plus 4 heures. Vérifiez les heures.</value></data>
   <data name="Error.quick.already-running" xml:space="preserve"><value>Déjà en cours.</value></data>
+  <data name="Error.entry.already-running" xml:space="preserve"><value>C’est déjà en cours. Arrêtez-le d’abord.</value></data>
   <data name="Error.quick.no-baby" xml:space="preserve"><value>Ouvrez Mochi et ajoutez d’abord votre bébé.</value></data>
   <data name="Error.quick.nothing-running" xml:space="preserve"><value>Rien n’est en cours.</value></data>
   <data name="Error.settings.all-kinds-hidden" xml:space="preserve"><value>Gardez au moins un type visible.</value></data>
@@ -319,6 +320,7 @@
   <data name="Error.temperature.out-of-range" xml:space="preserve"><value>Cette température semble fausse : vérifiez °C ou °F.</value></data>
   <data name="Error.time.end-not-after-start" xml:space="preserve"><value>La fin doit être après le début.</value></data>
   <data name="Error.time.too-far-in-future" xml:space="preserve"><value>Cette heure est trop loin dans le futur.</value></data>
+  <data name="Error.time.in-future" xml:space="preserve"><value>Cette heure n’est pas encore passée. Vérifiez la date et l’heure.</value></data>
   <data name="Error.tummy.too-long" xml:space="preserve"><value>Plus de deux heures sur le ventre ? Vérifiez la fin.</value></data>
   <data name="Error.volume.out-of-range" xml:space="preserve"><value>Saisissez une quantité supérieure à 0 et jusqu’à 1 000 ml.</value></data>
   <data name="Expecting.Eyebrow" xml:space="preserve"><value>Bientôt</value></data>
@@ -492,7 +494,9 @@ Si le lien n'ouvre pas Mochi, va dans Réglages → Famille → Rejoindre une fa
   <data name="Kind.Bath" xml:space="preserve"><value>Bain</value></data>
   <data name="Kind.Diaper" xml:space="preserve"><value>Couche</value></data>
   <data name="Kind.Feed" xml:space="preserve"><value>Repas</value></data>
-  <data name="Kind.Growth" xml:space="preserve"><value>Croissance</value></data>
+  <data name="Kind.Growth" xml:space="preserve"><value>Poids et taille</value></data>
+  <data name="LongTimer.Hint" xml:space="preserve"><value>Le minuteur est peut-être resté allumé. Combien de temps, en réalité ?</value></data>
+  <data name="LongTimer.All" xml:space="preserve"><value>Oui, {0}</value></data>
   <data name="Kind.Medicine" xml:space="preserve"><value>Médicament</value></data>
   <data name="Kind.Milestone" xml:space="preserve"><value>Étape</value></data>
   <data name="Kind.MilkBag" xml:space="preserve"><value>Réserve de lait</value></data>

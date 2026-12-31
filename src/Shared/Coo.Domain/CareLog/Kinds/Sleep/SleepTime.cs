@@ -99,6 +99,28 @@ public static class SleepTime
         return total;
     }
 
+    /// <summary>
+    /// The time asleep inside [<paramref name="from"/>, <paramref name="to"/>) over several sleeps. Sleeps that overlap (the
+    /// same one logged on two phones) count once: a baby sleeps one sleep at a time.
+    /// </summary>
+    public static TimeSpan AsleepWithin(IEnumerable<SleepSegment> segments, DateTimeOffset from, DateTimeOffset to)
+    {
+        ArgumentNullException.ThrowIfNull(segments);
+        var total = TimeSpan.Zero;
+        var counted = from;
+        foreach (var segment in segments.OrderBy(s => s.Start))
+        {
+            var start = segment.Start > counted ? segment.Start : counted;
+            var end = segment.End < to ? segment.End : to;
+            if (end <= start)
+                continue;
+            total += end - start;
+            counted = end;
+        }
+
+        return total;
+    }
+
     /// <summary>The time awake inside the sleep: the sum of its wakes.</summary>
     public static TimeSpan Awake(CareEntry entry, DateTimeOffset now) =>
         WakesWithin(entry, now).Aggregate(TimeSpan.Zero, (sum, w) => sum + w.Length);

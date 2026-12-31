@@ -12,6 +12,10 @@ public sealed class RemindersPage : ContentPage
 {
     private readonly RemindersViewModel _model;
     private readonly ContentView _body = new();
+    private readonly ScrollView _scroll;
+
+    /// <summary>Whether the exact-alarms card showed at the last render; null before the first.</summary>
+    private bool? _exactShown;
 
     private readonly IServiceProvider _services;
 
@@ -21,7 +25,8 @@ public sealed class RemindersPage : ContentPage
         _services = services;
         _model.PrimeNotificationsAsync = () => Components.CooDialog.PrimeAsync<Permissions.PostNotifications>(this, "Permission.NotifyTitle", "Permission.NotifyBody");
         Shell.SetNavBarIsVisible(this, false);
-        Content = Backdrop.Behind(new ScrollView { Content = _body });
+        _scroll = new ScrollView { Content = _body };
+        Content = Backdrop.Behind(_scroll);
     }
 
     protected override async void OnAppearing()
@@ -60,6 +65,9 @@ public sealed class RemindersPage : ContentPage
         stack.Add(Ui.BackHeader(Strings.Get("Reminders.Title"), () => Navigation.PopAsync()));
         stack.Add(Ui.Text(Strings.Get("Reminders.Intro"), "Body", "Ink2"));
 
+        if (_model.ShowExact)
+            stack.Add(ExactCard());
+
         // Feeding: Off or an interval, as a row of chips that wraps on a narrow phone.
         var chips = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap, AlignItems = Microsoft.Maui.Layouts.FlexAlignItems.Start };
         foreach (var every in RemindersViewModel.FeedChoices)
@@ -93,17 +101,27 @@ public sealed class RemindersPage : ContentPage
 
         if (!string.IsNullOrEmpty(_model.Message))
             stack.Add(Ui.Text(_model.Message, "Body", "AccentInk"));
-        if (_model.ShowExact)
-        {
-            var exact = new VerticalStackLayout { Spacing = 8 };
-            exact.Add(Ui.Text(Strings.Get("Reminders.Exact"), "BodyStrong"));
-            exact.Add(Ui.Text(Strings.Get("Reminders.ExactHint"), "Meta", "Ink2"));
-            var allow = new Button { Text = Strings.Get("Reminders.ExactAllow"), Command = _model.AllowExactCommand, HorizontalOptions = LayoutOptions.Start };
-            allow.SetDynamicResource(StyleProperty, "GhostButton");
-            exact.Add(allow);
-            stack.Add(new Card(exact));
-        }
         _body.Content = stack;
+
+        // The first reminder turned on without the permission: up to the card that says it may come late.
+        if (_model.ShowExact && _exactShown == false)
+            Dispatcher.Dispatch(async () => await _scroll.ScrollToAsync(0, 0, true));
+        _exactShown = _model.ShowExact;
+    }
+
+    /// <summary>
+    /// Without "Alarms &amp; reminders" Android delivers a reminder when it likes: said above the reminders, where turning one
+    /// on shows it. At the bottom of the page nobody saw it.
+    /// </summary>
+    private Card ExactCard()
+    {
+        var exact = new VerticalStackLayout { Spacing = 8 };
+        exact.Add(Ui.Text(Strings.Get("Reminders.Exact"), "BodyStrong"));
+        exact.Add(Ui.Text(Strings.Get("Reminders.ExactHint"), "Meta", "Ink2"));
+        var allow = new Button { Text = Strings.Get("Reminders.ExactAllow"), Command = _model.AllowExactCommand, HorizontalOptions = LayoutOptions.Start };
+        allow.SetDynamicResource(StyleProperty, "PrimaryButton");
+        exact.Add(allow);
+        return new Card(exact);
     }
 
     /// <summary>

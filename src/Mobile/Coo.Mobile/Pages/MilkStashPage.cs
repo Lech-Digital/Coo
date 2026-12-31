@@ -253,6 +253,9 @@ public sealed class MilkStashPage : ContentPage
     {
         var button = new Button { Text = text, Margin = new Thickness(0, 4, 8, 0) };
         button.SetDynamicResource(StyleProperty, style);
+        // Never narrower than its word: a row that is full goes on in the next line.
+        button.LineBreakMode = LineBreakMode.NoWrap;
+        FlexLayout.SetShrink(button, 0);
         button.Clicked += async (_, _) => await action();
         return button;
     }

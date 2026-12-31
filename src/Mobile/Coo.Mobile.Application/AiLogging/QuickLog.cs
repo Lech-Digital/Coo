@@ -135,7 +135,7 @@ public sealed class PrepareQuickLog(IHouseholdStore households, GetToday today, 
             PumpDetails => AiRunningKinds.Pump,
             _ => null,
         }).OfType<string>().ToList();
-        var lastSide = summary.LastFeed?.Details is BreastFeed last ? (last.LastSide == BreastSide.Left ? "left" : "right") : null;
+        var lastSide = (summary.LastBreastFeed ?? summary.LastFeed)?.Details is BreastFeed last ? (last.LastSide == BreastSide.Left ? "left" : "right") : null;
         return new AiParseContext(running, lastSide, household.VolumeUnit == VolumeUnit.Ounces ? "oz" : "ml");
     }
 

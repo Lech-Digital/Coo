@@ -84,7 +84,7 @@ public sealed partial class LogViewModel(
         now = now.AddTicks(-(now.Ticks % TimeSpan.TicksPerMinute));
         var today = DateOnly.FromDateTime(now.DateTime);
 
-        var day = await getDay.ExecuteAsync(household.Id, baby.Id, Date, zone, now, CancellationToken.None);
+        var day = await getDay.ExecuteAsync(household.Id, baby.Id, Date, zone, now, CancellationToken.None, undo.IsPendingDelete);
         var formats = new Formats(clock.Is24Hour, household.VolumeUnit);
 
         if (Date == today)
@@ -121,7 +121,7 @@ public sealed partial class LogViewModel(
         // What each total is made of, and the usual day of the week before (LogTotals).
         // Today is compared with the other days up to the same time of day.
         TimeOnly? byNow = isToday ? TimeOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime) : null;
-        var care = trends is null ? null : await trends.DaysAsync(household.Id, baby.Id, Date.AddDays(-7), Date, zone, now, CancellationToken.None, byNow);
+        var care = trends is null ? null : await trends.DaysAsync(household.Id, baby.Id, Date.AddDays(-7), Date, zone, now, CancellationToken.None, byNow, undo.IsPendingDelete);
         var shownDay = care?.GetValueOrDefault(Date);
         var before = care?.Values.Where(d => d.Date < Date).ToList() ?? [];
         var shown = day.Entries.Where(e => !undo.IsPendingDelete(e.Id)).ToList();

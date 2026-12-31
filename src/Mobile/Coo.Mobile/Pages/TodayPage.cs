@@ -595,6 +595,7 @@ public sealed class TodayPage : ContentPage, ITabPage
             HomeSheet.PumpYield => PumpSheet(),
             HomeSheet.RecordBirth => BirthSheet(),
             HomeSheet.AwakeCheck => AwakeSheet(),
+            HomeSheet.LongTimer => LongTimerSheet(),
             _ => null,
         };
 
@@ -651,12 +652,13 @@ public sealed class TodayPage : ContentPage, ITabPage
         return row;
     }
 
-    /// <summary>Wet or dirty. No "both": a dirty diaper is usually wet too, and nobody can tell (owner, 2026-11-03).</summary>
+    /// <summary>Wet, dirty, or both in one tap: parents log the two apart otherwise, and one diaper counts twice.</summary>
     private View DiaperSheet() => Panel(
         Strings.Get("Kind.Diaper"),
         Row(
             Big(Strings.Get("Diaper.Wet"), _model.LogDiaperCommand, DiaperContents.Wet, "diaper"),
             Big(Strings.Get("Diaper.Dirty"), _model.LogDiaperCommand, DiaperContents.Dirty, "diaper")),
+        Row(Big(Strings.Get("Diaper.Mixed"), _model.LogDiaperCommand, DiaperContents.Mixed, "diaper")),
         EarlierLink("diaper"));
 
     /// <summary>
@@ -791,6 +793,17 @@ public sealed class TodayPage : ContentPage, ITabPage
         Ui.Text(_model.AwakeSince, "Body", "Ink2"),
         Row(Ghost(Strings.Get("Awake.StillAsleep"), _model.ResolveAwakeCommand, false), Primary(Strings.Get("Awake.WokeUp"), _model.ResolveAwakeCommand, true)),
         Ui.Text(Strings.Get("Awake.Hint"), "Meta"));
+
+    /// <summary>A timer stopped after more than an hour: the usual lengths in one tap, or the whole time if it was right.</summary>
+    private View LongTimerSheet() => Panel(
+        _model.LongTimerTitle,
+        Ui.Text(Strings.Get("LongTimer.Hint"), "Body", "Ink2"),
+        Row([.. TodayViewModel.LongTimerChoices.Take(3).Select(LongTimerChoice)]),
+        Row([.. TodayViewModel.LongTimerChoices.Skip(3).Select(LongTimerChoice)]),
+        Ghost(Strings.Format("LongTimer.All", _model.LongTimerLength), _model.ResolveLongTimerCommand));
+
+    private View LongTimerChoice(int minutes) =>
+        Ghost(Strings.Format("Duration.Minutes", minutes), _model.ResolveLongTimerCommand, minutes).Tap(b => b.Padding = new Thickness(4, 0));
 
     private View BirthSheet()
     {

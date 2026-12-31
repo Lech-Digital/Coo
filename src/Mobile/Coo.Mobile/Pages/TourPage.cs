@@ -7,7 +7,7 @@ namespace Coo.Mobile.Pages;
 
 /// <summary>
 /// "How Mochi works": one tip per screen: a picture, the title, where it is in the app, and its points as a short list. "Skip" at the top; "Previous tip" and "Next tip" at the bottom, and a swipe does
-/// the same. Opened over the welcome screen at the first start, and from Settings at any time.
+/// the same. Opened over Today once the first baby is added, and from Settings at any time.
 /// </summary>
 public sealed class TourPage : ContentPage
 {

@@ -26,7 +26,17 @@ public sealed record TodaySummary(
     CareEntry? LastBath = null,
     IReadOnlyList<CareEntry>? Medicines = null,
     TimeSpan? TummyToday = null,
-    CareEntry? LastBottle = null);
+    CareEntry? LastBottle = null,
+    CareEntry? LastBreastFeed = null)
+{
+    /// <summary>
+    /// The side to offer next: the other one than the last breast feed ended on, also when a bottle came after it; null when
+    /// there was none this week.
+    /// </summary>
+    public BreastSide? NextSide => (LastBreastFeed ?? LastFeed)?.Details is BreastFeed feed
+        ? feed.LastSide == BreastSide.Left ? BreastSide.Right : BreastSide.Left
+        : null;
+}
 
 /// <summary>
 /// One mark on the day chart, as fractions of the day (Spec 006 §7, Spec 009b §2): a sleep block, or a feed, diaper or
@@ -56,11 +66,12 @@ public sealed class GetToday(ICareLogStore store)
         var mine = stored.Where(e => e is not LiveEntry live || IsAbout(live.Entry, baby)).ToList();
         var live = mine.OfType<LiveEntry>().Select(l => l.Entry).ToList();
 
-        var lastSleep = Latest<SleepDetails>(live);
+        var running = RunningTimers.Shown(live);
+        var lastSleep = running.FirstOrDefault(e => e.Details is SleepDetails) ?? Latest<SleepDetails>(live);
         DateTimeOffset? awakeSince = lastSleep?.Timing is SessionTiming { Range.End: { } woke } ? woke : null;
 
         return new TodaySummary(
-            live.Where(e => e.Timing.IsInProgress).OrderBy(e => e.Timing.OccurredAt).ToList(),
+            running,
             Latest<FeedingDetails>(live),
             Latest<DiaperDetails>(live),
             lastSleep,
@@ -69,10 +80,7 @@ public sealed class GetToday(ICareLogStore store)
             mine.Where(e => today.Contains(e.Start)).ToList(),
             today,
             // Asleep today: the sleeps' stretches inside today, without their short wakes (Spec 020).
-            TimeSpan.FromTicks(live
-                .Where(e => e.Details is SleepDetails)
-                .Select(e => SleepTime.AsleepWithin(e, today.Start, today.End, now))
-                .Sum(t => t.Ticks)),
+            SleepTime.AsleepWithin(live.SelectMany(e => SleepTime.Segments(e, now)), today.Start, today.End),
             Latest<Coo.Domain.CareLog.Kinds.Bath.BathDetails>(live),
             live.Where(e => e.Details is Coo.Domain.CareLog.Kinds.Health.MedicineDetails && e.Timing.OccurredAt >= now - MedicineLookBack)
                 .OrderBy(e => e.Timing.OccurredAt).ToList(),
@@ -80,7 +88,8 @@ public sealed class GetToday(ICareLogStore store)
                 .Where(e => e.Details is Coo.Domain.CareLog.Kinds.Development.TummyDetails)
                 .Select(e => e.Timing is SessionTiming s ? today.Overlap(s.Range.Start, s.Range.End ?? now) : TimeSpan.Zero)
                 .Sum(t => t.Ticks)),
-            live.Where(e => e.Details is BottleFeed).MaxBy(e => e.Timing.OccurredAt));
+            Latest<BottleFeed>(live),
+            Latest<BreastFeed>(live));
     }
 
     internal static bool IsAbout(CareEntry entry, BabyId baby) =>
@@ -94,19 +103,21 @@ public sealed class GetToday(ICareLogStore store)
 /// <summary>One local day for the Log screen: entries, totals and the ribbon. Sleeps across midnight are cut there.</summary>
 public sealed class GetDay(ICareLogStore store)
 {
+    /// <param name="without">Entries to leave out: a delete that can still be undone is out of the totals at once.</param>
     public async Task<DaySummary> ExecuteAsync(
-        HouseholdId household, BabyId baby, DateOnly date, TimeZoneInfo zone, DateTimeOffset now, CancellationToken cancellationToken)
+        HouseholdId household, BabyId baby, DateOnly date, TimeZoneInfo zone, DateTimeOffset now, CancellationToken cancellationToken,
+        Func<EntryId, bool>? without = null)
     {
         var day = DayMath.Day(date, zone);
 
         // From a day earlier, so a sleep that started yesterday evening is found.
         var stored = await store.ListAsync(household, day.Start.AddDays(-1), day.End, cancellationToken);
-        var mine = stored.Where(e => e is not LiveEntry live || GetToday.IsAbout(live.Entry, baby)).ToList();
+        var mine = stored.Where(e => e is not LiveEntry live || (GetToday.IsAbout(live.Entry, baby) && without?.Invoke(live.Entry.Id) != true)).ToList();
 
         var inDay = new List<StoredEntry>();
         var ribbon = new List<RibbonMark>();
         int feeds = 0, diapers = 0;
-        var sleep = TimeSpan.Zero;
+        var asleep = new List<SleepSegment>();
         var pumped = 0m;
 
         foreach (var stored1 in mine)
@@ -134,8 +145,9 @@ public sealed class GetDay(ICareLogStore store)
             {
                 case SleepDetails:
                     // Each stretch asleep is its own block, so a short wake shows as a gap (Spec 020).
-                    sleep += SleepTime.AsleepWithin(entry, day.Start, day.End, end);
-                    foreach (var part in SleepTime.Segments(entry, end))
+                    var parts = SleepTime.Segments(entry, end);
+                    asleep.AddRange(parts);
+                    foreach (var part in parts)
                         ribbon.Add(new RibbonMark(entry.KindCode.Value, day.Fraction(part.Start), day.Fraction(part.End), IsBlock: true, entry.Id));
                     break;
                 case FeedingDetails:
@@ -153,7 +165,7 @@ public sealed class GetDay(ICareLogStore store)
             }
         }
 
-        return new DaySummary(day, inDay.OrderByDescending(e => e.Start).ToList(), new DayTotals(feeds, diapers, sleep, pumped), ribbon);
+        return new DaySummary(day, inDay.OrderByDescending(e => e.Start).ToList(), new DayTotals(feeds, diapers, SleepTime.AsleepWithin(asleep, day.Start, day.End), pumped), ribbon);
     }
 }
 

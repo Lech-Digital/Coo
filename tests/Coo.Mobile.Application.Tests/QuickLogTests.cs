@@ -368,7 +368,14 @@ public sealed class QuickLogTests
 
         public Task<bool> DeleteAsync(EntryId id, HlcStamp version, CancellationToken cancellationToken) => throw new NotSupportedException();
 
-        public Task<bool> WriteAllAsync(CareLogWrites changes, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<bool> WriteAllAsync(CareLogWrites changes, CancellationToken cancellationToken)
+        {
+            foreach (var entry in changes.Saves)
+                _entries[entry.Id] = entry;
+            foreach (var delete in changes.Deletes)
+                _entries.Remove(delete.Id);
+            return Task.FromResult(true);
+        }
 
         public Task<StoreCounts> CountsAsync(HouseholdId household, CancellationToken cancellationToken) => throw new NotSupportedException();
 

@@ -92,7 +92,8 @@ public sealed class LogTile : ContentView
             Children =
             {
                 top.Tap(t => t.Margin = new Thickness(0, 0, 0, 4)),
-                Ui.Text(name, "Tile", look.Ink).Tap(l => { l.LineBreakMode = LineBreakMode.TailTruncation; l.FontSize = 14; }),
+                // "Extracción" is a little wider than the tile at 14.
+                Ui.Text(name, "Tile", look.Ink).Tap(l => { l.LineBreakMode = LineBreakMode.TailTruncation; l.FontSize = name.Length > 9 ? 12 : 14; }),
             },
         };
         if (split > 0)
@@ -214,11 +215,13 @@ public sealed class TotalsCard : ContentView
             l.VerticalOptions = LayoutOptions.Center;
         }));
 
-        var value = Ui.Text(number, "Section", look.Ink);
+        // "14 godz. 19 min" is wider than half a phone: it breaks between the hours and the minutes, never inside them.
+        var words = number.Split(' ');
+        var value = Ui.Text(words.Length == 4 ? $"{words[0]}\u00A0{words[1]} {words[2]}\u00A0{words[3]}" : number, "Section", look.Ink);
         value.StyleClass = [Tabular.StyleClass];
         value.FontSize = 24;
-        value.MaxLines = 1;
-        value.LineBreakMode = LineBreakMode.NoWrap;
+        value.MaxLines = 2;
+        value.LineBreakMode = LineBreakMode.WordWrap;
 
         var stack = new VerticalStackLayout { Spacing = 2, Children = { head, value } };
         // Up to two lines each: "Last 9:52 AM · usually 6" did not fit half the width at 1.3× (2026-11-05).

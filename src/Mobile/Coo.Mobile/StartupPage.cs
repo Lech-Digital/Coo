@@ -103,26 +103,24 @@ public sealed class StartupPage : ContentPage
         inbox.MarkReady();
         if (openJoin)
             await OpenJoinAsync(held == Joining.HeldLink.Malformed);
-        else
-            await ShowTourOnceAsync(window);
     }
 
     /// <summary>
-    /// "How Coo works" over the welcome screen, the first time Coo starts on this phone (owner, 2026-11-03). Not over an
-    /// invitation's join flow: someone joining a family came for that first; Settings has the tour for later.
+    /// "How Coo works" over Today, once the baby is added on this phone: a parent answers the two questions first, and the
+    /// tour then shows the app they see. Not after an invitation's join; Settings has the tour for later.
     /// </summary>
     private async Task ShowTourOnceAsync(Window window)
     {
         try
         {
             if (await _services.GetRequiredService<Coo.Mobile.Application.Preferences.ITourState>().HasSeenAsync(CancellationToken.None)
-                || window.Page is not Pages.SetupPage setup)
+                || window.Page is not AppShell shell || shell.Navigation.ModalStack.Count > 0)
                 return;
-            await setup.Navigation.PushModalAsync(_services.GetRequiredService<Pages.TourPage>(), animated: false);
+            await shell.Navigation.PushModalAsync(_services.GetRequiredService<Pages.TourPage>(), animated: false);
         }
         catch (Exception ex)
         {
-            // The tour is a nicety: a failure leaves the welcome screen as it was.
+            // The tour is a nicety: a failure leaves Today as it was.
             System.Diagnostics.Debug.WriteLine($"Tour not shown: {ex.Message}");
         }
     }
@@ -243,7 +241,7 @@ public sealed class StartupPage : ContentPage
             }
         });
         model.Completed +=
-            (_, _) => MainThread.BeginInvokeOnMainThread(() =>
+            (_, _) => MainThread.BeginInvokeOnMainThread(async () =>
             {
                 try
                 {
@@ -261,6 +259,7 @@ public sealed class StartupPage : ContentPage
                 // After the shell is up, in the same main-thread turn: a sheet the first cycle opens goes over Today.
                 if (startSync)
                     StartSync();
+                await ShowTourOnceAsync(window);
             });
         window.Page = setup;
     }

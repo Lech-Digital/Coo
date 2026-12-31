@@ -21,6 +21,9 @@ public sealed record LogEntryCommand(
 /// </summary>
 public sealed class LogEntry(ICareLogStore store, IVersionClock clock, TimeProvider time, ILogAccess? permission = null)
 {
+    /// <summary>Timers start one at a time, so a double tap cannot pass the "already running" check twice.</summary>
+    private static readonly SemaphoreSlim Starting = new(1, 1);
+
     public async Task<Result<CareEntry>> ExecuteAsync(LogEntryCommand command, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
@@ -33,10 +36,26 @@ public sealed class LogEntry(ICareLogStore store, IVersionClock clock, TimeProvi
             new EntryId(Guid.CreateVersion7(now)), command.Household, command.Subject, command.Details, command.Timing,
             command.LoggedBy, command.Source, version, now, command.Note);
 
-        if (created.IsSuccess)
+        if (created.IsFailure)
+            return created;
+        if (!RunningTimers.IsTimer(created.Value))
+        {
             await store.SaveAsync(created.Value, cancellationToken);
+            return created;
+        }
 
-        return created;
+        await Starting.WaitAsync(cancellationToken);
+        try
+        {
+            if ((await RunningTimers.SameAsAsync(store, created.Value, now, cancellationToken)).Count > 0)
+                return Result<CareEntry>.Failure(ApplicationErrors.AlreadyRunning);
+            await store.SaveAsync(created.Value, cancellationToken);
+            return created;
+        }
+        finally
+        {
+            Starting.Release();
+        }
     }
 }
 
@@ -59,11 +78,36 @@ public sealed class ReviseEntry(ICareLogStore store, IVersionClock clock, TimePr
         if (permission is not null && !await permission.CanLogAsync(entry.HouseholdId, cancellationToken))
             return Result<CareEntry>.Failure(ApplicationErrors.ViewOnly);
 
-        var result = change(entry, await clock.NextAsync(cancellationToken), time.GetUtcNow());
+        var now = time.GetUtcNow();
+        var wasRunning = RunningTimers.IsTimer(entry);
+        var result = change(entry, await clock.NextAsync(cancellationToken), now);
         if (result.IsFailure)
             return Result<CareEntry>.Failure(result.Error!);
 
-        await store.SaveAsync(entry, cancellationToken);
+        var isRunning = RunningTimers.IsTimer(entry);
+        if (wasRunning == isRunning)
+        {
+            await store.SaveAsync(entry, cancellationToken);
+            return entry;
+        }
+
+        var others = await RunningTimers.SameAsAsync(store, entry, now, cancellationToken);
+        if (isRunning && others.Count > 0)
+            return Result<CareEntry>.Failure(ApplicationErrors.AlreadyRunning);
+
+        // Two phones can each start the same sleep before they sync. Ending it ends that second timer too.
+        var repeats = isRunning ? [] : others.Where(o => RunningTimers.IsRepeatOf(o, entry)).ToList();
+        if (repeats.Count == 0)
+        {
+            await store.SaveAsync(entry, cancellationToken);
+            return entry;
+        }
+
+        var deletes = new List<EntryVersion>(repeats.Count);
+        foreach (var repeat in repeats)
+            deletes.Add(new EntryVersion(repeat.Id, await clock.NextAsync(cancellationToken)));
+        if (!await store.WriteAllAsync(new CareLogWrites([entry], deletes, []), cancellationToken))
+            await store.SaveAsync(entry, cancellationToken);
         return entry;
     }
 }

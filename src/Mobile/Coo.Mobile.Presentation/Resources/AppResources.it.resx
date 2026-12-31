@@ -162,7 +162,7 @@
   <data name="Consent.Privacy" xml:space="preserve"><value>Informativa sulla privacy</value></data>
   <data name="Consent.Title" xml:space="preserve"><value>Condividere il registro con la famiglia?</value></data>
   <data name="Diaper.Dirty" xml:space="preserve"><value>Sporco</value></data>
-  <data name="Diaper.Mixed" xml:space="preserve"><value>Entrambi</value></data>
+  <data name="Diaper.Mixed" xml:space="preserve"><value>Bagnato e sporco</value></data>
   <data name="Diaper.Wet" xml:space="preserve"><value>Bagnato</value></data>
   <data name="Due.Arrived" xml:space="preserve"><value>Il bambino è nato</value></data>
   <data name="Due.InDays.one" xml:space="preserve"><value>Manca {0} giorno</value></data>
@@ -300,6 +300,7 @@
   <data name="Error.plan.unwell" xml:space="preserve"><value>Negli ultimi 3 giorni ci sono stati febbre o un farmaco. Inizia un piano quando il tuo bambino starà di nuovo bene.</value></data>
   <data name="Error.pump.too-long" xml:space="preserve"><value>Il tiralatte dura al massimo 4 ore. Controlla gli orari.</value></data>
   <data name="Error.quick.already-running" xml:space="preserve"><value>Già in corso.</value></data>
+  <data name="Error.entry.already-running" xml:space="preserve"><value>È già in corso. Prima terminalo.</value></data>
   <data name="Error.quick.no-baby" xml:space="preserve"><value>Apri Mochi e aggiungi prima il tuo bambino.</value></data>
   <data name="Error.quick.nothing-running" xml:space="preserve"><value>Non c’è nulla in corso.</value></data>
   <data name="Error.settings.all-kinds-hidden" xml:space="preserve"><value>Lascia visibile almeno un tipo.</value></data>
@@ -319,6 +320,7 @@
   <data name="Error.temperature.out-of-range" xml:space="preserve"><value>Quella temperatura sembra sbagliata: controlla °C o °F.</value></data>
   <data name="Error.time.end-not-after-start" xml:space="preserve"><value>La fine deve essere dopo l’inizio.</value></data>
   <data name="Error.time.too-far-in-future" xml:space="preserve"><value>Quest’ora è troppo nel futuro.</value></data>
+  <data name="Error.time.in-future" xml:space="preserve"><value>Quest’ora non è ancora arrivata. Controlla data e ora.</value></data>
   <data name="Error.tummy.too-long" xml:space="preserve"><value>Più di due ore di tummy time? Controlla la fine.</value></data>
   <data name="Error.volume.out-of-range" xml:space="preserve"><value>Inserisci una quantità sopra 0 e fino a 1.000 ml.</value></data>
   <data name="Expecting.Eyebrow" xml:space="preserve"><value>In attesa</value></data>
@@ -492,7 +494,9 @@ Se il link non apre Mochi, vai su Impostazioni → Famiglia → Unisciti a una f
   <data name="Kind.Bath" xml:space="preserve"><value>Bagnetto</value></data>
   <data name="Kind.Diaper" xml:space="preserve"><value>Pannolino</value></data>
   <data name="Kind.Feed" xml:space="preserve"><value>Poppata</value></data>
-  <data name="Kind.Growth" xml:space="preserve"><value>Crescita</value></data>
+  <data name="Kind.Growth" xml:space="preserve"><value>Peso e altezza</value></data>
+  <data name="LongTimer.Hint" xml:space="preserve"><value>Forse il timer è rimasto acceso. Quanto è durato davvero?</value></data>
+  <data name="LongTimer.All" xml:space="preserve"><value>Sì, è durato {0}</value></data>
   <data name="Kind.Medicine" xml:space="preserve"><value>Medicina</value></data>
   <data name="Kind.Milestone" xml:space="preserve"><value>Traguardo</value></data>
   <data name="Kind.MilkBag" xml:space="preserve"><value>Scorta di latte</value></data>

@@ -285,6 +285,13 @@ public sealed partial class EditViewModel(
         }
 
         var (details, timing, note) = built.Value;
+        if (LatestTime(details, timing) - time.GetUtcNow() > Coo.Domain.CareLog.Plausibility.PlausibilityThresholds.InFutureAfter)
+        {
+            // Only what happened is logged: an entry in the future made the day's numbers disagree with each other.
+            Error = Strings.Error(InFuture);
+            return;
+        }
+
         var result = IsNew ? await CreateAsync(details, timing, note)
             : stored is LiveEntry { Entry: var before } ? await UpdateAsync(before, details, timing, note)
             : Result.Failure(stored is null ? ApplicationErrors.EntryNotFound : ApplicationErrors.EntryNotEditable);
@@ -298,6 +305,14 @@ public sealed partial class EditViewModel(
         _ = reviewPrompter.CheckAndPromptAsync(CancellationToken.None);
         Closed?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>The entry's last known time: its end, or its start while it runs.</summary>
+    private static DateTimeOffset? LatestTime(EntryDetails details, EntryTiming? timing) => (details, timing) switch
+    {
+        (BreastFeed feed, _) => feed.Segments[^1].End ?? feed.Segments[^1].Start,
+        (_, SessionTiming session) => session.Range.End ?? session.Range.Start,
+        _ => timing?.OccurredAt,
+    };
 
     [RelayCommand]
     private async Task Delete()
@@ -651,6 +666,9 @@ public sealed partial class EditViewModel(
 
     /// <summary>A measurement that is not a number ("4,5,1", "abc").</summary>
     public const string NumberInvalid = "edit.number-invalid";
+
+    /// <summary>The time has not come yet (beyond a clock that runs a little ahead).</summary>
+    public const string InFuture = "time.in-future";
 
     private const decimal GramsPerPound = 453.59237m;
     private const decimal MmPerInch = 25.4m;

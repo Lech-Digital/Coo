@@ -14,6 +14,35 @@ Every build that leaves this machine (Play upload, a phone other than the owner'
   Play's "What's new". That text, in all seven languages and ready to paste, goes in
   `store-assets/releases/<version>.md`.
 
+## 1.16.0 (code 38) — in progress
+
+One sleep at a time, and fewer taps for a tired parent. No server change is needed.
+
+### Added
+- **Wet and dirty in one tap**: a third button for a diaper that is both, on the Diaper sheet, at night and in the edit
+  form. It counts as one diaper, wet and dirty. (This brings back what was left out on 2026-11-03: parents logged two
+  diapers instead.)
+- **A forgotten timer.** Stopping a feed, a pumping session or tummy time that ran for more than an hour asks how long it
+  really was: 5 to 45 minutes in one tap, or the whole time.
+
+### Changed
+- **The next side stays after a bottle.** It follows the last breast feed, not the last feed of any kind.
+- "Growth" is called **"Weight & height"**, so a parent who looks for the weight finds it.
+- The tour opens over Today, after the baby is added, instead of before the first question.
+- Reminders: the card about exact times moved from the bottom of the page to the top.
+
+### Fixed
+- **A second sleep while the baby sleeps.** Sleep, feeds, pumping and tummy time run once at a time, from every button, the
+  form and "Tell Mochi". If two phones started the same sleep before they synced, it shows once and ends once, and
+  overlapping sleeps no longer count twice in the day's total.
+- At night, tapping the other side during a feed switches sides instead of starting a second feed.
+- An entry cannot be saved at a time that has not come yet.
+- A deleted entry leaves the Log's totals and chart at once, not after the five seconds of Undo.
+- The day's "longest" sleep in the Log is never longer than the day's total: both are cut at midnight.
+- The growth chart's axis is in pounds and inches for families that use them.
+- Milk stash buttons wrap whole words; long sleep totals and tile names are no longer cut off.
+- Polish texts no longer need the baby's name in another grammatical case.
+
 ## 1.15.1 (code 37) — 2026-12-31
 
 Crashes and notifications. No server change is needed.

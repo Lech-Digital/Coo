@@ -162,7 +162,7 @@
   <data name="Consent.Privacy" xml:space="preserve"><value>Datenschutzerklärung</value></data>
   <data name="Consent.Title" xml:space="preserve"><value>Deine Einträge mit der Familie teilen?</value></data>
   <data name="Diaper.Dirty" xml:space="preserve"><value>Voll</value></data>
-  <data name="Diaper.Mixed" xml:space="preserve"><value>Beides</value></data>
+  <data name="Diaper.Mixed" xml:space="preserve"><value>Nass &amp; voll</value></data>
   <data name="Diaper.Wet" xml:space="preserve"><value>Nass</value></data>
   <data name="Due.Arrived" xml:space="preserve"><value>Das Baby ist da</value></data>
   <data name="Due.InDays.one" xml:space="preserve"><value>Noch {0} Tag bis zum Termin</value></data>
@@ -300,6 +300,7 @@
   <data name="Error.plan.unwell" xml:space="preserve"><value>In den letzten 3 Tagen gab es Fieber oder ein Medikament. Starte einen Plan, wenn dein Baby wieder gesund ist.</value></data>
   <data name="Error.pump.too-long" xml:space="preserve"><value>Abpumpen dauert höchstens 4 Stunden. Prüfe die Zeiten.</value></data>
   <data name="Error.quick.already-running" xml:space="preserve"><value>Läuft schon.</value></data>
+  <data name="Error.entry.already-running" xml:space="preserve"><value>Das läuft schon. Beende es zuerst.</value></data>
   <data name="Error.quick.no-baby" xml:space="preserve"><value>Öffne Mochi und füge zuerst dein Baby hinzu.</value></data>
   <data name="Error.quick.nothing-running" xml:space="preserve"><value>Es läuft nichts.</value></data>
   <data name="Error.settings.all-kinds-hidden" xml:space="preserve"><value>Lass mindestens eine Art sichtbar.</value></data>
@@ -319,6 +320,7 @@
   <data name="Error.temperature.out-of-range" xml:space="preserve"><value>Diese Temperatur scheint falsch: prüfe °C oder °F.</value></data>
   <data name="Error.time.end-not-after-start" xml:space="preserve"><value>Das Ende muss nach dem Anfang liegen.</value></data>
   <data name="Error.time.too-far-in-future" xml:space="preserve"><value>Diese Zeit liegt zu weit in der Zukunft.</value></data>
+  <data name="Error.time.in-future" xml:space="preserve"><value>Diese Zeit liegt in der Zukunft. Prüfe Datum und Uhrzeit.</value></data>
   <data name="Error.tummy.too-long" xml:space="preserve"><value>Bauchlage länger als zwei Stunden? Prüf das Ende.</value></data>
   <data name="Error.volume.out-of-range" xml:space="preserve"><value>Gib eine Menge über 0 und bis 1.000 ml ein.</value></data>
   <data name="Expecting.Eyebrow" xml:space="preserve"><value>Bald ist es so weit</value></data>
@@ -492,7 +494,9 @@ Wenn der Link Mochi nicht öffnet, geh in Mochi zu Einstellungen → Familie →
   <data name="Kind.Bath" xml:space="preserve"><value>Baden</value></data>
   <data name="Kind.Diaper" xml:space="preserve"><value>Windel</value></data>
   <data name="Kind.Feed" xml:space="preserve"><value>Füttern</value></data>
-  <data name="Kind.Growth" xml:space="preserve"><value>Wachstum</value></data>
+  <data name="Kind.Growth" xml:space="preserve"><value>Gewicht &amp; Größe</value></data>
+  <data name="LongTimer.Hint" xml:space="preserve"><value>Vielleicht lief der Timer weiter. Wie lange war es wirklich?</value></data>
+  <data name="LongTimer.All" xml:space="preserve"><value>Es waren wirklich {0}</value></data>
   <data name="Kind.Medicine" xml:space="preserve"><value>Medizin</value></data>
   <data name="Kind.Milestone" xml:space="preserve"><value>Meilenstein</value></data>
   <data name="Kind.MilkBag" xml:space="preserve"><value>Milchvorrat</value></data>

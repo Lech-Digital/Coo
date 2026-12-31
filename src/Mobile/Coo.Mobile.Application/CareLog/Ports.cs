@@ -100,6 +100,9 @@ public static class ApplicationErrors
     public const string EntryNotFound = "entry.not-found";
     public const string EntryNotEditable = "entry.not-editable";
 
+    /// <summary>A timer of this kind already runs for this baby (or this person): a second one is never started.</summary>
+    public const string AlreadyRunning = "entry.already-running";
+
     /// <summary>This person follows the family's log and does not write to it (a Viewer).</summary>
     public const string ViewOnly = "family.view-only";
 }

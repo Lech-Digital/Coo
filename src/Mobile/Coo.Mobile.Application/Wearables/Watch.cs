@@ -68,7 +68,7 @@ public static class WatchSnapshots
             babies.Count > 0 ? babies[0].Id.Value : null,
             running,
             today?.LastFeed?.Timing.OccurredAt.ToUnixTimeMilliseconds(),
-            today?.LastFeed?.Details is BreastFeed last ? Side(last.LastSide) : null,
+            (today?.LastBreastFeed ?? today?.LastFeed)?.Details is BreastFeed last ? Side(last.LastSide) : null,
             today?.LastDiaper?.Timing.OccurredAt.ToUnixTimeMilliseconds(),
             today?.AwakeSince?.ToUnixTimeMilliseconds(),
             next is { IsPersonal: true } ? new WatchNapWindowV1(next.Earliest.ToUnixTimeMilliseconds(), next.Latest.ToUnixTimeMilliseconds(), next.IsBedtime) : null,

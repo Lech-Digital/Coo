@@ -188,7 +188,7 @@ public sealed class DayChartTests : IDisposable
     [Theory]
     [InlineData(DiaperContents.Wet, "Wet")]
     [InlineData(DiaperContents.Dirty, "Dirty")]
-    [InlineData(DiaperContents.Mixed, "Mixed")]
+    [InlineData(DiaperContents.Mixed, "Wet & dirty")]
     public async Task Build_Diaper_LabelsItsContents(DiaperContents contents, string expected)
     {
         // Arrange

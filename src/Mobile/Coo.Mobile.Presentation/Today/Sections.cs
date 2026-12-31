@@ -612,9 +612,8 @@ public sealed partial class NextUpSection(HomeActions? actions = null) : Observa
         StashLine = MilkStash.MilkStashViewModel.TodayLine(snapshot.Stash) ?? "";
 
         // 1. Next breast side
-        if (t?.LastFeed is { Details: BreastFeed bf })
+        if (t?.NextSide is { } nextBreast)
         {
-            var nextBreast = bf.LastSide == BreastSide.Left ? BreastSide.Right : BreastSide.Left;
             NextSide = Strings.Format("Today.NextSide", Formats.Side(nextBreast, shortForm: false));
             var feeding = t.Running.Any(e => e.Details is FeedingDetails);
             StartNextSideCommand = actions is null ? null : new AsyncRelayCommand(() => actions.StartBreastAsync(nextBreast));
@@ -1111,14 +1110,13 @@ public sealed partial class NightSection(HomeActions actions) : ObservableObject
         if (Running.Changed(Facts, facts, f => f.Label + f.Value))
             Facts = facts;
 
-        // The side after the last feed, ringed, as Next up says by day (UX review, 2026-11-06); none while a feed runs.
-        BreastSide? suggested = t?.LastFeed is { Details: BreastFeed lastBreast } && t.Running.All(e => e.Details is not FeedingDetails)
-            ? (lastBreast.LastSide == BreastSide.Left ? BreastSide.Right : BreastSide.Left)
-            : null;
+        // The side after the last breast feed, ringed, as Next up says by day (UX review, 2026-11-06); none while a feed runs.
+        var suggested = t is not null && t.Running.All(e => e.Details is not FeedingDetails) ? t.NextSide : null;
         IReadOnlyList<QuickItem> quick =
         [
             new("diaper", Strings.Get("Diaper.Wet"), new AsyncRelayCommand(() => actions.LogDiaperAsync(DiaperContents.Wet))),
             new("diaper", Strings.Get("Diaper.Dirty"), new AsyncRelayCommand(() => actions.LogDiaperAsync(DiaperContents.Dirty))),
+            new("diaper", Strings.Get("Diaper.Mixed"), new AsyncRelayCommand(() => actions.LogDiaperAsync(DiaperContents.Mixed))),
             new("feeding", Strings.Get("Night.FeedL"), new AsyncRelayCommand(() => actions.StartBreastAsync(BreastSide.Left)), suggested == BreastSide.Left),
             new("feeding", Strings.Get("Night.FeedR"), new AsyncRelayCommand(() => actions.StartBreastAsync(BreastSide.Right)), suggested == BreastSide.Right),
             new("feeding", Strings.Get("Feed.Bottle"), new AsyncRelayCommand(() =>

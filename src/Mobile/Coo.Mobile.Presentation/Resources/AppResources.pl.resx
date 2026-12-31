@@ -36,7 +36,7 @@
   <data name="Action.WokeUp" xml:space="preserve"><value>Pobudka</value></data>
   <data name="Advisor.Ask.Naps" xml:space="preserve"><value>Wygląda na to, że {0} przechodzi z {1} drzemek na {2}. Jak pomóc w tej zmianie?</value></data>
   <data name="Advisor.Ask.SleepLess" xml:space="preserve"><value>Dlaczego {0} śpi w tym tygodniu mniej niż w zeszłym?</value></data>
-  <data name="Advisor.Ask.LongestShorter" xml:space="preserve"><value>Najdłuższy sen {0} skrócił się w tym tygodniu. Dlaczego i co może pomóc?</value></data>
+  <data name="Advisor.Ask.LongestShorter" xml:space="preserve"><value>{0}: najdłuższy sen skrócił się w tym tygodniu. Dlaczego i co może pomóc?</value></data>
   <data name="Advisor.Ask.LongestLonger" xml:space="preserve"><value>{0} śpi w tym tygodniu dłuższymi odcinkami. Co zwykle będzie dalej?</value></data>
   <data name="Advisor.Ask.FeedsUp" xml:space="preserve"><value>{0} je w tym tygodniu częściej. Czy to skok rozwojowy?</value></data>
   <data name="Advisor.Ask.FewWet" xml:space="preserve"><value>{0} ma ostatnio mniej niż pięć mokrych pieluch dziennie. Czy to wystarczająco dużo mleka?</value></data>
@@ -169,7 +169,7 @@
   <data name="Consent.Privacy" xml:space="preserve"><value>Polityka prywatności</value></data>
   <data name="Consent.Title" xml:space="preserve"><value>Udostępnić dziennik rodzinie?</value></data>
   <data name="Diaper.Dirty" xml:space="preserve"><value>Brudna</value></data>
-  <data name="Diaper.Mixed" xml:space="preserve"><value>Obie</value></data>
+  <data name="Diaper.Mixed" xml:space="preserve"><value>Mokra i brudna</value></data>
   <data name="Diaper.Wet" xml:space="preserve"><value>Mokra</value></data>
   <data name="Due.Arrived" xml:space="preserve"><value>Dziecko jest już na świecie</value></data>
   <data name="Due.InDays.few" xml:space="preserve"><value>Termin za {0} dni</value></data>
@@ -244,7 +244,7 @@
   <data name="Entry.BreastSide" xml:space="preserve"><value>{0} {1}</value></data>
   <data name="Entry.Diaper" xml:space="preserve"><value>Pielucha · {0}</value></data>
   <data name="Entry.Fever" xml:space="preserve"><value>Gorączka · {0}</value></data>
-  <data name="Entry.Growth" xml:space="preserve"><value>Wzrost · {0}</value></data>
+  <data name="Entry.Growth" xml:space="preserve"><value>Pomiar · {0}</value></data>
   <data name="Entry.MilkBagDiscarded" xml:space="preserve"><value>{0} z zapasu, wyrzucone</value></data>
   <data name="Entry.MilkBagFreezer" xml:space="preserve"><value>{0} w zamrażarce</value></data>
   <data name="Entry.MilkBagFridge" xml:space="preserve"><value>{0} w lodówce</value></data>
@@ -311,6 +311,7 @@
   <data name="Error.plan.unwell" xml:space="preserve"><value>W ostatnich 3 dniach była gorączka lub lek. Zacznij plan, gdy dziecko wyzdrowieje.</value></data>
   <data name="Error.pump.too-long" xml:space="preserve"><value>Odciąganie trwa najwyżej 4 godziny. Sprawdź godziny.</value></data>
   <data name="Error.quick.already-running" xml:space="preserve"><value>Już działa.</value></data>
+  <data name="Error.entry.already-running" xml:space="preserve"><value>To już trwa. Najpierw to zakończ.</value></data>
   <data name="Error.quick.no-baby" xml:space="preserve"><value>Otwórz Mochi i najpierw dodaj dziecko.</value></data>
   <data name="Error.quick.nothing-running" xml:space="preserve"><value>Nic nie jest uruchomione.</value></data>
   <data name="Error.settings.all-kinds-hidden" xml:space="preserve"><value>Zostaw widoczny co najmniej jeden rodzaj.</value></data>
@@ -330,6 +331,7 @@
   <data name="Error.temperature.out-of-range" xml:space="preserve"><value>Ta temperatura wygląda na błędną: sprawdź °C lub °F.</value></data>
   <data name="Error.time.end-not-after-start" xml:space="preserve"><value>Koniec musi być po początku.</value></data>
   <data name="Error.time.too-far-in-future" xml:space="preserve"><value>Ta godzina jest zbyt daleko w przyszłości.</value></data>
+  <data name="Error.time.in-future" xml:space="preserve"><value>Ta godzina jeszcze nie nadeszła. Sprawdź datę i czas.</value></data>
   <data name="Error.tummy.too-long" xml:space="preserve"><value>Ponad dwie godziny na brzuszku? Sprawdź koniec.</value></data>
   <data name="Error.volume.out-of-range" xml:space="preserve"><value>Podaj ilość powyżej 0 i do 1000 ml.</value></data>
   <data name="Expecting.Eyebrow" xml:space="preserve"><value>Czekamy</value></data>
@@ -517,7 +519,9 @@ Jeśli link nie otworzy Mochi, przejdź w Mochi do Ustawienia → Rodzina → Do
   <data name="Kind.Bath" xml:space="preserve"><value>Kąpiel</value></data>
   <data name="Kind.Diaper" xml:space="preserve"><value>Pielucha</value></data>
   <data name="Kind.Feed" xml:space="preserve"><value>Karmienie</value></data>
-  <data name="Kind.Growth" xml:space="preserve"><value>Wzrost</value></data>
+  <data name="Kind.Growth" xml:space="preserve"><value>Waga i wzrost</value></data>
+  <data name="LongTimer.Hint" xml:space="preserve"><value>Może stoper został włączony? Ile to naprawdę trwało?</value></data>
+  <data name="LongTimer.All" xml:space="preserve"><value>Tak, trwało {0}</value></data>
   <data name="Kind.Medicine" xml:space="preserve"><value>Lek</value></data>
   <data name="Kind.Milestone" xml:space="preserve"><value>Kamień milowy</value></data>
   <data name="Kind.MilkBag" xml:space="preserve"><value>Zapas mleka</value></data>
@@ -601,7 +605,7 @@ Jeśli link nie otworzy Mochi, przejdź w Mochi do Ustawienia → Rodzina → Do
   <data name="Photo.Take" xml:space="preserve"><value>Zrób zdjęcie</value></data>
   <data name="Photo.Title" xml:space="preserve"><value>Odczytaj dokumentację zdrowia</value></data>
   <data name="Pattern.Title" xml:space="preserve"><value>Rytm snu</value></data>
-  <data name="Pattern.Usual" xml:space="preserve"><value>Najdłuższy sen {0} zaczyna się zwykle około {1} i trwa ok. {2}.</value></data>
+  <data name="Pattern.Usual" xml:space="preserve"><value>{0}: najdłuższy sen zaczyna się zwykle około {1} i trwa ok. {2}.</value></data>
   <data name="Pattern.Empty" xml:space="preserve"><value>Zapisz sen z {0} dni, aby zobaczyć, kiedy zwykle zaczyna się najdłuższy sen.</value></data>
   <data name="Pattern.Hint" xml:space="preserve"><value>Każda kolumna to jeden dzień, od południa do południa, najstarszy po lewej. Stuknij moment, aby zobaczyć go z bliska w Dzienniku.</value></data>
   <data name="Pattern.Longest" xml:space="preserve"><value>Najdłuższy sen</value></data>
@@ -613,7 +617,7 @@ Jeśli link nie otworzy Mochi, przejdź w Mochi do Ustawienia → Rodzina → Do
   <data name="Plan.Adj.NewAgeSchedule" xml:space="preserve"><value>{0} wkracza w nowy przedział wieku: przejdź na plan dnia dla tego wieku.</value></data>
   <data name="Plan.Adj.ShorterLastNap" xml:space="preserve"><value>Budź {0} z ostatniej drzemki po {1}.</value></data>
   <data name="Plan.Answer" xml:space="preserve"><value>Odpowiedz na pytania powyżej, aby zobaczyć plan.</value></data>
-  <data name="Plan.Approach" xml:space="preserve"><value>Jak chcesz usypiać {0}?</value></data>
+  <data name="Plan.Approach" xml:space="preserve"><value>{0}: jaki sposób usypiania wybierasz?</value></data>
   <data name="Plan.Approach.Chair" xml:space="preserve"><value>Metoda krzesła</value></data>
   <data name="Plan.Approach.CheckAndConsole" xml:space="preserve"><value>Zajrzyj i pociesz</value></data>
   <data name="Plan.Approach.Fading" xml:space="preserve"><value>Stopniowo coraz mniej pomocy</value></data>
@@ -639,7 +643,7 @@ Jeśli link nie otworzy Mochi, przejdź w Mochi do Ustawienia → Rodzina → Do
   <data name="Plan.Goals" xml:space="preserve"><value>Co chcesz zmienić?</value></data>
   <data name="Plan.Guidance" xml:space="preserve"><value>Ogólne wskazówki według uznanych źródeł pediatrycznych (AAP, NHS), nie porada lekarska.</value></data>
   <data name="Plan.History" xml:space="preserve"><value>Poprzednie plany</value></data>
-  <data name="Plan.Intro" xml:space="preserve"><value>Plan dnia dla {0}, wyliczony z dziennika i wieku dziecka, z regularnymi podsumowaniami.</value></data>
+  <data name="Plan.Intro" xml:space="preserve"><value>Plan dnia ({0}), wyliczony z dziennika i wieku dziecka, z regularnymi podsumowaniami.</value></data>
   <data name="Plan.Keep" xml:space="preserve"><value>Zostaw plan bez zmian</value></data>
   <data name="Plan.M.Bedtime" xml:space="preserve"><value>Pora snu</value></data>
   <data name="Plan.M.Day" xml:space="preserve"><value>Sen w dzień</value></data>
@@ -682,16 +686,16 @@ Od czasu do czasu odłóż {0} sennego, ale nie śpiącego, by ćwiczyć zasypia
   <data name="Plan.Text.Chair" xml:space="preserve"><value>Po rytuale usiądź na krześle obok łóżeczka, aż {0} zaśnie; pocieszaj głosem i dłonią, a na ręce bierz tylko w razie potrzeby.
 Co 3 noce odsuwaj krzesło: w połowie drogi do drzwi, przy drzwiach, potem tuż za nimi.
 Na nocne pobudki reaguj tak samo jak przy zasypianiu.</value></data>
-  <data name="Plan.Text.CheckAndConsole" xml:space="preserve"><value>Po rytuale połóż {0} nieśpiącego i wyjdź z pokoju.
+  <data name="Plan.Text.CheckAndConsole" xml:space="preserve"><value>Po rytuale połóż dziecko, gdy jeszcze nie śpi, i wyjdź z pokoju.
 Jeśli {0} płacze, wróć po kilku minutach, krótko pociesz głosem i dłonią, nie biorąc na ręce, i znów wyjdź. Odstępy wybierasz sam; wielu rodziców zaczyna od 3 minut i z nocy na noc lekko je wydłuża.
 Zawsze wejdź, gdy płacz brzmi jak ból lub choroba albo pieluszka jest brudna.</value></data>
-  <data name="Plan.Text.Fading" xml:space="preserve"><value>Usypiaj {0} tak jak teraz, a potem co 2–3 noce pomagaj trochę mniej: kołysanie zamień na trzymanie bez ruchu, trzymanie na poklepywanie w łóżeczku, poklepywanie na dłoń położoną na {0}, a potem na siedzenie obok.
+  <data name="Plan.Text.Fading" xml:space="preserve"><value>Usypiaj dziecko tak jak teraz, a potem co 2–3 noce pomagaj trochę mniej: kołysanie zamień na trzymanie bez ruchu, trzymanie na poklepywanie w łóżeczku, poklepywanie na samą położoną dłoń, a potem na siedzenie obok.
 Jeśli {0} bardzo się denerwuje, cofnij się o krok na jedną noc.
 Zostajesz w pokoju, aż {0} zaśnie.</value></data>
-  <data name="Plan.Text.NoCrying" xml:space="preserve"><value>{0} nigdy nie zostaje sam z płaczem: pocieszasz za każdym razem.
+  <data name="Plan.Text.NoCrying" xml:space="preserve"><value>Gdy {0} płacze, pocieszasz za każdym razem i nie zostawiasz dziecka samego.
 Plan działa przez odpowiednie godziny (właściwe okna aktywności, wcześniejsze zasypianie przy przemęczeniu) i rutynę, z bardzo małymi krokami coraz mniejszej pomocy.
 Postępy są wolniejsze niż przy innych metodach, często to tygodnie, a nie dni. To normalne.</value></data>
-  <data name="Plan.Text.Rhythm" xml:space="preserve"><value>Trzymaj się zaplanowanych godzin i rutyny, a usypiaj {0} tak, jak teraz wam pasuje: kołysanie, karmienie czy noszenie są w porządku.
+  <data name="Plan.Text.Rhythm" xml:space="preserve"><value>Trzymaj się zaplanowanych godzin i rutyny, a {0} niech zasypia tak, jak teraz wam pasuje: kołysanie, karmienie czy noszenie są w porządku.
 Zacznij wyciszanie chwilę przed każdą zaplanowaną drzemką; ziewanie, wpatrywanie się lub tarcie oczu znaczy, że już czas.
 Dni jasne i aktywne, noce ciemne i ciche; nocne karmienia spokojne i krótkie.</value></data>
   <data name="Plan.TodayCheckIn" xml:space="preserve"><value>podsumowanie gotowe</value></data>
