@@ -855,10 +855,14 @@ public sealed class SyncEngineTests : IDisposable
         await RemovedAsync();
         var deleting = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        _records.DeleteAndReplaceAsync(Household, Arg.Any<HouseholdSettings>(), Arg.Any<CancellationToken>()).Returns(_ =>
+        // The family leaves the fake store when it is deleted, as in the real one: the cycle that follows must find it gone.
+        HouseholdSettings[] onPhone = [FamiliesTests.Settings(Household)];
+        _householdStore.ListHouseholdsAsync(Arg.Any<CancellationToken>()).Returns(_ => Volatile.Read(ref onPhone));
+        _records.DeleteAndReplaceAsync(Household, Arg.Any<HouseholdSettings>(), Arg.Any<CancellationToken>()).Returns(async _ =>
         {
             deleting.TrySetResult();
-            return release.Task;
+            await release.Task;
+            Volatile.Write(ref onPhone, [FamiliesTests.Settings(Provisional)]);
         });
         var first = _engine.AcknowledgeRemovalAsync(CancellationToken.None);
         await deleting.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -867,6 +871,7 @@ public sealed class SyncEngineTests : IDisposable
         await _engine.AcknowledgeRemovalAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10));
         release.SetResult();
         await first;
+        await _engine.WhenIdleAsync(); // the cycle the acknowledgment requested
         await _engine.AcknowledgeRemovalAsync(CancellationToken.None);
 
         // Assert
