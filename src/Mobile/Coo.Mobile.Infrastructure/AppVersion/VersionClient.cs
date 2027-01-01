@@ -7,15 +7,16 @@ namespace Coo.Mobile.Infrastructure.AppVersion;
 
 internal sealed class VersionClient(HttpClient http) : IAppVersionApi
 {
-    public async Task<AppVersionPolicy?> GetAsync(CancellationToken cancellationToken)
+    public async Task<AppVersionPolicy?> GetAsync(string language, CancellationToken cancellationToken)
     {
         try
         {
-            using var response = await http.GetAsync(new Uri("api/app-version", UriKind.Relative), cancellationToken);
+            using var response = await http.GetAsync(new Uri($"api/app-version?lang={Uri.EscapeDataString(language)}", UriKind.Relative), cancellationToken);
             if (!response.IsSuccessStatusCode)
                 return null;
             var info = await response.Content.ReadFromJsonAsync(VersionContext.Default.AppVersionInfo, cancellationToken);
-            return info is null ? null : new AppVersionPolicy(info.Latest, info.Minimum);
+            return info is null ? null : new AppVersionPolicy(
+                info.Latest, info.Minimum, info.WhatsNew is { Version: { } version, Text: { } text } ? new VersionNotes(version, text) : null);
         }
         catch (HttpRequestException)
         {
@@ -35,7 +36,13 @@ internal sealed class VersionClient(HttpClient http) : IAppVersionApi
 internal sealed record AppVersionInfo(
     [property: JsonPropertyName("latest")] int Latest,
     [property: JsonPropertyName("minimum")] int Minimum,
-    [property: JsonPropertyName("isForced")] bool IsForced
+    [property: JsonPropertyName("isForced")] bool IsForced,
+    [property: JsonPropertyName("whatsNew")] WhatsNewInfo? WhatsNew
+);
+
+internal sealed record WhatsNewInfo(
+    [property: JsonPropertyName("version")] string? Version,
+    [property: JsonPropertyName("text")] string? Text
 );
 
 [JsonSerializable(typeof(AppVersionInfo))]

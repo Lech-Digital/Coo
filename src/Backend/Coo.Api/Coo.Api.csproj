@@ -14,6 +14,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="ReleaseNotes/*.txt" LogicalName="ReleaseNotes.%(Filename).txt" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="Coo.Api.IntegrationTests" />
   </ItemGroup>
 

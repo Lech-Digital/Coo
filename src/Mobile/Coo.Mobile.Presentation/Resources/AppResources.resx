@@ -1169,6 +1169,7 @@ Works offline. No account needed to start.</value></data>
   <data name="Update.Downloading" xml:space="preserve"><value>The new version is downloading. Mochi will ask you to restart when it is ready.</value></data>
   <data name="Update.Restart" xml:space="preserve"><value>Restart</value></data>
   <data name="Update.Title" xml:space="preserve"><value>Update available</value></data>
+  <data name="Update.WhatsNew" xml:space="preserve"><value>What’s new in Mochi {0}</value></data>
   <data name="Warn.before-birth" xml:space="preserve"><value>This is before {0} was born.</value></data>
   <data name="Warn.bottle-amount" xml:space="preserve"><value>That is outside the usual bottle size (5–400 ml).</value></data>
   <data name="Warn.breast-long" xml:space="preserve"><value>That is a long feed (over 90 minutes).</value></data>

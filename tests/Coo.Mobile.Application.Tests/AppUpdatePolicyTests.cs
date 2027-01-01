@@ -151,4 +151,35 @@ public sealed class AppUpdatePolicyTests
         // Assert
         check.Should().Be(expected);
     }
+
+    [Theory]
+    [InlineData(40, 41, null, true)] // only the server knows of it
+    [InlineData(40, 41, 41, true)]
+    [InlineData(40, 41, 42, false)] // Play is ahead of the server: these notes are about an older version
+    [InlineData(41, 41, null, false)]
+    public void NotesFor_TheNotesAreShown_OnlyForTheVersionTheyAreAbout(int versionCode, int latest, int? offered, bool shown)
+    {
+        // Arrange
+        var notes = new VersionNotes("1.19.0", "New");
+
+        // Act
+        var result = UpdatePolicy.NotesFor(versionCode, new AppVersionPolicy(latest, 15, notes), offered);
+
+        // Assert
+        result.Should().Be(shown ? notes : null);
+    }
+
+    [Fact]
+    public void NotesFor_ServerWithoutNotesOrUnreachable_IsNull()
+    {
+        // Act
+        var without = UpdatePolicy.NotesFor(40, new AppVersionPolicy(41, 15), 41);
+        var empty = UpdatePolicy.NotesFor(40, new AppVersionPolicy(41, 15, new VersionNotes("1.19.0", "")), 41);
+        var offline = UpdatePolicy.NotesFor(40, null, 41);
+
+        // Assert
+        without.Should().BeNull();
+        empty.Should().BeNull();
+        offline.Should().BeNull();
+    }
 }

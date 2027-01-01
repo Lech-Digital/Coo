@@ -1208,6 +1208,7 @@ Działa offline. Na start nie potrzeba konta.</value></data>
   <data name="Update.Downloading" xml:space="preserve"><value>Nowa wersja się pobiera. Gdy będzie gotowa, Mochi poprosi o ponowne uruchomienie.</value></data>
   <data name="Update.Restart" xml:space="preserve"><value>Uruchom ponownie</value></data>
   <data name="Update.Title" xml:space="preserve"><value>Dostępna aktualizacja</value></data>
+  <data name="Update.WhatsNew" xml:space="preserve"><value>Co nowego w Mochi {0}</value></data>
   <data name="Warn.before-birth" xml:space="preserve"><value>To jest przed narodzinami: {0}.</value></data>
   <data name="Warn.bottle-amount" xml:space="preserve"><value>To poza zwykłą ilością (5–400 ml).</value></data>
   <data name="Warn.breast-long" xml:space="preserve"><value>To długie karmienie (ponad 90 minut).</value></data>

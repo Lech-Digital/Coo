@@ -2,14 +2,17 @@ namespace Coo.Mobile.Application.AppVersion;
 
 /// <summary>
 /// The server's word on versions (<c>/api/app-version</c>): below <see cref="Minimum"/> the app must update; below
-/// <see cref="Latest"/> it is asked to.
+/// <see cref="Latest"/> it is asked to. <see cref="WhatsNew"/> is about <see cref="Latest"/>, when the server has it.
 /// </summary>
-public sealed record AppVersionPolicy(int Latest, int Minimum);
+public sealed record AppVersionPolicy(int Latest, int Minimum, VersionNotes? WhatsNew = null);
+
+/// <summary>The release notes of a version ("1.18.0"), in the language they were asked for.</summary>
+public sealed record VersionNotes(string Version, string Text);
 
 public interface IAppVersionApi
 {
-    /// <summary>Null when the server cannot be asked.</summary>
-    Task<AppVersionPolicy?> GetAsync(CancellationToken cancellationToken);
+    /// <summary>Null when the server cannot be asked. <paramref name="language"/> ("pl") is for the release notes.</summary>
+    Task<AppVersionPolicy?> GetAsync(string language, CancellationToken cancellationToken);
 }
 
 public enum UpdateAction
@@ -83,6 +86,16 @@ public static class UpdatePolicy
             return UpdateCheck.InStore;
         return playOffersUpdate is null && server is null ? UpdateCheck.Unknown : UpdateCheck.UpToDate;
     }
+
+    /// <summary>
+    /// The notes to show with an update, or null. Play can offer a release before the server's latest is raised to it;
+    /// the notes are then about an older version, and are left out. <paramref name="playVersionCode"/> is null when Play
+    /// offers nothing.
+    /// </summary>
+    public static VersionNotes? NotesFor(int versionCode, AppVersionPolicy? server, int? playVersionCode) =>
+        server is { WhatsNew: { Text.Length: > 0 } notes } && versionCode < server.Latest && (playVersionCode ?? server.Latest) == server.Latest
+            ? notes
+            : null;
 
     /// <summary>
     /// When <see cref="Decide"/> asks nothing but the server knows a newer version: "a new version is ready", once a day.

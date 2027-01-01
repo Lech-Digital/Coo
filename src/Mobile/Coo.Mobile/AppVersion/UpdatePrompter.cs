@@ -17,8 +17,10 @@ public sealed class UpdatePrompter(TimeProvider time, IAppVersionApi versions) :
 {
     private const int RequestCode = 1001;
     private const string StoreUrl = "https://play.google.com/store/apps/details?id=com.lechdigital.coo";
+    private static readonly TimeSpan NotesWait = TimeSpan.FromSeconds(3);
     private IAppUpdateManager? _manager;
     private InstallListener? _listener;
+    private AppUpdateInfo? _offered;
     private DateTimeOffset _lastChecked = DateTimeOffset.MinValue;
     private bool _flexibleOffered;
     private bool _restartAsked;
@@ -32,7 +34,7 @@ public sealed class UpdatePrompter(TimeProvider time, IAppVersionApi versions) :
             // Downloaded while the app was away: ask on every return until it is installed.
             if (info?.InstallStatus() == InstallStatus.Downloaded)
             {
-                PromptRestart();
+                PromptRestart(info);
                 return;
             }
 
@@ -52,7 +54,7 @@ public sealed class UpdatePrompter(TimeProvider time, IAppVersionApi versions) :
             _lastChecked = time.GetUtcNow();
 
             var code = int.TryParse(AppInfo.BuildString, out var parsed) ? parsed : int.MaxValue;
-            var server = await versions.GetAsync(CancellationToken.None);
+            var server = await versions.GetAsync(Strings.Language, CancellationToken.None);
             var action = UpdatePolicy.Decide(
                 code,
                 server,
@@ -76,7 +78,7 @@ public sealed class UpdatePrompter(TimeProvider time, IAppVersionApi versions) :
                     await AskToOpenStoreAsync();
                     break;
                 default:
-                    await SuggestAsync(code, server);
+                    await SuggestAsync(code, server, info);
                     break;
             }
         }
@@ -107,7 +109,7 @@ public sealed class UpdatePrompter(TimeProvider time, IAppVersionApi versions) :
         switch (check)
         {
             case UpdateCheck.Ready:
-                PromptRestart();
+                PromptRestart(info);
                 break;
             case UpdateCheck.Downloading:
                 await Components.CooDialog.AlertAsync(page, Strings.Get("Settings.CheckUpdate"), Strings.Get("Update.Downloading"));
@@ -115,7 +117,7 @@ public sealed class UpdatePrompter(TimeProvider time, IAppVersionApi versions) :
             case UpdateCheck.InPlay when StartPlayUpdate(info!):
                 break;
             case UpdateCheck.InPlay or UpdateCheck.InStore:
-                if (await Components.CooDialog.ConfirmAsync(page, Strings.Get("Update.Title"), Strings.Get("Update.Available"), Strings.Get("Update.Button"), Strings.Get("Update.Later")))
+                if (await AskToUpdateAsync(page, UpdatePolicy.NotesFor(code, server, OfferedCode(info))))
                     await Launcher.Default.OpenAsync(new Uri(StoreUrl));
                 break;
             case UpdateCheck.UpToDate:
@@ -128,11 +130,11 @@ public sealed class UpdatePrompter(TimeProvider time, IAppVersionApi versions) :
         }
     }
 
-    private async Task<AppVersionPolicy?> ServerAsync()
+    private async Task<AppVersionPolicy?> ServerAsync(CancellationToken cancellationToken = default)
     {
         try
         {
-            return await versions.GetAsync(CancellationToken.None);
+            return await versions.GetAsync(Strings.Language, cancellationToken);
         }
 #pragma warning disable CA1031 // Play's answer still counts.
         catch (Exception ex)
@@ -169,12 +171,12 @@ public sealed class UpdatePrompter(TimeProvider time, IAppVersionApi versions) :
                 _listener = new InstallListener(state =>
                 {
                     if (state.InstallStatus() == InstallStatus.Downloaded)
-                        PromptRestart();
+                        PromptRestart(_offered);
                 });
                 _manager.RegisterListener(_listener);
             }
 
-            return (AppUpdateInfo)await _manager.GetAppUpdateInfo().AsAsync<Java.Lang.Object>();
+            return _offered = (AppUpdateInfo)await _manager.GetAppUpdateInfo().AsAsync<Java.Lang.Object>();
         }
 #pragma warning disable CA1031 // Play's answer is optional: the server's version still counts.
         catch (Exception ex)
@@ -189,7 +191,7 @@ public sealed class UpdatePrompter(TimeProvider time, IAppVersionApi versions) :
     /// The server knows a newer version and nothing else asked (Play's in-app update lags or is not offered): "a new
     /// version is on Google Play", at most once a day; Update opens the store.
     /// </summary>
-    private async Task SuggestAsync(int code, AppVersionPolicy? server)
+    private async Task SuggestAsync(int code, AppVersionPolicy? server, AppUpdateInfo? info)
     {
         const string Key = "update.suggested_at";
         var preferences = Microsoft.Maui.Storage.Preferences.Default;
@@ -198,11 +200,28 @@ public sealed class UpdatePrompter(TimeProvider time, IAppVersionApi versions) :
         if (!UpdatePolicy.ShouldSuggest(code, server, last, now) || CurrentPage() is not { } page)
             return;
         preferences.Set(Key, now.UtcTicks);
-        var update = await Components.CooDialog.ConfirmAsync(
-            page, Strings.Get("Update.Title"), Strings.Get("Update.Available"), Strings.Get("Update.Button"), Strings.Get("Update.Later"));
-        if (update)
+        if (await AskToUpdateAsync(page, UpdatePolicy.NotesFor(code, server, OfferedCode(info))))
             await Launcher.Default.OpenAsync(new Uri(StoreUrl));
     }
+
+    /// <summary>Update or Later, with what is new when that is known, else with the plain sentence.</summary>
+    private static Task<bool> AskToUpdateAsync(Page page, VersionNotes? notes) =>
+        Components.CooDialog.ConfirmAsync(
+            page,
+            Strings.Get("Update.Title"),
+            notes is null ? Strings.Get("Update.Available") : null,
+            Strings.Get("Update.Button"),
+            Strings.Get("Update.Later"),
+            NotesView(notes));
+
+    private static Components.DialogNotes? NotesView(VersionNotes? notes) =>
+        notes is null ? null : new Components.DialogNotes(Strings.Format("Update.WhatsNew", notes.Version), notes.Text);
+
+    /// <summary>The version Play has for this phone; null when it offers none.</summary>
+    private static int? OfferedCode(AppUpdateInfo? info) =>
+        info?.UpdateAvailability() == UpdateAvailability.UpdateAvailable || info?.InstallStatus() == InstallStatus.Downloaded
+            ? info.AvailableVersionCode()
+            : null;
 
     public void Dispose()
     {
@@ -215,17 +234,26 @@ public sealed class UpdatePrompter(TimeProvider time, IAppVersionApi versions) :
     private static Page? CurrentPage() =>
         Microsoft.Maui.Controls.Application.Current?.Windows is { Count: > 0 } windows ? windows[0].Page : null;
 
-    private void PromptRestart()
+    /// <summary>The download is in: what is new in it, if the server says so soon, and Restart or Later.</summary>
+    private void PromptRestart(AppUpdateInfo? info)
     {
         if (_restartAsked)
             return;
         _restartAsked = true;
         MainThread.BeginInvokeOnMainThread(async () =>
         {
+            using var soon = new CancellationTokenSource(NotesWait);
+            var code = int.TryParse(AppInfo.BuildString, out var parsed) ? parsed : int.MaxValue;
+            var notes = UpdatePolicy.NotesFor(code, await ServerAsync(soon.Token), info?.AvailableVersionCode());
             var page = CurrentPage();
             if (page is null)
+            {
+                _restartAsked = false;
                 return;
-            var restart = await Components.CooDialog.ConfirmAsync(page, Strings.Get("Update.Title"), Strings.Get("Update.Downloaded"), Strings.Get("Update.Restart"), Strings.Get("Update.Later"));
+            }
+
+            var restart = await Components.CooDialog.ConfirmAsync(
+                page, Strings.Get("Update.Title"), Strings.Get("Update.Downloaded"), Strings.Get("Update.Restart"), Strings.Get("Update.Later"), NotesView(notes));
             _restartAsked = false;
             if (restart)
                 _manager?.CompleteUpdate();

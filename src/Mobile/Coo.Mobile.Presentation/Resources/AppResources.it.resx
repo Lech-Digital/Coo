@@ -1169,6 +1169,7 @@ Funziona offline. Per iniziare non serve un account.</value></data>
   <data name="Update.Downloading" xml:space="preserve"><value>La nuova versione si sta scaricando. Mochi ti chiederà di riavviare quando sarà pronta.</value></data>
   <data name="Update.Restart" xml:space="preserve"><value>Riavvia</value></data>
   <data name="Update.Title" xml:space="preserve"><value>Aggiornamento disponibile</value></data>
+  <data name="Update.WhatsNew" xml:space="preserve"><value>Novità di Mochi {0}</value></data>
   <data name="Warn.before-birth" xml:space="preserve"><value>Questo è prima della nascita di {0}.</value></data>
   <data name="Warn.bottle-amount" xml:space="preserve"><value>È fuori dalla quantità abituale (5–400 ml).</value></data>
   <data name="Warn.breast-long" xml:space="preserve"><value>È una poppata lunga (oltre 90 minuti).</value></data>

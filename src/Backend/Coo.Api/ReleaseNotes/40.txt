@@ -1,0 +1,50 @@
+# Mochi 1.18.0 (code 40) — what's new
+
+Check for updates in Settings, and a Log that counts at once. Released with in-app update priority 2 (no forced update).
+
+At most 500 characters per language.
+
+```
+<en-US>
+Check for updates, and a quicker Log
+• New in Settings, under About: Check for updates. It tells you if you have the newest version and lets you update if you don't.
+• Mochi now also tells you about new versions when you use it without an account.
+• A bottle or diaper you just logged shows right away in the day's breakdown on the Log page.
+</en-US>
+<pl-PL>
+Sprawdzanie aktualizacji i szybszy Dziennik
+• Nowość w Ustawieniach, w sekcji O aplikacji: Sprawdź aktualizacje. Zobaczysz, czy masz najnowszą wersję, i w razie potrzeby ją pobierzesz.
+• Mochi informuje teraz o nowych wersjach także wtedy, gdy używasz go bez konta.
+• Zapisana przed chwilą butelka lub pielucha od razu pojawia się w podsumowaniu dnia w Dzienniku.
+</pl-PL>
+<de-DE>
+Nach Updates suchen und ein schnellerer Verlauf
+• Neu in den Einstellungen unter „Über Mochi“: Nach Updates suchen. So siehst du, ob du die neueste Version hast, und kannst bei Bedarf aktualisieren.
+• Auch ohne Konto sagt dir Mochi jetzt, wenn es eine neue Version gibt.
+• Eine gerade eingetragene Flasche oder Windel erscheint sofort in der Tagesübersicht im Verlauf.
+</de-DE>
+<fr-FR>
+Recherche de mise à jour et Journal plus rapide
+• Nouveau dans Réglages, sous À propos : Rechercher une mise à jour. Vous voyez si vous avez la dernière version et pouvez l’installer si besoin.
+• Mochi vous signale aussi les nouvelles versions quand vous l’utilisez sans compte.
+• Un biberon ou une couche que vous venez de noter apparaît aussitôt dans le détail du jour du Journal.
+</fr-FR>
+<es-ES>
+Buscar actualizaciones y un Registro más rápido
+• Nuevo en Ajustes, en Acerca de: Buscar actualizaciones. Te dice si tienes la versión más reciente y te permite actualizar si hace falta.
+• Mochi ahora también te avisa de las versiones nuevas si lo usas sin cuenta.
+• Un biberón o un pañal recién anotado aparece al momento en el resumen del día del Registro.
+</es-ES>
+<it-IT>
+Cerca aggiornamenti e un Registro più rapido
+• Nuovo in Impostazioni, alla voce Informazioni: Cerca aggiornamenti. Ti dice se hai la versione più recente e ti permette di aggiornare se serve.
+• Mochi ora ti avvisa delle nuove versioni anche se lo usi senza account.
+• Un biberon o un pannolino appena registrato compare subito nel riepilogo del giorno nel Registro.
+</it-IT>
+<nl-NL>
+Controleren op updates en een sneller Logboek
+• Nieuw in Instellingen, onder Over Mochi: Controleren op updates. Je ziet of je de nieuwste versie hebt en kunt zo nodig bijwerken.
+• Mochi laat je nu ook zonder account weten dat er een nieuwe versie is.
+• Een fles of luier die je net hebt ingevoerd, staat meteen in het dagoverzicht in het Logboek.
+</nl-NL>
+```

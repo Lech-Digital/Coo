@@ -84,14 +84,14 @@ public sealed class CompositionTests : IDisposable
         services.AddMobileInfrastructure(Path.Combine(_folder, "coo.db"), "1.18.0", new Uri($"http://127.0.0.1:{port}/"));
         using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = false, ValidateScopes = true });
         using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        var answering = AnswerOnceAsync(server, """{"latest":39,"minimum":37,"isForced":false}""", limit.Token);
+        var answering = AnswerOnceAsync(server, """{"latest":39,"minimum":37,"isForced":false,"whatsNew":{"version":"1.17.0","text":"One\n- Two"}}""", limit.Token);
 
         // Act
-        var policy = await provider.GetRequiredService<Coo.Mobile.Application.AppVersion.IAppVersionApi>().GetAsync(limit.Token);
+        var policy = await provider.GetRequiredService<Coo.Mobile.Application.AppVersion.IAppVersionApi>().GetAsync("pl", limit.Token);
 
         // Assert
-        policy.Should().Be(new Coo.Mobile.Application.AppVersion.AppVersionPolicy(39, 37));
-        (await answering).Should().StartWith("GET /api/app-version ");
+        policy.Should().Be(new Coo.Mobile.Application.AppVersion.AppVersionPolicy(39, 37, new("1.17.0", "One\n- Two")));
+        (await answering).Should().StartWith("GET /api/app-version?lang=pl ");
     }
 
     private static async Task<string> AnswerOnceAsync(System.Net.Sockets.TcpListener server, string json, CancellationToken cancellationToken)

@@ -1169,6 +1169,7 @@ Fonctionne hors ligne. Pas besoin de compte pour commencer.</value></data>
   <data name="Update.Downloading" xml:space="preserve"><value>La nouvelle version se télécharge. Mochi vous proposera de redémarrer quand elle sera prête.</value></data>
   <data name="Update.Restart" xml:space="preserve"><value>Redémarrer</value></data>
   <data name="Update.Title" xml:space="preserve"><value>Mise à jour disponible</value></data>
+  <data name="Update.WhatsNew" xml:space="preserve"><value>Nouveautés de Mochi {0}</value></data>
   <data name="Warn.before-birth" xml:space="preserve"><value>C’est avant la naissance de {0}.</value></data>
   <data name="Warn.bottle-amount" xml:space="preserve"><value>C’est hors de la quantité habituelle (5–400 ml).</value></data>
   <data name="Warn.breast-long" xml:space="preserve"><value>C’est une longue tétée (plus de 90 minutes).</value></data>

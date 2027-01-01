@@ -2,6 +2,9 @@ using Coo.Mobile.Presentation.Localization;
 
 namespace Coo.Mobile.Components;
 
+/// <summary>Something longer under a dialog's message: a heading, then lines, those starting with "•" indented.</summary>
+public sealed record DialogNotes(string Heading, string Text);
+
 /// <summary>
 /// Coo's own dialogs in place of Android's grey ones (owner, 2026-10-24: "brand them nicely"): a rounded Washi card over
 /// a dimmed page, day and night, with Coo's buttons. A transparent modal page, so it sits above sheets and tabs; Back
@@ -11,8 +14,8 @@ namespace Coo.Mobile.Components;
 public static class CooDialog
 {
     /// <summary>A question with two answers; true for <paramref name="accept"/>.</summary>
-    public static async Task<bool> ConfirmAsync(Page page, string title, string message, string accept, string cancel) =>
-        await ShowAsync(page, title, message, [accept], cancel, primaryFirst: true) == 0;
+    public static async Task<bool> ConfirmAsync(Page page, string title, string? message, string accept, string cancel, DialogNotes? notes = null) =>
+        await ShowAsync(page, title, message, [accept], cancel, primaryFirst: true, notes) == 0;
 
     /// <summary>Something to read, and OK.</summary>
     public static Task AlertAsync(Page page, string title, string message, string? ok = null) =>
@@ -44,11 +47,11 @@ public static class CooDialog
         return await ConfirmAsync(page, Strings.Get(titleKey), Strings.Get(bodyKey), Strings.Get("Permission.Continue"), Strings.Get("Advisor.ConsentLater"));
     }
 
-    private static async Task<int> ShowAsync(Page page, string title, string? message, IReadOnlyList<string> buttons, string? cancel, bool primaryFirst)
+    private static async Task<int> ShowAsync(Page page, string title, string? message, IReadOnlyList<string> buttons, string? cancel, bool primaryFirst, DialogNotes? notes = null)
     {
         ArgumentNullException.ThrowIfNull(page);
         var answer = new TaskCompletionSource<int>();
-        var dialog = new DialogPage(title, message, buttons, cancel, primaryFirst, answer);
+        var dialog = new DialogPage(title, message, buttons, cancel, primaryFirst, notes, answer);
         var modals = page.Navigation.ModalStack;
         var navigation = modals.Count > 0 ? modals[^1].Navigation : page.Navigation;
         await navigation.PushModalAsync(dialog, animated: false);
@@ -61,7 +64,7 @@ public static class CooDialog
     {
         private readonly TaskCompletionSource<int> _answer;
 
-        public DialogPage(string title, string? message, IReadOnlyList<string> buttons, string? cancel, bool primaryFirst, TaskCompletionSource<int> answer)
+        public DialogPage(string title, string? message, IReadOnlyList<string> buttons, string? cancel, bool primaryFirst, DialogNotes? notes, TaskCompletionSource<int> answer)
         {
             _answer = answer;
             BackgroundColor = Color.FromRgba(0, 0, 0, 0.45);
@@ -70,7 +73,9 @@ public static class CooDialog
             var stack = new VerticalStackLayout { Spacing = 14 };
             stack.Add(Ui.Text(title, "Section"));
             if (!string.IsNullOrWhiteSpace(message))
-                stack.Add(new ScrollView { MaximumHeightRequest = 420, Content = Ui.Text(message, "Body", "Ink2") });
+                stack.Add(notes is null ? new ScrollView { MaximumHeightRequest = 420, Content = Ui.Text(message, "Body", "Ink2") } : Ui.Text(message, "Body", "Ink2"));
+            if (notes is not null)
+                stack.Add(new ScrollView { MaximumHeightRequest = 360, Content = Notes(notes) });
 
             if (primaryFirst)
             {
@@ -109,6 +114,30 @@ public static class CooDialog
             card.GestureRecognizers.Add(new TapGestureRecognizer());
             outside.Add(card);
             Content = outside;
+        }
+
+        private static VerticalStackLayout Notes(DialogNotes notes)
+        {
+            const string Bullet = "•";
+            var lines = new VerticalStackLayout { Spacing = 8 };
+            lines.Add(Ui.Text(notes.Heading, "BodyStrong"));
+            foreach (var line in notes.Text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                if (!line.StartsWith(Bullet, StringComparison.Ordinal))
+                {
+                    lines.Add(Ui.Text(line, "Body", "Ink2"));
+                    continue;
+                }
+
+                var row = new Grid { ColumnSpacing = 8, ColumnDefinitions = [new(GridLength.Auto), new(GridLength.Star)] };
+                var dot = Ui.Text(Bullet, "Body", "Ink2");
+                AutomationProperties.SetIsInAccessibleTree(dot, false);
+                row.Add(dot, 0);
+                row.Add(Ui.Text(line[Bullet.Length..].TrimStart(), "Body", "Ink2"), 1);
+                lines.Add(row);
+            }
+
+            return lines;
         }
 
         protected override bool OnBackButtonPressed()

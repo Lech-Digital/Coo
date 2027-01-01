@@ -1169,6 +1169,7 @@ Funktioniert offline. Zum Start brauchst du kein Konto.</value></data>
   <data name="Update.Downloading" xml:space="preserve"><value>Die neue Version wird geladen. Mochi bittet dich um einen Neustart, sobald sie bereit ist.</value></data>
   <data name="Update.Restart" xml:space="preserve"><value>Neu starten</value></data>
   <data name="Update.Title" xml:space="preserve"><value>Update verfügbar</value></data>
+  <data name="Update.WhatsNew" xml:space="preserve"><value>Neu in Mochi {0}</value></data>
   <data name="Warn.before-birth" xml:space="preserve"><value>Das ist vor {0}s Geburt.</value></data>
   <data name="Warn.bottle-amount" xml:space="preserve"><value>Das liegt außerhalb der üblichen Menge (5–400 ml).</value></data>
   <data name="Warn.breast-long" xml:space="preserve"><value>Das ist eine lange Mahlzeit (über 90 Minuten).</value></data>

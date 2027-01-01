@@ -13,6 +13,15 @@ Every build that leaves this machine (Play upload, a phone other than the owner'
 - Each release gets a section here, newest first, written for parents rather than developers where it ends up in
   Play's "What's new". That text, in all seven languages and ready to paste, goes in
   `store-assets/releases/<version>.md`.
+- The app shows that same text with an update, from the server. Copy the file to
+  `src/Backend/Coo.Api/ReleaseNotes/<code>.txt` when `AppUpdates:Latest` is raised; a test fails without it.
+
+## 1.19.0 (code 41) — not released
+
+### Added
+- **What's new, before updating.** The window with Update and Later, and the one that asks for a restart, now show what the
+  new version brings, in the app's language. The text comes from the server, so phones see it from the first version after
+  1.19.0. When the server cannot be asked, or Play is ahead of it, the old sentence stays.
 
 ## 1.18.0 (code 40) — 2026-12-31
 
