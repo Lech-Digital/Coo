@@ -278,6 +278,8 @@ public sealed class SettingsPage : ContentPage, ITabPage
         _accountCache = null;
         _familyCache = null;
         _kindSwitches.Clear();
+        foreach (var kept in new View[] { _pageHeader, _accountContainer, _familyContainer, _babyNameLabel, _babyLineLabel, _kindsContainer, _units, _themes, _languageLabel, _versionLabel })
+            Detach(kept);
 
         var contentStack = new VerticalStackLayout { Spacing = 10, Padding = new Thickness(PageFrame.Side, 0) };
         contentStack.Add(PageFrame.Title(Strings.Get("Tab.Settings")));
@@ -378,6 +380,26 @@ public sealed class SettingsPage : ContentPage, ITabPage
         _rendering = false;
 
         UpdateInPlace();
+    }
+
+    /// <summary>
+    /// Takes a view this page keeps out of the layout built before: a view that still sits in another layout cannot be
+    /// shown, and after a change of language the page stayed blank until the app was restarted (found 2027-01-01).
+    /// </summary>
+    private static void Detach(View view)
+    {
+        switch (view.Parent)
+        {
+            case Layout layout:
+                layout.Remove(view);
+                break;
+            case Border border:
+                border.Content = null;
+                break;
+            case ContentView holder:
+                holder.Content = null;
+                break;
+        }
     }
 
     private bool _checkingUpdate;

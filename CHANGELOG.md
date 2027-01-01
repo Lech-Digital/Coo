@@ -23,6 +23,9 @@ Every build that leaves this machine (Play upload, a phone other than the owner'
   new version brings, in the app's language. The text comes from the server, so phones see it from the first version after
   1.19.0. When the server cannot be asked, or Play is ahead of it, the old sentence stays.
 
+### Fixed
+- **Settings went blank after a change of language** and stayed so until the app was restarted.
+
 ## 1.18.0 (code 40) — 2026-12-31
 
 ### Added
