@@ -16,7 +16,7 @@ Every build that leaves this machine (Play upload, a phone other than the owner'
 - The app shows that same text with an update, from the server. Copy the file to
   `src/Backend/Coo.Api/ReleaseNotes/<code>.txt` when `AppUpdates:Latest` is raised; a test fails without it.
 
-## 1.19.0 (code 41) — not released
+## 1.19.0 (code 41) — 2027-01-01
 
 ### Added
 - **What's new, before updating.** The window with Update and Later, and the one that asks for a restart, now show what the
